@@ -17,7 +17,7 @@ refatoração pode mudar resultados sem que um teste acuse.
 | 6 | Controladores | Contrato `Controlador`; laço de avaliação único (RL, regras, SA, LLM, sem agente, regra da planilha); fim do `CONFIG` global. | a fazer |
 | 7 | Camadas e módulos | `environment` não depende mais de `agents`; contrato de camadas (`import-linter`) no CI; teste do contrato MCP; esquema do MCP em módulo próprio. Divisão do `mcp/server` adiada para depois da etapa 6 ([etapa-07](etapa-07-camadas.md)). | parcial (aguarda revisão) |
 | 8 | Documentação | Migrar páginas atuais para o Diátaxis; MkDocs + mkdocstrings; README e glossário. | a fazer |
-| 9 | Ferramentas para agentes | Skills restantes, subagentes, mapa do código, `pyright-lsp`, `.mcp.json`. | a fazer |
+| 9 | Ferramentas para agentes | Mapa do código gerado das docstrings, `.mcp.json`, `pyright-lsp`, hook de início de sessão, 3 skills e 2 subagentes ([etapa-09](etapa-09-ferramentas-agentes.md)). | feito (aguarda revisão) |
 | 10 | Planejamento do dashboard | Plano do dashboard como ferramenta de pesquisa (base: um dos três atuais ou o fems-ui). | a fazer |
 | 11+ | Frentes de pesquisa | LLM revisora, generalização, tarifa dinâmica, multi-dia. | a fazer |
 

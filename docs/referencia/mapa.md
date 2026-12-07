@@ -1,0 +1,284 @@
+# Mapa do código
+
+> Gerado por `scripts/gerar_mapa.py` a partir das docstrings. Não edite à mão:
+> mude a docstring e rode o script. O CI falha se este arquivo estiver desatualizado.
+
+### `src/smarty_energy/agents.py`
+
+Agentes do sistema SmartEnergy MAS.
+
+- `AgenteQL` (classe): Agente de Q-Learning com política epsilon-greedy.
+- `construir_agentes` (função): Instancia os três agentes Q-Learning com os tamanhos de ação padrão.
+- `AgentesHeuristicos` (classe): Baseline com regras fixas para comparação com o RL.
+- `SemAgente` (classe): Cenário sem gestão nenhuma — a fazenda 'como está hoje'.
+
+### `src/smarty_energy/battery.py`
+
+Modelo fisico da bateria do ambiente SmartEnergy.
+
+- `BatteryFlow` (classe): Resultado de uma operacao de carga ou descarga.
+- `BatteryModel` (classe): Mantem o estado e aplica as restricoes fisicas da bateria.
+
+### `src/smarty_energy/benchmark.py`
+
+Benchmark: política de controle RL puro × LLM-via-MCP (análise de trade-offs).
+
+- `custos_por_dia` (função): Custo de energia (R$) de cada dia — vetor pareável entre braços.
+- `rede_por_dia` (função): (sem docstring)
+- `wilcoxon_pareado` (função): Teste de Wilcoxon signed-rank para amostras pareadas (a vs b).
+- `comparar_metrica_pareada` (função): Compara UMA métrica entre dois braços, pareada por dia (bloco T3).
+- `PrecoModelo` (classe): Preço do modelo para estimar R$ de API.
+- `custo_api_brl` (função): Converte tokens consumidos em R$ (por mês simulado e por decisão).
+- `rodar_benchmark` (função): Roda todos os braços nos 31 dias e monta o relatório de trade-off.
+- `imprimir_relatorio` (função): Imprime o relatório de trade-off em formato legível (terminal).
+
+### `src/smarty_energy/config.py`
+
+(sem docstring)
+
+- `Config` (classe): Parâmetros de treino, física, recompensa e operação, com tipos e padrões.
+- `carregar_config` (função): Lê um arquivo TOML de experimento e devolve a config completa (padrões + arquivo).
+- `ajustar_decay` (função): Copia `cfg` para um treino de `n_episodios`, reescalando o decaimento de ε.
+
+### `src/smarty_energy/dashboard.py`
+
+Dashboard unificado — embute todas as figuras em uma única janela Tk.
+
+- `abrir_dashboard` (função): Abre uma janela única com uma aba por figura + abas interativas.
+
+### `src/smarty_energy/dashboard_web.py`
+
+Dashboard web (Dash/Plotly) — alternativa interativa ao dashboard tkinter.
+
+- `criar_app` (função): (sem docstring)
+- `abrir_dashboard_web` (função): Inicia o servidor Dash em localhost.
+
+### `src/smarty_energy/data_loader.py`
+
+(sem docstring)
+
+- `carregar_dados` (função): Carrega dados de geração, consumo e tarifa da base nova.
+- `descrever_base` (função): Metadados descritivos da base carregada (tool MCP `get_dataset_info`).
+
+### `src/smarty_energy/environment.py`
+
+FazendaEnergyEnv — Ambiente de simulação energética da fazenda.
+
+- `FazendaEnergyEnv` (classe): (sem docstring)
+
+### `src/smarty_energy/evaluation.py`
+
+Funções de avaliação: executa heurístico e RL em dias reais.
+
+- `cobertura_estados` (função): Fração do espaço de estados discretos visitada no treino (bloco T2).
+- `rodar_sem_agente` (função): Baseline SEM otimização — a fazenda 'como está hoje'.
+- `rodar_heuristico` (função): Executa os agentes heurísticos em um dia completo.
+- `rodar_rl` (função): Executa os agentes RL treinados em modo greedy (sem exploração).
+- `rodar_sem_agente_mes` (função): (sem docstring)
+- `rodar_heuristico_mes` (função): (sem docstring)
+- `rodar_rl_mes` (função): (sem docstring)
+- `rodar_llm` (função): Executa uma PoliticaLLM em um dia completo (braço 'com MCP').
+- `rodar_llm_mes` (função): (sem docstring)
+- `resumo_mes` (função): Calcula métricas médias diárias para um mês de simulações.
+- `delta_pct` (função): Retorna variação percentual formatada de a para b.
+- `identificar_cenarios` (função): Identifica os índices dos três cenários de interesse.
+- `classificar_dia` (função): Categoria de um dia usando quartis da geração e do consumo do mês.
+- `avaliar_politica` (função): Roda uma política por `n_dias` e devolve as métricas médias diárias.
+
+### `src/smarty_energy/financeiro.py`
+
+Contabilidade de créditos solares e índice de estresse financeiro.
+
+- `AgenteFinanceiro` (classe): Implementa a lógica de monitoramento de custos e créditos solares.
+
+### `src/smarty_energy/llm_policy.py`
+
+Política de controle baseada em LLM (braço "com MCP" do benchmark).
+
+- `RespostaDecisor` (classe): Resultado bruto de um decisor para uma única decisão.
+- `EventoDecisao` (classe): Métrica operacional de uma decisão (Eixo 2 do benchmark).
+- `acoes_validas` (função): Valida que a tripla está dentro do espaço de ações do ambiente.
+- `PoliticaLLM` (classe): Política de controle por LLM, plugável no harness de avaliação.
+- `decisor_stub` (função): Decisor offline determinístico (testes/validação sem custo de API).
+- `decisor_heuristico_simulado` (função): Decisor que imita o heurístico — útil para checar o caminho 'válido'
+- `criar_decisor_anthropic` (função): Decisor que chama a API Anthropic com tool-use (braço 'LLM-direto').
+
+### `src/smarty_energy/mcp/esquema.py`
+
+Esquema descritivo do sistema devolvido pela tool `describe_schema`.
+
+- `montar_esquema` (função): Esquema completo: estado, ações, restrições, reward, tarifa e chaves do tracker.
+
+### `src/smarty_energy/mcp/experiments.py`
+
+Experimentos — snapshots pareados dos 2 braços RL do servidor MCP.
+
+- `novo_exp_id` (função): (sem docstring)
+- `caminho` (função): (sem docstring)
+- `salvar` (função): Persiste o par de braços e devolve o exp_id.
+- `carregar` (função): Restaura o experimento em ``agentes_vivos`` (in-place).
+- `avisos_fisica` (função): Divergências entre a física salva no experimento e o CONFIG atual.
+- `listar` (função): Metas de todos os experimentos, do mais recente para o mais antigo.
+- `mais_recente` (função): (sem docstring)
+- `renomear` (função): Troca o label (nome amigável) de um experimento salvo.
+
+### `src/smarty_energy/mcp/judge_core.py`
+
+Loop do LLM-as-a-judge, reutilizável pelo CLI (`judge.py`) e pelo dashboard.
+
+- `run_judge_sync` (função): Wrapper síncrono de `run_judge` (uso no Streamlit e em scripts simples).
+- `judge_disponivel` (função): (ok, detalhe): verifica se a API responde com a chave e se o modelo existe.
+
+### `src/smarty_energy/mcp/server.py`
+
+MCP Server — SmartEnergy IQL (3 agentes Q-Learning cooperativos).
+
+- `configure_agents` (função): Atualiza hiperparâmetros dos 3 agentes IQL (sem destruir Q-tables).
+- `configure_reward_weights` (função): Ajusta os pesos do reward cooperativo em runtime.
+- `train_agents` (função): Treina os 3 agentes IQL com reward cooperativo.
+- `train_rl_e_mcp` (função): Treina, num só passo, DUAS políticas independentes com o mesmo nº de
+- `evaluate_agents` (função): Avalia o IQL em modo greedy por n_dias percorrendo o dataset.
+- `compare_strategies` (função): Compara as 4 estratégias do projeto nos mesmos n_dias do dataset.
+- `run_episode` (função): Executa 1 dia completo e retorna o trace hora-a-hora.
+- `get_training_metrics` (função): Métricas do último treino: rewards/custos/epsilons + info dos 3 agentes.
+- `get_qtables_info` (função): Estatísticas das Q-tables dos 3 agentes IQL.
+- `get_td_error_series` (função): Série completa de TD-error (janela rolante de até 5000 updates) de 1 agente.
+- `get_learning_curve` (função): Curva de aprendizado (reward e custo por episódio com média móvel).
+- `get_eval_metrics` (função): Métricas da última avaliação.
+- `get_peak_offpeak_stats` (função): Consumo por carga separado por período tarifário (pico vs fora-pico).
+- `get_battery_dispatch_stats` (função): Carga/descarga da bateria por tarifa e motivos de descarga bloqueada.
+- `get_stats_por_cenario` (função): Reward/custo médio por cenário climático (NUBLADO/ENSOLARADO/ALTO CONSUMO/EQUILIBRADO).
+- `get_hourly_violations` (função): Violações (SOC, PCC, teto) agregadas por hora-do-dia.
+- `get_equipment_hourly` (função): Uso médio por hora-do-dia de cada equipamento (kW), agregando dias.
+- `get_equipment_stats` (função): KPIs por equipamento (lógica de BI) da última avaliação/comparação.
+- `export_all_data` (função): Exporta em um único JSON todos os dados do servidor: dataset, config,
+- `identify_scenarios` (função): Índices dos 3 dias extremos do dataset (nublado/ensolarado/alto_consumo).
+- `get_dataset_info` (função): Informações sobre o dataset carregado (fazenda, n_dias, range de datas, tarifa).
+- `switch_dataset` (função): Troca a fazenda ativa do servidor por um dataset Parquet do FEMS.
+- `select_day` (função): Seleciona um dia específico do dataset para get_current_state / step_environment.
+- `get_current_state` (função): Estado atual do env (dia selecionado, hora corrente).
+- `reset_environment` (função): Reinicia o env (e opcionalmente as Q-tables).
+- `get_observation` (função): Observação atual + estado discretizado para um agente externo.
+- `step_environment` (função): Avança 1 hora no env atual com as 3 ações fornecidas.
+- `get_actions` (função): Ações escolhidas pelos 3 agentes IQL para o estado atual + Q-values.
+- `save_qtables` (função): Salva as 3 Q-tables do treino atual.
+- `load_qtables` (função): Carrega Q-tables salvas.
+- `get_financeiro_state` (função): Estado atual do AgenteFinanceiro do env: saldo de créditos + estresse atual.
+- `snapshot_policy` (função): Congela a política IQL atual (cópia das Q-tables) sob um nome.
+- `carregar_rl_padrao` (função): Define o braço 'RL padrão' a partir de um run treinado (ex.: Smart_Energy).
+- `liberar_rl_padrao` (função): Destrava o 'RL padrão' — o próximo train_agents volta a capturá-lo.
+- `save_experiment` (função): Salva o estado treinado como um 'modelo' reutilizável (experimento).
+- `load_experiment` (função): Restaura um experimento salvo — pula a etapa de treino.
+- `list_experiments` (função): Lista os modelos salvos (mais recente primeiro): id, label, episódios,
+- `rename_experiment` (função): Renomeia um modelo salvo (troca o label amigável; o exp_id não muda).
+- `get_analysis_status` (função): Estado operacional da análise para interfaces: etapas concluídas e próxima ação.
+- `health_report` (função): Payload consolidado para um LLM avaliar o sistema:
+- `describe_schema` (função): Esquema completo: estado, ações, restrições HARD, reward, tarifa, tracker_keys.
+- `main` (função): Sobe o servidor MCP (chamado pelo `server.py` da raiz do projeto).
+
+### `src/smarty_energy/mcp/tracker.py`
+
+(sem docstring)
+
+- `MetricsTracker` (classe): Rastreia todas as métricas de passos e episódios para cada agente.
+
+### `src/smarty_energy/mcp_server.py`
+
+Servidor MCP que expõe o ambiente de energia como ferramentas (braço
+
+- `definir_estado` (função): Publica o estado da hora corrente para a tool ``estado_atual``.
+- `ultima_decisao` (função): Devolve a última decisão registrada pelo LLM via ``decidir_controle``.
+- `construir_servidor` (função): Constrói o servidor FastMCP com as duas tools (import tardio do SDK).
+
+### `src/smarty_energy/metrics.py`
+
+Métricas primárias de desempenho energético (seção 4.1 do Plano de Testes).
+
+- `metricas_dia` (função): Calcula as métricas primárias (4.1) e operacionais (4.2) de UM dia.
+- `resumo_metricas` (função): Média diária de cada métrica sobre um mês de simulações.
+- `serie_por_dia` (função): Vetor de uma métrica com um valor por dia — insumo do teste pareado (T3).
+- `gap_otimalidade` (função): Gap de otimalidade (4.1): (custo − ref) ÷ ref.
+
+### `src/smarty_energy/rastreio.py`
+
+Rastreabilidade de execuções: de onde veio, com o quê e em que estado do código.
+
+- `nova_seed` (função): Sorteia uma seed (32 bits) para quando o usuário não informa uma.
+- `estado_git` (função): Commit atual e se há mudanças não commitadas em arquivos versionados.
+- `versoes` (função): Versões do Python e dos pacotes que afetam os resultados.
+- `hash_dados` (função): SHA-256 do conteúdo da base (dias na ordem dada + tarifa).
+- `coletar_rastreio` (função): Reúne o rastro de uma execução.
+
+### `src/smarty_energy/runs.py`
+
+Versionamento de runs de treinamento.
+
+- `novo_run_id` (função): Gera um run_id por timestamp (ordenável lexicograficamente).
+- `caminho_run` (função): (sem docstring)
+- `salvar_run` (função): Persiste um treino completo em ``outputs/runs/<run_id>/``.
+- `carregar_run` (função): Carrega as Q-tables do run em ``agentes`` e devolve o histórico.
+- `verificar_compatibilidade` (função): Valida um run recarregado contra a discretização e a física atuais.
+- `ler_historico` (função): Carrega apenas o training_history.pkl do run (sem instanciar agentes).
+- `resultados_rl` (função): Carrega um run e roda o RL em todos os dias.
+- `listar_run_ids` (função): Run_ids existentes, do mais recente para o mais antigo.
+- `listar_runs` (função): Runs disponíveis com metadados e rótulo legível (mais recente 1º).
+- `ler_meta` (função): (sem docstring)
+- `run_mais_recente` (função): Run padrão: o de ``latest.txt`` se válido, senão o mais novo por id.
+- `definir_latest` (função): (sem docstring)
+- `migrar_legado` (função): Importa o antigo ``outputs/models/`` como um run, se ainda não houver runs.
+- `atualizar_meta` (função): Mescla `campos` no meta.json do run e devolve o meta atualizado.
+- `definir_label` (função): Define o rótulo manual (string livre) de um run.
+- `definir_favorito` (função): (sem docstring)
+- `alternar_favorito` (função): Inverte o status de favorito do run.
+- `deletar_run` (função): Remove um run do disco. Se era o `latest`, reaponta para o mais recente.
+
+### `src/smarty_energy/simulated_annealing.py`
+
+Recozimento simulado (SA): referência offline com previsão perfeita.
+
+- `valores_por_dimensao` (função): Domínio de cada uma das 3 dimensões da solução.
+- `projetar` (função): Ajusta um plano ao domínio corrente (usado nas soluções iniciais).
+- `plano_aleatorio` (função): (sem docstring)
+- `plano_do_historico` (função): Extrai a matriz de ações efetivamente tomadas num histórico do env.
+- `perturbar` (função): Aplica n operadores sorteados e devolve o log para desfazer.
+- `desfazer` (função): (sem docstring)
+- `DiaRapido` (classe): Visão somente-leitura de um dia, com a interface que o env consome.
+- `verificar_adaptador` (função): Confere que DiaRapido produz o MESMO histórico que o DataFrame.
+- `rodar_plano` (função): Simula um dia sob um plano fixo. Espelha `evaluation.rodar_rl`.
+- `contexto_dia` (função): Fatos do dia que a energia precisa e o histórico não carrega.
+- `componentes_energia` (função): Decompõe a energia de um plano nos seus termos, antes dos pesos.
+- `energia` (função): Combina os componentes com PESOS_ENERGIA. Menor é melhor.
+- `energia_do_plano` (função): Avaliação completa: simula o dia e devolve a energia escalar.
+- `calibrar_t0` (função): Temperatura inicial pela taxa de aceitação alvo (Ben-Ameur, 2004).
+- `recozer` (função): Recozimento simulado para UM dia. Devolve o melhor plano encontrado.
+- `otimizar_dias` (função): Roda o SA em cada dia, em ordem, com multi-start por dia.
+
+### `src/smarty_energy/sistema.py`
+
+Orquestração IQL de alto nível (usada pelo servidor MCP).
+
+- `IQLSystem` (classe): Orquestra os 3 agentes independentes (armazenamento, consumo, gerente).
+
+### `src/smarty_energy/training.py`
+
+Loop de treinamento IQL (Independent Q-Learning) cooperativo.
+
+- `metricas_convergencia` (função): Mede a estabilização de uma série de treino (bloco T2 — convergência).
+- `treinar` (função): Treina os três agentes por `cfg['n_episodios']` episódios.
+
+### `src/smarty_energy/visualization.py`
+
+Funções de visualização — todos os plots salvam em outputs/plots/.
+
+- `plot_curvas_aprendizado` (função): Plota reward, custo e (opcional) epsilon ao longo do treinamento.
+- `plot_comparacao_dia` (função): Plota comparação detalhada entre heurístico e RL para um dia.
+- `plot_cenarios` (função): Plota comparação heurístico vs RL para os três cenários.
+- `plot_uso_maquinas` (função): Heatmap (dia × hora) para cada máquina/fonte.
+- `plot_visao_mensal` (função): Resumo do mês: custo, rede e bateria por dia.
+- `plot_explorar_dia` (função): Desenha painéis detalhados de um dia na Figure fornecida (in-place).
+- `plot_comparativo_3vias` (função): Compara três estratégias: Sem Agente (baseline) vs Heurístico vs RL.
+- `plot_fonte_energia` (função): Desenha in-place: origem do consumo por hora, para 3 estratégias.
+- `plot_maquina_detalhada` (função): Desenha in-place um drill-down para uma máquina selecionada.
+- `plot_visao_geral_operacional` (função): Painel BI consolidado de métricas operacionais e de microgrid.
+- `plot_comparacao_runs` (função): Sobrepõe as curvas de aprendizado (custo/reward) de dois runs numa Figure.
+- `plot_tradeoff_mcp` (função): Gráfico de trade-off do benchmark RL × LLM-via-MCP.

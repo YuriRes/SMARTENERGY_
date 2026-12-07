@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "import-linter>=2.0"]
+dev = ["pytest>=8.0", "import-linter>=2.0", "pyright>=1.1"]
 llm = ["anthropic>=0.40"]   # braço "LLM-direto" do benchmark
 
 [tool.setuptools.packages.find]
@@ -68,3 +68,10 @@ layers = [
     "battery | financeiro | metrics | data_loader | rastreio",
     "config",
 ]
+
+[tool.pyright]
+include = ["src/smarty_energy", "main.py", "server.py", "judge.py", "scripts"]
+exclude = ["src/fems", "**/__pycache__"]
+extraPaths = ["src", "scripts/protocolo"]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
