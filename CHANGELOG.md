@@ -2,6 +2,12 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 9: ferramentas para agentes (em revisão)
+
+- Mapa do código gerado das docstrings (`docs/referencia/mapa.md`), verificado nos testes.
+- `.mcp.json` com o servidor do projeto; `pyright-lsp` habilitado; hook de início de sessão.
+- Skills `rodar-experimento`, `mudar-comportamento`, `corrigir-bug`; subagentes `revisor-de-etapa` e `auditor-de-avaliacao`.
+
 ## Etapa 7: camadas e módulos (em revisão)
 
 - `AgenteFinanceiro` em `financeiro.py`, `IQLSystem` em `sistema.py`, `avaliar_politica` em `evaluation.py`.

@@ -8,7 +8,7 @@ dados. Visão completa: `docs/visao.md`. **Regras completas: `docs/decisoes/0001
 ## Antes de começar
 
 1. Leia `docs/plano/roadmap.md` e o arquivo da etapa em que você vai trabalhar (`docs/plano/etapa-NN-*.md`).
-2. Leia as ADRs relacionadas ao que vai mexer (`docs/decisoes/`).
+2. Leia as ADRs relacionadas ao que vai mexer (`docs/decisoes/`). Para se localizar no código, use `docs/referencia/mapa.md` (gerado das docstrings: `python scripts/gerar_mapa.py`).
 3. Trabalhe só no seu branch (`etapa-NN/`, `fix/`, `docs/`, `exp/`), criado a partir da `main`.
 
 ## Mapa
@@ -16,7 +16,7 @@ dados. Visão completa: `docs/visao.md`. **Regras completas: `docs/decisoes/0001
 | Caminho | O que é |
 |---|---|
 | `src/smarty_energy/` | Núcleo: `environment.py` (simulador), `battery.py`, `financeiro.py`, `agents.py`, `sistema.py`, `training.py`, `evaluation.py`, `metrics.py`, `config.py`, `data_loader.py`, `runs.py`, `simulated_annealing.py` |
-| `src/smarty_energy/mcp/` | Servidor MCP (`server.py`), LLM-juiz (`judge_core.py`), dashboard Streamlit |
+| `src/smarty_energy/mcp/` | Servidor MCP (`server.py`), LLM-juiz (`judge_core.py`), dashboard Streamlit. Regras locais em `mcp/AGENTS.md` |
 | `src/fems/` | Núcleo do FEMS copiado **intacto** (ADR-0002). Não editar; ver `ORIGEM.md` |
 | `scripts/protocolo/` | Protocolo da Tabela II; `agregar.py` monta a tabela |
 | `tests/`, `tests/mcp/`, `tests/fems/` | Testes |
