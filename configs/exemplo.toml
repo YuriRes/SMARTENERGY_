@@ -13,4 +13,4 @@ bonus_descarga_pico = 3.0
 fonte = "fems"                  # fems (gerado na hora), fems-parquet ou planilha
 fazenda = "FAZ-002"
 divisao = "fems-2025-mensal"    # treino jan–ago, seleção set, teste out–dez (ADR-0004)
-# caminho = "/caminho/para/base_buritis.xlsx"   # só para fonte = "planilha" (fora do repositório)
+# caminho = "/caminho/para/planilha_v8.xlsx"   # só para fonte = "planilha" (fora do repositório)

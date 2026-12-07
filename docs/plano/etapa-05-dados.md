@@ -11,7 +11,7 @@
 |---|---|
 | Contrato `FonteDeDados` e base `Base` (dias, tarifa, metadados) em `dados.py` | Trocar de base exigia variáveis de ambiente e ramos dentro de `carregar_dados`. |
 | Fonte `fems`: gera os dados na hora com o núcleo copiado do FEMS (`src/fems`) | Integração com o gerador (visão, ADR-0002): outra fazenda ou outro ano sem depender de parquet pronto. |
-| Fontes `fems-parquet` (dataset versionado) e `excel` (planilha local, ex.: Buritis, fora do repositório) | As bases atuais, atrás do mesmo contrato. |
+| Fontes `fems-parquet` (dataset versionado) e `excel` (planilha local, ex.: v8 simulada pelo FEMS, fora do repositório) | As bases atuais, atrás do mesmo contrato. |
 | Divisões nomeadas em `divisoes.py`: `fems-2025-mensal` (ADR-0004) e `tabela-ii-icit` (protocolo publicado) | Treino, seleção e teste definidos num lugar só, por nome. |
 | `main.py --fonte/--fazenda/--divisao` e seção `[dados]` no TOML | Escolher base e divisão sem mexer em código. Com divisão, o checkpoint é escolhido na validação e o resultado é medido no teste. |
 | Rastro do run com divisão, tamanhos dos conjuntos e marca `citavel` | Um run sem divisão (treino = avaliação) fica marcado como não citável. |

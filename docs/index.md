@@ -15,8 +15,8 @@ Sistema **Multi-Agentes (MAS)** com **Q-Learning Cooperativo (Hysteretic IQL)**
 para minimizar custos energéticos de uma fazenda de grãos.
 
 !!!success Contexto
-Trabalho de Conclusão de Curso (TCC) desenvolvido com **dados reais da Fazenda
-Buritis** (Luziânia, GO), referentes a **Janeiro de 2025**.
+Trabalho de Conclusão de Curso (TCC) desenvolvido com **dados simulados** de **Janeiro de 2025**
+(planilha v8, gerada pelo modelo do FEMS; não são medições da Fazenda Buritis).
 !!!
 
 ## Visão geral

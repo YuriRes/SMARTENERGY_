@@ -83,7 +83,7 @@ class FonteParquetFEMS:
 class FontePlanilha:
     """Planilha local no formato da base v8 (abas Tarifa, Geracao, Cargas).
 
-    Bases reais ficam fora do repositório; passe o caminho (ADR-0001, dados).
+    Bases locais ficam fora do repositório; passe o caminho (ADR-0001, dados).
     """
 
     caminho: str = ""

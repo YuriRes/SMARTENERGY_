@@ -11,10 +11,10 @@
 2. **Favorecimento na avaliação:** o pipeline principal (`main.py`) escolhe o checkpoint
    e reporta o resultado **nos mesmos dias**. Só o protocolo da Tabela II separa
    teste (out–dez). Nenhum caminho tem conjunto de validação separado. [lido]
-3. **"Dados reais da Fazenda Buritis" provavelmente não são reais:** a planilha v8 é
+3. **"Dados reais da Fazenda Buritis" não são reais** (confirmado pelo Pedro em 07/12/2026: a planilha v8 é simulada e vem do FEMS): a planilha v8 é
    um modelo paramétrico (catálogo de equipamentos × perfis horários, fórmulas
    `SUMPRODUCT`), e as fazendas dela são FAZ-001 Boa Vista e FAZ-002 São Pedro. O nome
-   "Buritis" aparece só no texto. Precisa ser confirmado com a equipe. [lido + inferido]
+   "Buritis" aparece só no texto. [lido + confirmado]
 4. **Camadas invertidas:** `environment.py` importa `AgenteFinanceiro` de `agents.py`
    (a física depende de um agente). [lido]
 5. **Avaliação duplicada:** 8 funções `rodar_*` quase iguais em `evaluation.py`; o SA
@@ -126,6 +126,6 @@ caminhos (etapas 1 e 3 do roadmap).
 
 ## Perguntas em aberto
 
-1. A planilha v8 contém medições reais da Fazenda Buritis ou é o modelo paramétrico do FEMS?
+1. ~~A planilha v8 contém medições reais da Fazenda Buritis ou é o modelo paramétrico do FEMS?~~ Respondida (07/12/2026): é simulada, vem do FEMS.
 2. O `AgenteFinanceiro` (índice de stress) é parte da física ou um agente? Define a correção do ciclo de dependência.
 3. Qual dos três dashboards serve de base para o dashboard ampliado?
