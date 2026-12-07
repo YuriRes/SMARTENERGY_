@@ -47,7 +47,7 @@ Produtores rurais **não** são público direto.
 |---|---|
 | Simulador (física) | Bateria com SoC, cargas, cortes, limite de conexão, custo. Fonte única de física controlável. |
 | FEMS (copiado intacto, ver `src/fems/ORIGEM.md`) | Gera o cenário: fazenda, cargas nominais, geração, clima e tarifa. Não controla nada. |
-| Fontes de dados | FEMS (gerado na hora) e bases locais por caminho configurado, fora do repositório (ex.: a base da Fazenda Buritis; ver a pergunta 1 do diagnóstico sobre a planilha v8). Troca de base e de divisão treino/validação/teste por configuração. |
+| Fontes de dados | FEMS (gerado na hora) e bases locais por caminho configurado, fora do repositório (ex.: a planilha v8, simulada pelo FEMS). Troca de base e de divisão treino/validação/teste por configuração. |
 | Controladores | Implementações de um contrato comum, avaliadas num laço único. |
 | Servidor MCP | Expõe a bancada a LLMs (revisora, decisora) e aos agentes de desenvolvimento. |
 | Dashboard | Ferramenta de pesquisa para explorar e alterar parâmetros do ambiente e acompanhar experimentos. Planejamento próprio (etapa 7). |
@@ -61,7 +61,7 @@ Produtores rurais **não** são público direto.
 ## Restrições
 
 - Repositório público: nenhum dado real, segredo ou caminho pessoal versionado.
-  A base da Buritis é lida de um caminho local configurado.
+  Bases locais (como a planilha v8) são lidas de um caminho configurado.
 - Idioma: português em código, documentação, planos e relatórios.
 - Física controlável só no simulador; o FEMS fornece apenas dados exógenos.
 

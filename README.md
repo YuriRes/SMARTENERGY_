@@ -7,7 +7,7 @@ Sistema Multi-Agentes (MAS) com Q-Learning Cooperativo (Hysteretic IQL) focado n
 
 > **Reorganização em andamento (dez/2026).** Comece por [`docs/visao.md`](docs/visao.md), [`docs/plano/roadmap.md`](docs/plano/roadmap.md) e [`AGENTS.md`](AGENTS.md). Partes deste README estão desatualizadas (ver [`docs/plano/etapa-00-diagnostico.md`](docs/plano/etapa-00-diagnostico.md)).
 
-> Contexto: Trabalho de Conclusão de Curso (TCC) desenvolvido com dados reais da Fazenda Buritis (Luziânia, GO) referentes a Janeiro de 2025.
+> Contexto: Trabalho de Conclusão de Curso (TCC) desenvolvido com dados simulados de Janeiro de 2025 (planilha v8, gerada pelo modelo do FEMS; não são medições da Fazenda Buritis).
 
 Este repositório é a junção de dois projetos que evoluíram em paralelo:
 o **motor de RL** (`Smart_Energy`) e a **camada MCP** (`mcp-smartenergy`).

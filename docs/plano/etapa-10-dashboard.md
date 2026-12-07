@@ -132,7 +132,7 @@ completo dos três. O novo dashboard não perde nenhuma função dele:
 | # | Tela | O que faz |
 |---|---|---|
 | 1 | Início | jobs rodando, últimos runs, alertas |
-| 2 | Dados e fazendas | catálogo (equipamentos, gerações, tarifas), fazendas, gerar dataset, splits (Buritis incluída) |
+| 2 | Dados e fazendas | catálogo (equipamentos, gerações, tarifas), fazendas, gerar dataset, splits (planilha v8 incluída) |
 | 3 | Ambiente | limites (bateria, rede, horários), tarifa, pesos da recompensa |
 | 4 | Controladores | IQL, regras, SA, LLM e os hiperparâmetros de cada um |
 | 5 | Experimentos | montar e disparar treino, avaliação, comparação e testes |

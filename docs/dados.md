@@ -15,7 +15,7 @@ escolhidas pelo nome, e os dias são separados por **divisões** nomeadas
 |---|---|
 | `fems` | Gera os dados na hora com o núcleo do FEMS (`src/fems`); parâmetros `fazenda`, `ano`, `seed`. Igual ao Parquet versionado para FAZ-002/2025. |
 | `fems-parquet` | Dataset Parquet do FEMS (padrão `dados/fems_faz_002`); parâmetro `caminho`. |
-| `planilha` | Planilha no formato da base v8 (ex.: Buritis), **fora do repositório**; parâmetro `caminho`. |
+| `planilha` | Planilha no formato da base v8 (simulada pelo FEMS, não são medições), **fora do repositório**; parâmetro `caminho`. |
 
 | Divisão | Treino | Seleção do checkpoint | Teste |
 |---|---|---|---|
