@@ -31,14 +31,12 @@ def srv(monkeypatch, tmp_path, dia_fake, tarifa_fake):
 
     monkeypatch.setattr(experiments, "EXP_DIR", tmp_path / "experimentos")
 
-    from smarty_energy.config import CONFIG
-
     for k, v in server._DEFAULT_REWARD_WEIGHTS.items():
-        CONFIG[k] = v
+        server.CFG[k] = v
         server.iql.cfg[k] = v
     yield server
     for k, v in server._DEFAULT_REWARD_WEIGHTS.items():
-        CONFIG[k] = v
+        server.CFG[k] = v
         server.iql.cfg[k] = v
 
 
@@ -108,11 +106,12 @@ def test_pesos_do_reward_sao_restaurados(srv):
 
     # volta o peso ao default e recarrega — deve restaurar 42.0
     srv.configure_reward_weights(pen_pcc=srv._DEFAULT_REWARD_WEIGHTS["pen_pcc"])
-    assert CONFIG["pen_pcc"] == srv._DEFAULT_REWARD_WEIGHTS["pen_pcc"]
+    assert srv.CFG["pen_pcc"] == srv._DEFAULT_REWARD_WEIGHTS["pen_pcc"]
 
     res = json.loads(srv.load_experiment(exp_id))
     assert "erro" not in res
-    assert CONFIG["pen_pcc"] == 42.0
+    assert srv.CFG["pen_pcc"] == 42.0
+    assert CONFIG["pen_pcc"] == srv._DEFAULT_REWARD_WEIGHTS["pen_pcc"]  # ADR-0006
     assert srv.iql.cfg["pen_pcc"] == 42.0
 
 

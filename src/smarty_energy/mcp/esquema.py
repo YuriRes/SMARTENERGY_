@@ -1,7 +1,7 @@
 """Esquema descritivo do sistema devolvido pela tool `describe_schema`.
 
 Saiu de `server.py` na etapa 7. Conteúdo estático, exceto pela descrição da base
-carregada e pelos valores atuais do `CONFIG`.
+carregada e pelos valores atuais da config do servidor.
 """
 
 from ..config import (
@@ -15,7 +15,7 @@ from ..config import (
 from ..environment import ESPACO_ESTADOS_TOTAL as N_ESTADOS_TOTAL
 
 
-def montar_esquema(dataset_meta: dict) -> dict:
+def montar_esquema(dataset_meta: dict, cfg=CONFIG) -> dict:
     """Esquema completo: estado, ações, restrições, reward, tarifa e chaves do tracker."""
     return {
         "arquitetura": "IQL (Independent Q-Learning) com 3 agentes cooperativos",
@@ -70,52 +70,52 @@ def montar_esquema(dataset_meta: dict) -> dict:
             "n_total": N_ESTADOS_TOTAL,
         },
         "parametros_fisicos": {
-            "soc_min_pct": CONFIG["soc_min_pct"],
-            "soc_max_pct": CONFIG["soc_max_pct"],
-            "soc_inicial_pct": CONFIG["soc_inicial_pct"],
-            "bateria_cap_kwh": CONFIG["bateria_cap_kwh"],
-            "pcc_max_kw": CONFIG["pcc_max_kw"],
-            "inversor_fv_max_kw": CONFIG["inversor_fv_max_kw"],
-            "eolico_nominal_kw": CONFIG["eolico_nominal_kw"],
-            "pivo_nominal_kw": CONFIG["pivo_nominal_kw"],
-            "bomba_cap_nominal_kw": CONFIG["bomba_cap_nominal_kw"],
-            "secador_max_kw": CONFIG["secador_max_kw"],
-            "secador_meta_kwh": CONFIG["secador_meta_kwh"],
+            "soc_min_pct": cfg["soc_min_pct"],
+            "soc_max_pct": cfg["soc_max_pct"],
+            "soc_inicial_pct": cfg["soc_inicial_pct"],
+            "bateria_cap_kwh": cfg["bateria_cap_kwh"],
+            "pcc_max_kw": cfg["pcc_max_kw"],
+            "inversor_fv_max_kw": cfg["inversor_fv_max_kw"],
+            "eolico_nominal_kw": cfg["eolico_nominal_kw"],
+            "pivo_nominal_kw": cfg["pivo_nominal_kw"],
+            "bomba_cap_nominal_kw": cfg["bomba_cap_nominal_kw"],
+            "secador_max_kw": cfg["secador_max_kw"],
+            "secador_meta_kwh": cfg["secador_meta_kwh"],
         },
         "restricoes_hard": {
             "R-PIVO": f"8h consecutivas + 1 ativação/dia (lock automático), "
-            f"{CONFIG['pivo_nominal_kw']} kW durante o lock",
+            f"{cfg['pivo_nominal_kw']} kW durante o lock",
             "R-BOMBA": f"cronograma fixo nas horas {sorted(BOMBA_HORAS_ON)} — ação do agente é ignorada",
             "R-SECADOR": f"potência da base (coluna secador_kw), meta diária "
-            f"{CONFIG['secador_meta_kwh']} kWh + rescue tardio a "
-            f"{CONFIG['secador_max_kw']} kW se faltar energia",
-            "R-SEDE": f"consumo clampado em ±{int(CONFIG['sede_desvio_max'] * 100)}% do ideal; "
+            f"{cfg['secador_meta_kwh']} kWh + rescue tardio a "
+            f"{cfg['secador_max_kw']} kW se faltar energia",
+            "R-SEDE": f"consumo clampado em ±{int(cfg['sede_desvio_max'] * 100)}% do ideal; "
             "eco-mode (−20%) em stress ≥ 70",
-            "R-PCC": f"importação/exportação ≤ {CONFIG['pcc_max_kw']} kW",
-            "R-BAT": f"throughput diário ≤ {CONFIG['bat_throughput_max_kwh']} kWh, "
-            f"η carga {CONFIG['eficiencia_carga']}, η descarga {CONFIG['eficiencia_descarga']}",
+            "R-PCC": f"importação/exportação ≤ {cfg['pcc_max_kw']} kW",
+            "R-BAT": f"throughput diário ≤ {cfg['bat_throughput_max_kwh']} kWh, "
+            f"η carga {cfg['eficiencia_carga']}, η descarga {cfg['eficiencia_descarga']}",
         },
         "reward_termos": {
-            "pen_custo": -CONFIG["w_custo"],
-            "pen_estresse": -CONFIG["w_estresse"],
-            "pen_soc_critico": -CONFIG["pen_soc"],
-            "pen_teto_excedido": -CONFIG["pen_teto"],
-            "pen_pcc_violado": -CONFIG["pen_pcc"],
-            "pen_kwh_cortado": -CONFIG["pen_producao"],
-            "pen_secador_meta_nao_atingida": -CONFIG["pen_secador_meta"],
-            "pen_pivo_em_pico": -CONFIG["pen_pivo_pico"],
-            "pen_secador_em_pico": -CONFIG["pen_secador_pico"],
-            "bonus_pivo_solar": CONFIG["bonus_pivo_solar"],
-            "bonus_secador_excedente": CONFIG["bonus_sec_excedente"],
-            "bonus_carga_bateria_solar": CONFIG["w_bonus_carga"],
-            "bonus_carga_pico_geracao": CONFIG["bonus_carga_pico_geracao"],
-            "bonus_excedente_exportado": CONFIG["bonus_excedente"],
-            "bonus_soc_30_80": CONFIG["bonus_soc_ok"],
-            "bonus_descarga_bateria_pico": CONFIG["bonus_descarga_pico"],
-            "pen_descarga_fora_pico": -CONFIG["pen_descarga_fora_pico"],
-            "pen_soc_final_por_pp": -CONFIG["pen_soc_final"],
-            "pen_ciclos_por_kwh": -CONFIG["w_ciclos"],
-            "pen_pico_demanda_por_kw": -CONFIG["w_pico_demanda"],
+            "pen_custo": -cfg["w_custo"],
+            "pen_estresse": -cfg["w_estresse"],
+            "pen_soc_critico": -cfg["pen_soc"],
+            "pen_teto_excedido": -cfg["pen_teto"],
+            "pen_pcc_violado": -cfg["pen_pcc"],
+            "pen_kwh_cortado": -cfg["pen_producao"],
+            "pen_secador_meta_nao_atingida": -cfg["pen_secador_meta"],
+            "pen_pivo_em_pico": -cfg["pen_pivo_pico"],
+            "pen_secador_em_pico": -cfg["pen_secador_pico"],
+            "bonus_pivo_solar": cfg["bonus_pivo_solar"],
+            "bonus_secador_excedente": cfg["bonus_sec_excedente"],
+            "bonus_carga_bateria_solar": cfg["w_bonus_carga"],
+            "bonus_carga_pico_geracao": cfg["bonus_carga_pico_geracao"],
+            "bonus_excedente_exportado": cfg["bonus_excedente"],
+            "bonus_soc_30_80": cfg["bonus_soc_ok"],
+            "bonus_descarga_bateria_pico": cfg["bonus_descarga_pico"],
+            "pen_descarga_fora_pico": -cfg["pen_descarga_fora_pico"],
+            "pen_soc_final_por_pp": -cfg["pen_soc_final"],
+            "pen_ciclos_por_kwh": -cfg["w_ciclos"],
+            "pen_pico_demanda_por_kw": -cfg["w_pico_demanda"],
         },
         "tarifa_tou": {
             "min_rs_kwh": dataset_meta["tarifa_min_rs_kwh"],
