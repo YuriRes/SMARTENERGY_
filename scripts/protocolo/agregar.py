@@ -36,6 +36,8 @@ def main():
     sa_p = SAIDA_DIR / "sa.json"
     if sa_p.exists():
         SA = json.loads(sa_p.read_text(encoding="utf-8"))
+        if isinstance(SA, dict) and "dias" in SA:  # saída do braco_sa.py: uma execução
+            SA = SA["dias"]
         cols["Simulated Annealing"] = por_sementes(SA) if isinstance(SA, dict) else (media(SA), desvio(SA))
     cols["Agentes"] = por_sementes(R["agentes"])
     extras = []
@@ -76,6 +78,9 @@ def main():
     print("|---|" + "---|" * len(cols))
     for nome, fn in linhas:
         print(f"| {nome} | " + " | ".join(fn(c) for c in cols.values()) + " |")
+    if "Simulated Annealing" in cols:
+        print("\n* SA: otimização offline com previsão perfeita do dia (scripts/protocolo/braco_sa.py);"
+              " o tempo é o da busca do dia inteiro, não o de uma decisão horária.")
     print()
     for e in extras:
         print(e)
