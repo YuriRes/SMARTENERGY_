@@ -196,7 +196,24 @@ def carregar_config(caminho: str | Path) -> dict:
     """
     with open(caminho, "rb") as f:
         valores = tomllib.load(f)
+    valores.pop("dados", None)  # escolha da base: ver carregar_secao_dados
     return Config.de_dict(valores).como_dict()
+
+
+_CHAVES_DADOS = {"fonte", "fazenda", "caminho", "ano", "seed", "divisao"}
+
+
+def carregar_secao_dados(caminho: str | Path) -> dict:
+    """Seção ``[dados]`` do TOML de experimento (fonte, fazenda, caminho, ano, seed, divisao).
+
+    Devolve ``{}`` se o arquivo não tiver a seção. Chave desconhecida gera ``ValueError``.
+    """
+    with open(caminho, "rb") as f:
+        dados = tomllib.load(f).get("dados", {})
+    desconhecidas = set(dados) - _CHAVES_DADOS
+    if desconhecidas:
+        raise ValueError(f"Chaves desconhecidas em [dados]: {sorted(desconhecidas)}")
+    return dados
 
 
 # Tetos de consumo por decisão do Gerente de Carga

@@ -17,7 +17,7 @@ _COR_H = "#e74c3c"
 _COR_R = "#27ae60"
 
 # Cores para as decisões dos agentes (reutilizadas em plot_comparacao_dia e plot_explorar_dia)
-_CORES_ARM = ["#3498db", "#95a5a6", "#f1c40f", "#e67e22", "#c0392b"]
+_CORES_ARM = ["#3498db", "#95a5a6", "#f1c40f", "#e67e22", "#c0392b", "#8e44ad"]  # 0..5
 _CORES_CONS = [
     "#27ae60",
     "#f1c40f",
@@ -253,7 +253,9 @@ def plot_comparacao_dia(
     leg_arm = [
         mpatches.Patch(color=c, label=rotulo)
         for c, rotulo in zip(
-            _CORES_ARM, ["Carregar", "Manter", "Desc. 25%", "Desc. 50%", "Desc. 100%"], strict=False
+            _CORES_ARM,
+            ["Carregar", "Manter", "Desc. 25%", "Desc. 50%", "Desc. 100%", "Carregar da rede"],
+            strict=False,
         )
     ]
     ax.legend(handles=leg_arm, loc="upper left", fontsize=7, title="Armaz.", title_fontsize=7)

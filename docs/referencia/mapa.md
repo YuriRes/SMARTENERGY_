@@ -38,7 +38,20 @@ Benchmark: política de controle RL puro × LLM-via-MCP (análise de trade-offs)
 
 - `Config` (classe): Parâmetros de treino, física, recompensa e operação, com tipos e padrões.
 - `carregar_config` (função): Lê um arquivo TOML de experimento e devolve a config completa (padrões + arquivo).
+- `carregar_secao_dados` (função): Seção ``[dados]`` do TOML de experimento (fonte, fazenda, caminho, ano, seed, divisao).
 - `ajustar_decay` (função): Copia `cfg` para um treino de `n_episodios`, reescalando o decaimento de ε.
+
+### `src/smarty_energy/dados.py`
+
+Fontes de dados do ambiente: um contrato e as bases disponíveis.
+
+- `Base` (classe): Dados carregados: dias do ambiente, tarifa horária e metadados.
+- `FonteDeDados` (classe): Contrato de uma fonte: `carregar()` devolve uma `Base` completa.
+- `FonteFEMS` (classe): Gera os dados na hora com o núcleo do FEMS (`src/fems`), sem arquivo intermediário.
+- `FonteParquetFEMS` (classe): Dataset Parquet exportado pelo FEMS (ex.: `dados/fems_faz_002`, versionado).
+- `FontePlanilha` (classe): Planilha local no formato da base v8 (abas Tarifa, Geracao, Cargas).
+- `criar_fonte` (função): Instancia a fonte registrada `nome`; parâmetros vazios ou None ficam no padrão.
+- `tabelas_fems` (função): (consumo, geração, fatura) horários do FEMS, no formato do dataset Parquet.
 
 ### `src/smarty_energy/dashboard.py`
 
@@ -57,8 +70,19 @@ Dashboard web (Dash/Plotly) — alternativa interativa ao dashboard tkinter.
 
 (sem docstring)
 
+- `dias_de_tabelas_fems` (função): Converte as tabelas do FEMS (consumo, geração e fatura horárias) em dias do ambiente.
 - `carregar_dados` (função): Carrega dados de geração, consumo e tarifa da base nova.
+- `dias_de_planilha` (função): Converte as abas Tarifa, Geracao e Cargas da planilha (base v8) em dias do ambiente.
+- `caminho_legivel` (função): Caminho relativo à raiz do projeto quando estiver dentro dela (não grava caminho pessoal).
 - `descrever_base` (função): Metadados descritivos da base carregada (tool MCP `get_dataset_info`).
+
+### `src/smarty_energy/divisoes.py`
+
+Divisões nomeadas dos dias em treino, validação (seleção do checkpoint) e teste.
+
+- `Divisao` (classe): Meses de cada conjunto. Sem meses de validação, a seleção usa 1 a cada 3 dias do treino.
+- `mes_do_dia` (função): Mês (1–12) de um dia do ambiente, pela coluna `data`.
+- `dividir` (função): Separa `dias` nos conjuntos da divisão `nome`, preservando a ordem cronológica.
 
 ### `src/smarty_energy/environment.py`
 

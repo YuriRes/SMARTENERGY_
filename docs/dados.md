@@ -6,6 +6,27 @@ order: 50
 
 # Dados de entrada
 
+!!!warning Atualizado na etapa 5
+As bases agora são **fontes** com o mesmo contrato (`src/smarty_energy/dados.py`),
+escolhidas pelo nome, e os dias são separados por **divisões** nomeadas
+(`src/smarty_energy/divisoes.py`):
+
+| Fonte | O que é |
+|---|---|
+| `fems` | Gera os dados na hora com o núcleo do FEMS (`src/fems`); parâmetros `fazenda`, `ano`, `seed`. Igual ao Parquet versionado para FAZ-002/2025. |
+| `fems-parquet` | Dataset Parquet do FEMS (padrão `dados/fems_faz_002`); parâmetro `caminho`. |
+| `planilha` | Planilha no formato da base v8 (ex.: Buritis), **fora do repositório**; parâmetro `caminho`. |
+
+| Divisão | Treino | Seleção do checkpoint | Teste |
+|---|---|---|---|
+| `fems-2025-mensal` (ADR-0004) | jan–ago (243) | set (30) | out–dez (92) |
+| `tabela-ii-icit` (protocolo publicado) | jan–set (273) | 1 a cada 3 dias do treino | out–dez (92) |
+
+Uso: `python main.py --fonte fems --divisao fems-2025-mensal` ou a seção `[dados]`
+do TOML de experimento (ver `configs/exemplo.toml`). Sem divisão, o `main.py` usa
+janeiro e marca o run como não citável. O texto abaixo descreve a planilha v8.
+!!!
+
 A fonte é uma planilha Excel local
 (`dados/modelo_gestao_energia_fazenda_v8.xlsx`) com duas fazendas
 (`FAZ-001`, `FAZ-002`). A fazenda usada é definida por `ID_FAZENDA` no
