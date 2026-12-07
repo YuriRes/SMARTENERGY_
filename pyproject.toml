@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "import-linter>=2.0"]
 llm = ["anthropic>=0.40"]   # braço "LLM-direto" do benchmark
 
 [tool.setuptools.packages.find]
@@ -52,3 +52,19 @@ ignore = ["E501"]
 "scripts/**" = ["E402"]
 "src/smarty_energy/mcp/dashboard/**" = ["E402"]
 "tests/**/conftest.py" = ["E402"]
+
+[tool.importlinter]
+root_package = "smarty_energy"
+
+[[tool.importlinter.contracts]]
+name = "Camadas do smarty_energy (de cima para baixo)"
+type = "layers"
+containers = ["smarty_energy"]
+layers = [
+    "mcp | mcp_server | dashboard | dashboard_web | benchmark",
+    "runs | simulated_annealing | llm_policy | sistema | visualization",
+    "training : evaluation",
+    "agents | environment",
+    "battery | financeiro | metrics | data_loader | rastreio",
+    "config",
+]
