@@ -13,6 +13,7 @@ dependencies = [
     "matplotlib>=3.7",
     "openpyxl>=3.1",
     "python-dotenv>=1.0",
+    "pydantic>=2.0",
     "dash>=2.16",
     "plotly>=5.20",
     "mcp>=1.9.0,<2.0.0",
@@ -32,3 +33,13 @@ testpaths = ["tests"]
 markers = [
     "slow: testes lentos (treino longo/reprodutibilidade). Rode com '-m slow'.",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+# src/fems e tests/fems: código do FEMS copiado intacto (ADR-0002).
+extend-exclude = ["src/fems", "tests/fems", "notebooks", "docs/arquivo"]
+
+[tool.ruff.lint]
+# Conjunto inicial; a etapa 2 amplia (inclusive "D" para docstrings) e torna obrigatório.
+select = ["E", "F", "W", "I", "UP", "B"]
