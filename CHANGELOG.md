@@ -2,6 +2,13 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 5: dados (em revisão)
+
+- Fontes de dados com um contrato só (`fems` gerado na hora, `fems-parquet`, `planilha`).
+- Divisões nomeadas (`fems-2025-mensal`, `tabela-ii-icit`); `main.py --divisao` escolhe o checkpoint na validação e mede no teste.
+- Run sem divisão marcado como não citável.
+- Corrige a figura do dia que quebrava com a ação "carregar da rede".
+
 ## Etapa 9: ferramentas para agentes (em revisão)
 
 - Mapa do código gerado das docstrings (`docs/referencia/mapa.md`), verificado nos testes.

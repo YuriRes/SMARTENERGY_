@@ -13,7 +13,7 @@ refatoração pode mudar resultados sem que um teste acuse.
 | 2 | Rede de segurança | Testes de regressão com números de referência; investigação do `test_treino_converge`; ADR da divisão treino/validação/teste; formatação com ruff e ruff obrigatório no CI; correção do `pyproject.toml` ([etapa-02](etapa-02-rede-de-seguranca.md)). | feito (aguarda revisão) |
 | 3 | Rastreabilidade de runs | Run com ID, config, seed, hash dos dados, commit, versões, logs estruturados, métricas tabulares e marca de "sujo" ([etapa-03](etapa-03-rastreabilidade.md)). | feito (aguarda revisão) |
 | 4 | Config tipada | `Config` tipada com validação; experimento = arquivo TOML (`--config`). O global continua até a etapa 6 ([etapa-04](etapa-04-config-tipada.md)). | feito (aguarda revisão) |
-| 5 | Dados | Contrato `FonteDeDados`; adaptador FEMS (gera na hora); bases locais por caminho; troca de base e de divisão por config; teste do contrato de dados. | a fazer |
+| 5 | Dados | Contrato `FonteDeDados`; fonte FEMS gerada na hora; planilha local por caminho; divisões nomeadas; `main.py` com treino/seleção/teste separados ([etapa-05](etapa-05-dados.md)). | feito (aguarda revisão) |
 | 6 | Controladores | Contrato `Controlador`; laço de avaliação único (RL, regras, SA, LLM, sem agente, regra da planilha); fim do `CONFIG` global. | a fazer |
 | 7 | Camadas e módulos | `environment` não depende mais de `agents`; contrato de camadas (`import-linter`) no CI; teste do contrato MCP; esquema do MCP em módulo próprio. Divisão do `mcp/server` adiada para depois da etapa 6 ([etapa-07](etapa-07-camadas.md)). | parcial (aguarda revisão) |
 | 8 | Documentação | Migrar páginas atuais para o Diátaxis; MkDocs + mkdocstrings; README e glossário. | a fazer |
