@@ -1,3 +1,6 @@
+> **Arquivado em 07/12/2026.** Este documento está desatualizado e não descreve o código atual.
+> Mantido só como registro histórico. Ver `docs/visao.md` e `docs/explicacao/`.
+
 # Arquitetura de Agentes — Compilado para Dissertação
 
 > Documento consolidado descrevendo a arquitetura multiagente dos projetos

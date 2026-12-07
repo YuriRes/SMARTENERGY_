@@ -6,6 +6,11 @@ order: 100
 
 # SmartEnergy MAS
 
+!!!info Reorganização em andamento (dez/2026)
+Comece por [Visão](visao.md), [Roadmap](plano/roadmap.md) e [Decisões](decisoes/README.md).
+As páginas abaixo serão migradas para a estrutura nova na etapa de documentação.
+!!!
+
 Sistema **Multi-Agentes (MAS)** com **Q-Learning Cooperativo (Hysteretic IQL)**
 para minimizar custos energéticos de uma fazenda de grãos.
 

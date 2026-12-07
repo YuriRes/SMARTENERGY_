@@ -1,3 +1,6 @@
+> **Arquivado em 07/12/2026.** Este documento está desatualizado e não descreve o código atual.
+> Mantido só como registro histórico. Ver `docs/visao.md` e `docs/explicacao/`.
+
 # Arquitetura de Agentes para a Dissertacao
 
 Este documento compila uma descricao interpretativa da arquitetura de agentes do projeto SmartEnergy MAS, com foco em como apresenta-la em uma dissertacao. A leitura tecnica parte da implementacao em `FazendaEnergyEnv`, `AgenteQL`, `IQLSystem`, do loop de treinamento IQL e da camada MCP.
