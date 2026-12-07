@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./outputs/models/**/*)",
+      "Read(./outputs/runs/**/*.pkl)",
+      "Read(./**/*.parquet)",
+      "Read(./.env)",
+      "Edit(./src/fems/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/bloquear_push_main.py\"" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/ruff_avisos.py\"" }
+        ]
+      }
+    ]
+  }
+}

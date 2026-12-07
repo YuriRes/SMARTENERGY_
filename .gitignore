@@ -3,9 +3,9 @@
 venv/
 env/
 
-# Claude caso use
-.claude/
-CLAUDE.md
+# Claude: só o que é pessoal (o resto de .claude/ e o CLAUDE.md são versionados)
+.claude/settings.local.json
+CLAUDE.local.md
 
 # Cache Python
 __pycache__/
