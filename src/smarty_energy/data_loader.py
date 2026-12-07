@@ -9,6 +9,7 @@ import pandas as pd
 from .config import DATA_PATH, FEMS_DATASET_DIR, FEMS_MES, ID_FAZENDA, SHEET_ID
 
 log = logging.getLogger(__name__)
+_RAIZ = Path(__file__).resolve().parents[2]
 
 _EXPORT_URL = "https://docs.google.com/spreadsheets/d/{}/export?format=xlsx"
 
@@ -54,7 +55,17 @@ def _carregar_fems(
     car = pd.read_parquet(d / "consumo.parquet")
     ger = pd.read_parquet(d / "geracao.parquet")
     fat = pd.read_parquet(d / "consumo_fatura.parquet")
+    return dias_de_tabelas_fems(car, ger, fat, id_fazenda, mes)
 
+
+def dias_de_tabelas_fems(
+    car: pd.DataFrame, ger: pd.DataFrame, fat: pd.DataFrame, id_fazenda: str, mes: int = 0
+) -> tuple[list[pd.DataFrame], np.ndarray]:
+    """Converte as tabelas do FEMS (consumo, geração e fatura horárias) em dias do ambiente.
+
+    Mesmo formato do dataset Parquet do FEMS; usado tanto para o Parquet quanto para
+    os dados gerados na hora (`dados.FonteFEMS`). mes=0 usa todos os meses.
+    """
     car = car[car["id_fazenda"] == id_fazenda].copy()
     ger = ger[ger["id_fazenda"] == id_fazenda].copy()
     if car.empty or ger.empty:
@@ -134,7 +145,13 @@ def carregar_dados(path: str | None = None) -> tuple[list[pd.DataFrame], np.ndar
         xl = _baixar_excel_drive(SHEET_ID)
     else:
         xl = pd.read_excel(path or DATA_PATH, sheet_name=None)
+    return dias_de_planilha(xl, ID_FAZENDA)
 
+
+def dias_de_planilha(
+    xl: dict[str, pd.DataFrame], id_fazenda: str
+) -> tuple[list[pd.DataFrame], np.ndarray]:
+    """Converte as abas Tarifa, Geracao e Cargas da planilha (base v8) em dias do ambiente."""
     # ── Tarifa: curva horária única (Fora Ponta / Ponta) ──────────
     tar = xl["Tarifa"].copy()
     tar["_h"] = tar["Hora"].astype(str).str.slice(0, 2).astype(int)
@@ -143,16 +160,16 @@ def carregar_dados(path: str | None = None) -> tuple[list[pd.DataFrame], np.ndar
 
     # ── Geração: formato longo (uma linha por gerador) ────────────
     ger = xl["Geracao"].copy()
-    ger = ger[ger["ID_Fazenda"] == ID_FAZENDA].copy()
+    ger = ger[ger["ID_Fazenda"] == id_fazenda].copy()
     ger["data"] = pd.to_datetime(ger["Data_Hora"]).dt.normalize()
 
     # ── Cargas: nomeadas por equipamento ──────────────────────────
     car = xl["Cargas"].copy()
-    car = car[car["ID_Fazenda"] == ID_FAZENDA].copy()
+    car = car[car["ID_Fazenda"] == id_fazenda].copy()
     car["data"] = pd.to_datetime(car["Data_Hora"]).dt.normalize()
 
     if ger.empty or car.empty:
-        raise ValueError(f"Sem dados para a fazenda {ID_FAZENDA!r} na base.")
+        raise ValueError(f"Sem dados para a fazenda {id_fazenda!r} na base.")
 
     dias = []
     for data in sorted(ger["data"].unique()):
@@ -181,6 +198,15 @@ def carregar_dados(path: str | None = None) -> tuple[list[pd.DataFrame], np.ndar
     return dias, tarifa_24
 
 
+def caminho_legivel(caminho: str | Path) -> str:
+    """Caminho relativo à raiz do projeto quando estiver dentro dela (não grava caminho pessoal)."""
+    p = Path(caminho)
+    try:
+        return p.resolve().relative_to(_RAIZ).as_posix()
+    except ValueError:
+        return str(caminho)
+
+
 def descrever_base(
     dias: list[pd.DataFrame], tarifa_24: np.ndarray, id_fazenda: str = ID_FAZENDA
 ) -> dict:
@@ -198,10 +224,10 @@ def descrever_base(
         "tarifa_max_rs_kwh": float(tarifa_24.max()),
         "horas_pico": [int(h) for h in range(len(tarifa_24)) if tarifa_24[h] > 0.9],
         "fonte": (
-            f"FEMS ({FEMS_DATASET_DIR})"
+            f"FEMS ({caminho_legivel(FEMS_DATASET_DIR)})"
             if FEMS_DATASET_DIR
             else "Google Sheets"
             if SHEET_ID
-            else str(DATA_PATH)
+            else caminho_legivel(DATA_PATH)
         ),
     }

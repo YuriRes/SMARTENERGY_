@@ -65,7 +65,8 @@ layers = [
     "runs | simulated_annealing | llm_policy | sistema | visualization",
     "training : evaluation",
     "agents | environment",
-    "battery | financeiro | metrics | data_loader | rastreio",
+    "battery | financeiro | metrics | dados | divisoes | rastreio",
+    "data_loader",
     "config",
 ]
 
