@@ -12,9 +12,9 @@ refatoração pode mudar resultados sem que um teste acuse.
 | 1 | Fundação | Código importado (main do mcp-smartenergy + SA), FEMS intacto, ADRs 0001–0003, `AGENTS.md`/`CLAUDE.md`, esqueleto de `docs/`, CI, skills e hooks mínimos. Sem mudança de comportamento ([etapa-01](etapa-01-fundacao.md)). | PR aberto |
 | 2 | Rede de segurança | Testes de regressão com números de referência; investigação do `test_treino_converge`; ADR da divisão treino/validação/teste; formatação com ruff e ruff obrigatório no CI; correção do `pyproject.toml` ([etapa-02](etapa-02-rede-de-seguranca.md)). | feito (aguarda revisão) |
 | 3 | Rastreabilidade de runs | Run com ID, config, seed, hash dos dados, commit, versões, logs estruturados, métricas tabulares e marca de "sujo" ([etapa-03](etapa-03-rastreabilidade.md)). | feito (aguarda revisão) |
-| 4 | Config tipada | Fim do `CONFIG` global; experimento = arquivo de config. | a fazer |
+| 4 | Config tipada | `Config` tipada com validação; experimento = arquivo TOML (`--config`). O global continua até a etapa 6 ([etapa-04](etapa-04-config-tipada.md)). | feito (aguarda revisão) |
 | 5 | Dados | Contrato `FonteDeDados`; adaptador FEMS (gera na hora); bases locais por caminho; troca de base e de divisão por config; teste do contrato de dados. | a fazer |
-| 6 | Controladores | Contrato `Controlador`; laço de avaliação único (RL, regras, SA, LLM, sem agente, regra da planilha). | a fazer |
+| 6 | Controladores | Contrato `Controlador`; laço de avaliação único (RL, regras, SA, LLM, sem agente, regra da planilha); fim do `CONFIG` global. | a fazer |
 | 7 | Camadas e módulos | Corrigir `environment` → `agents`; dividir `mcp/server`, `visualization`, `dashboard_web`; `import-linter`. | a fazer |
 | 8 | Documentação | Migrar páginas atuais para o Diátaxis; MkDocs + mkdocstrings; README e glossário. | a fazer |
 | 9 | Ferramentas para agentes | Skills restantes, subagentes, mapa do código, `pyright-lsp`, `.mcp.json`. | a fazer |

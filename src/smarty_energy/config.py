@@ -1,7 +1,11 @@
+from __future__ import annotations
+
 import copy
 import os
+from dataclasses import dataclass, fields
 from pathlib import Path
 
+import tomllib
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -33,59 +37,77 @@ OUTPUT_DIR = _ROOT / os.getenv("OUTPUT_DIR", "outputs")
 ID_FAZENDA = os.getenv("ID_FAZENDA", "FAZ-002")
 
 # ──────────────────────────────────────────────────────────────
-# Parâmetros globais — ajuste aqui antes de rodar
+# Parâmetros do modelo — fonte única, tipada (etapa 4, ADR-0001 regra 5)
 # ──────────────────────────────────────────────────────────────
-CONFIG = {
+
+
+@dataclass
+class Config:
+    """Parâmetros de treino, física, recompensa e operação, com tipos e padrões.
+
+    É a fonte única dos valores padrão. O dicionário ``CONFIG`` (usado pelo resto do
+    pacote) é gerado a partir daqui. Para um experimento, crie um arquivo TOML só com
+    os parâmetros que mudam e carregue com :func:`carregar_config`.
+    """
+
     # Treinamento
-    "n_episodios": 100000,  # dias simulados no treino (cap para evitar drift IQL+hysteretic)
-    "alpha": 0.1,  # taxa de aprendizado
-    "gamma": 0.98,  # fator de desconto futuro
-    "epsilon_inicial": 1.0,  # exploração inicial (100 %)
-    "epsilon_final": 0.01,  # exploração mínima  (5 %)
-    "epsilon_decay": 0.99993,  # decaimento por episódio
+    n_episodios: int = 100000  # dias simulados no treino (cap para evitar drift IQL+hysteretic)
+    alpha: float = 0.1  # taxa de aprendizado
+    gamma: float = 0.98  # fator de desconto futuro
+    epsilon_inicial: float = 1.0  # exploração inicial (100 %)
+    epsilon_final: float = 0.01  # exploração mínima  (5 %)
+    epsilon_decay: float = 0.99993  # decaimento por episódio
     # Bateria
-    "bateria_cap_kwh": 24.0,
-    "soc_inicial_pct": 50.0,
-    "soc_min_pct": 15.0,  # abaixo disso → estado crítico
-    "soc_max_pct": 95.0,  # acima disso  → para de carregar
-    "eficiencia_carga": 0.92,  # η carga
-    "eficiencia_descarga": 0.95,  # η descarga
-    "bat_throughput_max_kwh": 30.0,  # ciclo diário máx (~1.25 ciclos p/ vida útil realista)
-    "potencia_max_carga_rede_kw": 24.0,
-    "tarifa_referencia_arbitragem": 1.10,
+    bateria_cap_kwh: float = 24.0
+    soc_inicial_pct: float = 50.0
+    soc_min_pct: float = 15.0  # abaixo disso → estado crítico
+    soc_max_pct: float = 95.0  # acima disso  → para de carregar
+    eficiencia_carga: float = 0.92  # η carga
+    eficiencia_descarga: float = 0.95  # η descarga
+    bat_throughput_max_kwh: float = 30.0  # ciclo diário máx (~1.25 ciclos p/ vida útil realista)
+    potencia_max_carga_rede_kw: float = 24.0
+    tarifa_referencia_arbitragem: float = 1.10
     # Limites de conexão e geração
-    "pcc_max_kw": 65.8,  # limite PCC importação/exportação
-    "inversor_fv_max_kw": 50.0,  # teto do inversor fotovoltaico
-    "eolico_nominal_kw": 10.0,  # potência nominal do aerogerador
+    pcc_max_kw: float = 65.8  # limite PCC importação/exportação
+    inversor_fv_max_kw: float = 50.0  # teto do inversor fotovoltaico
+    eolico_nominal_kw: float = 10.0  # potência nominal do aerogerador
     # Financeiro (Agente Financeiro)
-    "credito_inicial_kwh": 100.0,
-    "tarifa_estresse_limiar": 0.9,  # R$/kWh acima disso é estresse alto
+    credito_inicial_kwh: float = 100.0
+    tarifa_estresse_limiar: float = 0.9  # R$/kWh acima disso é estresse alto
     # Metas Operacionais
-    "pivo_horas_alvo": 8,  # duração do ciclo travado de irrigação
-    "pivo_nominal_kw": 8.0,  # potência do pivô durante lock (Cons_Max V8 FAZ-002)
-    "bomba_cap_nominal_kw": 17.6,  # potência da bomba durante hora agendada (Cons_Max V8 FAZ-002)
-    "secador_meta_kwh": 20.0,  # meta diária de energia do secador
-    "secador_max_kw": 2.4,  # potência máxima do secador (Cons_Max V8 FAZ-002)
-    "sede_desvio_max": 0.20,  # 20%
+    pivo_horas_alvo: int = 8  # duração do ciclo travado de irrigação
+    pivo_nominal_kw: float = 8.0  # potência do pivô durante lock (Cons_Max V8 FAZ-002)
+    bomba_cap_nominal_kw: float = (
+        17.6  # potência da bomba durante hora agendada (Cons_Max V8 FAZ-002)
+    )
+    secador_meta_kwh: float = 20.0  # meta diária de energia do secador
+    secador_max_kw: float = 2.4  # potência máxima do secador (Cons_Max V8 FAZ-002)
+    sede_desvio_max: float = 0.20  # 20%
     # Pesos do reward cooperativo (rebalanceados — custo como sinal dominante)
-    "w_custo": 8.0,  # peso do custo monetário no reward
-    "w_estresse": 0.5,  # peso do estresse financeiro
-    "w_bonus_carga": 2.0,  # bônus por carregar com excedente solar (↑ era 1.2: reforça uso da bateria)
-    "pen_soc": 12.0,  # penalidade por SOC crítico (rebalanceado: era 30, dominava o sinal)
-    "pen_teto": 8.0,  # ↓ era 15: idem
-    "pen_producao": 5.0,  # ↓ era 10
-    "pen_pcc": 10.0,  # ↓ era 20
-    "bonus_excedente": 0.5,  # ↑ era 0.2: mais incentivo para exportar energia
-    "bonus_soc_ok": 1.0,  # ↓ era 5.0: evita que agentes "gamifiquem" o SOC
+    w_custo: float = 8.0  # peso do custo monetário no reward
+    w_estresse: float = 0.5  # peso do estresse financeiro
+    w_bonus_carga: float = (
+        2.0  # bônus por carregar com excedente solar (↑ era 1.2: reforça uso da bateria)
+    )
+    pen_soc: float = 12.0  # penalidade por SOC crítico (rebalanceado: era 30, dominava o sinal)
+    pen_teto: float = 8.0  # ↓ era 15: idem
+    pen_producao: float = 5.0  # ↓ era 10
+    pen_pcc: float = 10.0  # ↓ era 20
+    bonus_excedente: float = 0.5  # ↑ era 0.2: mais incentivo para exportar energia
+    bonus_soc_ok: float = 1.0  # ↓ era 5.0: evita que agentes "gamifiquem" o SOC
     # Despacho da bateria (calibrado no sweep de 2026-09-06, braço "pico_estrito"):
     # fora do pico, descarregar economiza w_custo*0.681 ≈ 5.45/kWh — a penalidade
     # 6.0 torna isso estritamente não-lucrativo, e o bônus 3.0 faz do pico o único
     # lugar rentável p/ gastar o throughput (30 kWh/dia, compartilhado carga+descarga).
-    "bonus_descarga_pico": 3.0,  # por kWh AC da bateria entregue no pico
-    "bonus_carga_pico_geracao": 1.0,  # extra por kWh carregado do sol em janela solar forte (≥15 kW)
-    "pen_descarga_fora_pico": 6.0,  # por kWh AC descarregado FORA do pico tarifário (preserva SOC p/ o pico)
-    "soc_reserva_pre_pico_pct": 60.0,
-    "pen_reserva_pre_pico": 0.0,  # experimento; 0 desativa ate calibracao
+    bonus_descarga_pico: float = 3.0  # por kWh AC da bateria entregue no pico
+    bonus_carga_pico_geracao: float = (
+        1.0  # extra por kWh carregado do sol em janela solar forte (≥15 kW)
+    )
+    pen_descarga_fora_pico: float = (
+        6.0  # por kWh AC descarregado FORA do pico tarifário (preserva SOC p/ o pico)
+    )
+    soc_reserva_pre_pico_pct: float = 60.0
+    pen_reserva_pre_pico: float = 0.0  # experimento; 0 desativa ate calibracao
     # Formulação econômica transferida do planejador SA (Smart_Energy_SA,
     # PESOS_ENERGIA). Calibrada no sweep de 2026-09-20 (braço "completo",
     # 3 seeds × 20k ep): custo e despacho no pico iguais à base, SOC terminal
@@ -93,13 +115,13 @@ CONFIG = {
     # pen_descarga_fora_pico mata a bateria (SOC cola em 15%) — o custo de
     # ciclo precisa ficar abaixo do spread tarifário. Zerar os 3 reproduz o
     # reward anterior.
-    "pen_soc_final": 4.0,  # por ponto pct de SOC abaixo do alvo no FIM do dia
-    "soc_alvo_final_pct": 50.0,  # alvo terminal: devolver a bateria como a encontrou
-    "w_ciclos": 1.2,  # custo de degradação por kWh movimentado (carga+descarga)
-    "w_pico_demanda": 2.0,  # por kW de AUMENTO do pico diário de importação (peak shaving)
+    pen_soc_final: float = 4.0  # por ponto pct de SOC abaixo do alvo no FIM do dia
+    soc_alvo_final_pct: float = 50.0  # alvo terminal: devolver a bateria como a encontrou
+    w_ciclos: float = 1.2  # custo de degradação por kWh movimentado (carga+descarga)
+    w_pico_demanda: float = 2.0  # por kW de AUMENTO do pico diário de importação (peak shaving)
     # Penalidades Operacionais (proporcionalmente reduzidas)
-    "pen_secador_meta": 20.0,  # fallback se rescue não alcançar (defensivo)
-    "pen_sede_desvio": 5.0,  # reservado para violações de clamp (defensivo)
+    pen_secador_meta: float = 20.0  # fallback se rescue não alcançar (defensivo)
+    pen_sede_desvio: float = 5.0  # reservado para violações de clamp (defensivo)
     # Deslocamento constante da escala do reward (item 3 das verificações).
     # Horizonte fixo (24 passos) ⇒ somar constante a todo passo preservaria a
     # política ótima NUMA Q-table convergida. Na prática (treino finito +
@@ -113,13 +135,69 @@ CONFIG = {
     # atrapalha. Default 0.0 mantém o comportamento histórico — mude para ~60
     # apenas com re-treino e re-validação (muda o número oficial). NÃO altera o
     # custo em R$ (medido em `custo_r`, à parte do reward).
-    "reward_offset": 0.0,
+    reward_offset: float = 0.0
     # Shaping por ponto ótimo de cada máquina
-    "pen_pivo_pico": 18.0,  # pivô ligado em pico tarifário
-    "pen_secador_pico": 8.0,  # secador ligado em pico tarifário (carga menor)
-    "bonus_pivo_solar": 3.0,  # pivô operando em janela solar forte (≥15 kW)
-    "bonus_sec_excedente": 2.0,  # secador com excedente de geração (≥5 kW após fixo)
-}
+    pen_pivo_pico: float = 18.0  # pivô ligado em pico tarifário
+    pen_secador_pico: float = 8.0  # secador ligado em pico tarifário (carga menor)
+    bonus_pivo_solar: float = 3.0  # pivô operando em janela solar forte (≥15 kW)
+    bonus_sec_excedente: float = 2.0  # secador com excedente de geração (≥5 kW após fixo)
+
+    def como_dict(self) -> dict:
+        """Dicionário ``{parâmetro: valor}`` na ordem de declaração."""
+        return {f.name: getattr(self, f.name) for f in fields(self)}
+
+    @classmethod
+    def de_dict(cls, valores: dict) -> Config:
+        """Cria uma config a partir dos padrões mais ``valores``, validando nomes e tipos.
+
+        Raises
+        ------
+        ValueError
+            Parâmetro desconhecido ou valor de tipo incompatível.
+        """
+        tipos = {f.name: f.type for f in fields(cls)}
+        desconhecidos = sorted(set(valores) - set(tipos))
+        if desconhecidos:
+            raise ValueError(f"Parâmetros desconhecidos na config: {desconhecidos}")
+        convertidos = {}
+        for nome, valor in valores.items():
+            tipo = tipos[nome]
+            if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+                raise ValueError(f"{nome}: esperado número, veio {valor!r}")
+            if tipo == "int":
+                if not isinstance(valor, int):
+                    raise ValueError(f"{nome}: esperado inteiro, veio {valor!r}")
+                convertidos[nome] = valor
+            else:
+                convertidos[nome] = float(valor)
+        return cls(**convertidos)
+
+
+CONFIG = Config().como_dict()
+
+
+def carregar_config(caminho: str | Path) -> dict:
+    """Lê um arquivo TOML de experimento e devolve a config completa (padrões + arquivo).
+
+    O arquivo traz só os parâmetros que mudam, no nível de cima, por exemplo::
+
+        n_episodios = 20000
+        w_custo = 10.0
+
+    Parameters
+    ----------
+    caminho
+        Caminho do arquivo ``.toml``.
+
+    Returns
+    -------
+    dict
+        Config completa no mesmo formato de ``CONFIG``.
+    """
+    with open(caminho, "rb") as f:
+        valores = tomllib.load(f)
+    return Config.de_dict(valores).como_dict()
+
 
 # Tetos de consumo por decisão do Gerente de Carga
 TETOS_KW = {0: 20.0, 1: 30.0, 2: 40.0}  # conservador / moderado / liberal
