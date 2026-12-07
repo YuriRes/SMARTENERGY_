@@ -1,0 +1,8 @@
+# Exemplo de arquivo de experimento (etapa 4).
+# Só os parâmetros que mudam em relação aos padrões de src/smarty_energy/config.py (classe Config).
+# Uso: python main.py --config configs/exemplo.toml --seed 42
+# Nomes desconhecidos ou tipos errados dão erro ao carregar.
+
+n_episodios = 20000
+w_custo = 8.0
+bonus_descarga_pico = 3.0

@@ -44,7 +44,7 @@ import numpy as np
 from smarty_energy import rastreio, runs
 from smarty_energy import visualization as viz
 from smarty_energy.agents import construir_agentes
-from smarty_energy.config import CONFIG, ajustar_decay
+from smarty_energy.config import CONFIG, ajustar_decay, carregar_config
 from smarty_energy.dashboard import abrir_dashboard
 from smarty_energy.data_loader import carregar_dados, descrever_base
 from smarty_energy.evaluation import (
@@ -135,8 +135,19 @@ def construir_artefatos(
 
 
 def main(
-    replot: bool = False, web: bool = False, run_id: str | None = None, seed: int | None = None
+    replot: bool = False,
+    web: bool = False,
+    run_id: str | None = None,
+    seed: int | None = None,
+    config: str | None = None,
 ) -> None:
+    # ── 0. Config do experimento (arquivo TOML sobre os padrões) ───
+    # Aplicada no CONFIG compartilhado para valer em todo o pacote (física,
+    # agentes, avaliação). Sair do estado global é trabalho da etapa 6.
+    if config:
+        CONFIG.update(carregar_config(config))
+        print(f"Config do experimento: {config}")
+
     # ── 1. Dados ──────────────────────────────────────────────────
     print("Carregando dados...")
     DIAS, TARIFA = carregar_dados()
@@ -176,6 +187,7 @@ def main(
         np.random.seed(seed)
         print(f"  Seed: {seed}")
         rastro = rastreio.coletar_rastreio(DIAS, TARIFA, seed=seed, fonte_dados=FONTE)
+        rastro["arquivo_config"] = config
         novo_id = runs.novo_run_id()
         runs.caminho_run(novo_id).mkdir(parents=True, exist_ok=True)
         log_arquivo = logging.FileHandler(
@@ -327,6 +339,12 @@ if __name__ == "__main__":
         "dashboard tkinter. Pode ser combinado com --replot/--run.",
     )
     parser.add_argument(
+        "--config",
+        metavar="ARQUIVO.toml",
+        default=None,
+        help="Arquivo TOML com os parâmetros que mudam no experimento (ver configs/).",
+    )
+    parser.add_argument(
         "--seed",
         type=int,
         default=None,
@@ -334,4 +352,4 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    main(replot=args.replot, web=args.web, run_id=args.run, seed=args.seed)
+    main(replot=args.replot, web=args.web, run_id=args.run, seed=args.seed, config=args.config)

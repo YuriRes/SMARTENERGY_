@@ -1,6 +1,6 @@
 # SmartEnergy MAS — Gestão Energética com Multi-Agentes
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue?style=flat-square&logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 Sistema Multi-Agentes (MAS) com Q-Learning Cooperativo (Hysteretic IQL) focado na minimização de custos energéticos em uma fazenda de grãos.
