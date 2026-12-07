@@ -15,7 +15,7 @@ dados. Visão completa: `docs/visao.md`. **Regras completas: `docs/decisoes/0001
 
 | Caminho | O que é |
 |---|---|
-| `src/smarty_energy/` | Núcleo: `environment.py` (simulador), `battery.py`, `agents.py`, `training.py`, `evaluation.py`, `metrics.py`, `config.py`, `data_loader.py`, `runs.py`, `simulated_annealing.py` |
+| `src/smarty_energy/` | Núcleo: `environment.py` (simulador), `battery.py`, `financeiro.py`, `agents.py`, `sistema.py`, `training.py`, `evaluation.py`, `metrics.py`, `config.py`, `data_loader.py`, `runs.py`, `simulated_annealing.py` |
 | `src/smarty_energy/mcp/` | Servidor MCP (`server.py`), LLM-juiz (`judge_core.py`), dashboard Streamlit |
 | `src/fems/` | Núcleo do FEMS copiado **intacto** (ADR-0002). Não editar; ver `ORIGEM.md` |
 | `scripts/protocolo/` | Protocolo da Tabela II; `agregar.py` monta a tabela |
@@ -29,6 +29,7 @@ dados. Visão completa: `docs/visao.md`. **Regras completas: `docs/decisoes/0001
 pip install -r requirements.txt && pip install -e .
 python -m pytest tests -m "not slow"                 # testes rápidos (~35 s)
 ruff check . && ruff format --check .                # obrigatórios no CI
+lint-imports                                         # contrato de camadas (pyproject.toml)
 cd scripts/protocolo && PYTHONPATH=../../src python agregar.py   # Tabela II
 ```
 
@@ -40,6 +41,7 @@ se a mudança for intencional, `python scripts/atualizar_referencias.py` no mesm
 - **Português** em código, docs, commits, PRs e issues.
 - **Código mínimo:** só o que atende a um critério de aceite da etapa.
 - **Física controlável só em `src/smarty_energy/`.** O FEMS fornece só dados exógenos.
+- **Camadas:** um módulo só importa das camadas abaixo dele (contrato em `pyproject.toml`, verificado por `lint-imports` no CI).
 - Mudança em física, recompensa, estados, ações, divisão de dados ou contrato MCP **exige ADR antes do código**.
 - **Avaliação honesta:** checkpoint escolhido na validação; teste só na avaliação final. Nunca reporte resultado nos dias usados para treinar ou selecionar.
 - **Testes:** bug começa com teste que o reproduz. Proibido pular, apagar ou relaxar teste sem ADR. Física sem mocks.

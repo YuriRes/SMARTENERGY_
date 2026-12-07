@@ -2,6 +2,13 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 7: camadas e módulos (em revisão)
+
+- `AgenteFinanceiro` em `financeiro.py`, `IQLSystem` em `sistema.py`, `avaliar_politica` em `evaluation.py`.
+- Contrato de camadas verificado por `lint-imports` no CI.
+- Teste que trava o contrato das 41 tools MCP.
+- Removidos `scripts/protocolo/avaliar_sa.py` (stub) e `AgentesHeuristicos.avaliar`/`SemAgente.avaliar`.
+
 ## Etapa 4: config tipada (em revisão)
 
 - Configuração com tipos e validação (`Config`); experimentos em arquivos TOML (`main.py --config`).
