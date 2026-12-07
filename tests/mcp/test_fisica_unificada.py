@@ -14,9 +14,9 @@ import sys
 import numpy as np
 import pytest
 
+from smarty_energy import agents as pkg_agents
 from smarty_energy import config as pkg_config
 from smarty_energy import environment as pkg_env
-from smarty_energy import agents as pkg_agents
 
 _SERVER_MOD = "smarty_energy.mcp.server"
 
@@ -36,6 +36,7 @@ def srv(monkeypatch, dia_fake, tarifa_fake):
 
 # ── Identidade dos objetos: o servidor usa o motor do pacote, não um fork ──
 
+
 def test_servidor_usa_env_e_config_do_pacote(srv):
     assert srv.FazendaEnergyEnv is pkg_env.FazendaEnergyEnv
     assert srv.CONFIG is pkg_config.CONFIG
@@ -54,18 +55,27 @@ def test_mcp_nao_tem_modulo_de_fisica_proprio():
 
 # ── describe_schema espelha o CONFIG (nada hardcoded divergente) ──
 
+
 def test_describe_schema_reflete_config(srv):
     schema = json.loads(srv.describe_schema())
     fis = schema["parametros_fisicos"]
-    for chave in ("soc_min_pct", "soc_max_pct", "bateria_cap_kwh", "pcc_max_kw",
-                  "pivo_nominal_kw", "bomba_cap_nominal_kw", "secador_max_kw",
-                  "secador_meta_kwh"):
+    for chave in (
+        "soc_min_pct",
+        "soc_max_pct",
+        "bateria_cap_kwh",
+        "pcc_max_kw",
+        "pivo_nominal_kw",
+        "bomba_cap_nominal_kw",
+        "secador_max_kw",
+        "secador_meta_kwh",
+    ):
         assert fis[chave] == pkg_config.CONFIG[chave], f"{chave} divergiu no schema"
     assert schema["estado_discreto"]["n_total"] == pkg_env.ESPACO_ESTADOS_TOTAL
     assert "18-19" in schema["estado_discreto"]["buckets"]["h"]
 
 
 # ── Comportamento idêntico: mesmo dia, mesmas ações → mesmo histórico ──
+
 
 def _semear_qtables(agentes: dict, seed: int = 7) -> None:
     """Preenche as Q-tables com valores determinísticos para todo o espaço.
@@ -98,7 +108,10 @@ def test_compare_strategies_bate_com_o_pipeline(srv):
     Compara as 4 métricas do resumo, não só o custo.
     """
     from smarty_energy.evaluation import (
-        resumo_mes, rodar_rl_mes, rodar_heuristico_mes, rodar_sem_agente_mes,
+        resumo_mes,
+        rodar_heuristico_mes,
+        rodar_rl_mes,
+        rodar_sem_agente_mes,
     )
 
     # Q-tables semeadas: sem isso os agentes zerados escolhem (0,0,0) em todo
@@ -113,15 +126,19 @@ def test_compare_strategies_bate_com_o_pipeline(srv):
     pipeline = {
         "RL_LLM_MCP": resumo_mes(rodar_rl_mes(dias, tarifa, srv.iql.agentes)),
         "Heuristico": resumo_mes(rodar_heuristico_mes(dias, tarifa)),
-        "SemAgente":  resumo_mes(rodar_sem_agente_mes(dias, tarifa)),
+        "SemAgente": resumo_mes(rodar_sem_agente_mes(dias, tarifa)),
     }
     # resumo_mes devolve (custo, rede, violações, reward) — mesma ordem das
     # chaves correspondentes em avaliar_politica.
-    chaves = ("custo_medio_dia_rs", "rede_media_dia_kwh",
-              "violacoes_soc_media_h_dia", "reward_medio_dia")
+    chaves = (
+        "custo_medio_dia_rs",
+        "rede_media_dia_kwh",
+        "violacoes_soc_media_h_dia",
+        "reward_medio_dia",
+    )
 
     for nome, valores_pipeline in pipeline.items():
-        for chave, v_pipeline in zip(chaves, valores_pipeline):
+        for chave, v_pipeline in zip(chaves, valores_pipeline, strict=False):
             v_mcp = mcp[nome][chave]
             assert v_mcp == pytest.approx(v_pipeline, abs=1e-9), (
                 f"{nome}.{chave}: MCP {v_mcp} != pipeline {v_pipeline}"
@@ -144,7 +161,7 @@ def test_env_do_servidor_igual_ao_do_pacote(srv, dia_fake, tarifa_fake):
         srv.step_environment(*a)
 
     assert len(env_pkg.historico) == len(srv.env.historico) == 24
-    for h_pkg, h_srv in zip(env_pkg.historico, srv.env.historico):
+    for h_pkg, h_srv in zip(env_pkg.historico, srv.env.historico, strict=False):
         assert h_pkg["custo_r"] == pytest.approx(h_srv["custo_r"])
         assert h_pkg["reward"] == pytest.approx(h_srv["reward"])
         assert h_pkg["consumo_kw"] == pytest.approx(h_srv["consumo_kw"])

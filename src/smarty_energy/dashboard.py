@@ -14,9 +14,10 @@ Abas interativas (criadas sob demanda):
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import messagebox, ttk
 
 import matplotlib
+
 matplotlib.use("TkAgg")
 from matplotlib.backends.backend_tkagg import (  # noqa: E402
     FigureCanvasTkAgg,
@@ -55,14 +56,18 @@ def _criar_aba_explorar(notebook: ttk.Notebook, dados: dict) -> None:
 
     controle = ttk.Frame(frame)
     controle.pack(side=tk.TOP, fill=tk.X, padx=10, pady=6)
-    ttk.Label(controle, text="Selecione o dia:", font=("Segoe UI", 10)).pack(side=tk.LEFT, padx=(0, 8))
+    ttk.Label(controle, text="Selecione o dia:", font=("Segoe UI", 10)).pack(
+        side=tk.LEFT, padx=(0, 8)
+    )
     combo = ttk.Combobox(controle, values=labels, state="readonly", width=14, font=("Segoe UI", 10))
     combo.current(0)
     combo.pack(side=tk.LEFT)
 
     ttk.Label(controle, text="Máquina:", font=("Segoe UI", 10)).pack(side=tk.LEFT, padx=(20, 8))
     opcoes_maq = ["Todas", "Pivô", "Bomba Captação", "Sede/Escritório", "Secadora/silo"]
-    combo_maq = ttk.Combobox(controle, values=opcoes_maq, state="readonly", width=18, font=("Segoe UI", 10))
+    combo_maq = ttk.Combobox(
+        controle, values=opcoes_maq, state="readonly", width=18, font=("Segoe UI", 10)
+    )
     combo_maq.current(0)
     combo_maq.pack(side=tk.LEFT)
 
@@ -71,8 +76,15 @@ def _criar_aba_explorar(notebook: ttk.Notebook, dados: dict) -> None:
 
     def _atualizar(_event=None):
         idx = combo.current()
-        plot_explorar_dia(fig, dias[idx], res_h[idx], res_r[idx], labels[idx],
-                          todos_dias=dias, filtro_maquina=combo_maq.get())
+        plot_explorar_dia(
+            fig,
+            dias[idx],
+            res_h[idx],
+            res_r[idx],
+            labels[idx],
+            todos_dias=dias,
+            filtro_maquina=combo_maq.get(),
+        )
         canvas.draw_idle()
 
     combo.bind("<<ComboboxSelected>>", _atualizar)
@@ -84,7 +96,7 @@ def _criar_aba_fonte_energia(notebook: ttk.Notebook, dados: dict) -> None:
     """Aba interativa — origem da energia (ger/bat/rede) por dia e estratégia."""
     from smarty_energy.visualization import plot_fonte_energia
 
-    dias  = dados["dias"]
+    dias = dados["dias"]
     res_s = dados["res_s"]
     res_h = dados["res_h"]
     res_r = dados["res_r"]
@@ -95,14 +107,17 @@ def _criar_aba_fonte_energia(notebook: ttk.Notebook, dados: dict) -> None:
 
     controle = ttk.Frame(frame)
     controle.pack(side=tk.TOP, fill=tk.X, padx=10, pady=6)
-    ttk.Label(controle, text="Selecione o dia:", font=("Segoe UI", 10)).pack(side=tk.LEFT, padx=(0, 8))
+    ttk.Label(controle, text="Selecione o dia:", font=("Segoe UI", 10)).pack(
+        side=tk.LEFT, padx=(0, 8)
+    )
     combo = ttk.Combobox(controle, values=labels, state="readonly", width=14, font=("Segoe UI", 10))
     combo.current(0)
     combo.pack(side=tk.LEFT)
     ttk.Label(
         controle,
         text="  (geração própria = solar + eólico direto na carga; bateria = descarga)",
-        font=("Segoe UI", 8), foreground="#555"
+        font=("Segoe UI", 8),
+        foreground="#555",
     ).pack(side=tk.LEFT, padx=(10, 0))
 
     fig = Figure(figsize=(15, 9))
@@ -127,7 +142,8 @@ def _criar_aba_visao_geral(notebook: ttk.Notebook, dados: dict) -> None:
     info = ttk.Label(
         frame,
         text="KPIs por máquina  •  comparação mensal por estratégia  •  SCR/SSR/PAR  •  heatmap consolidado",
-        font=("Segoe UI", 9), foreground="#555",
+        font=("Segoe UI", 9),
+        foreground="#555",
     )
     info.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(6, 0))
 
@@ -138,9 +154,9 @@ def _criar_aba_visao_geral(notebook: ttk.Notebook, dados: dict) -> None:
 
 def _criar_aba_maquina_detalhada(notebook: ttk.Notebook, dados: dict) -> None:
     """Aba interativa — drill-down por máquina."""
-    from smarty_energy.visualization import plot_maquina_detalhada, _MAQUINAS_DETALHE
+    from smarty_energy.visualization import _MAQUINAS_DETALHE, plot_maquina_detalhada
 
-    dias  = dados["dias"]
+    dias = dados["dias"]
     res_s = dados["res_s"]
     res_h = dados["res_h"]
     res_r = dados["res_r"]
@@ -151,14 +167,19 @@ def _criar_aba_maquina_detalhada(notebook: ttk.Notebook, dados: dict) -> None:
 
     controle = ttk.Frame(frame)
     controle.pack(side=tk.TOP, fill=tk.X, padx=10, pady=6)
-    ttk.Label(controle, text="Selecione a máquina:", font=("Segoe UI", 10)).pack(side=tk.LEFT, padx=(0, 8))
-    combo = ttk.Combobox(controle, values=nomes_maq, state="readonly", width=24, font=("Segoe UI", 10))
+    ttk.Label(controle, text="Selecione a máquina:", font=("Segoe UI", 10)).pack(
+        side=tk.LEFT, padx=(0, 8)
+    )
+    combo = ttk.Combobox(
+        controle, values=nomes_maq, state="readonly", width=24, font=("Segoe UI", 10)
+    )
     combo.current(0)
     combo.pack(side=tk.LEFT)
     ttk.Label(
         controle,
         text="  (heatmap mostra demanda; barras e linhas mostram quanto cada estratégia usou)",
-        font=("Segoe UI", 8), foreground="#555"
+        font=("Segoe UI", 8),
+        foreground="#555",
     ).pack(side=tk.LEFT, padx=(10, 0))
 
     fig = Figure(figsize=(15, 10))
@@ -175,7 +196,7 @@ def _criar_aba_maquina_detalhada(notebook: ttk.Notebook, dados: dict) -> None:
 def _derivar_dados(dados_3: dict) -> tuple[dict, dict, dict]:
     """Quebra um dict {dias,res_s,res_h,res_r} nos 3 dados das abas interativas."""
     d_explorar = {
-        "dias" : dados_3["dias"],
+        "dias": dados_3["dias"],
         "res_h": dados_3["res_h"],
         "res_r": dados_3["res_r"],
     }
@@ -191,11 +212,13 @@ def _fmt_meta(run_id: str, meta: dict) -> str:
         custo = meta.get("best_custo_med")
     custo_txt = f"R$ {custo:.2f}" if isinstance(custo, (int, float)) else "—"
     dur = meta.get("duracao_s")
-    dur_txt = f"{dur/60:.1f} min" if isinstance(dur, (int, float)) else "—"
+    dur_txt = f"{dur / 60:.1f} min" if isinstance(dur, (int, float)) else "—"
     fav = "⭐ sim" if meta.get("favorito") else "não"
-    return (f"Run: {run_id}   |   Episódios: {n_txt}   |   Custo: {custo_txt}   "
-            f"|   Duração: {dur_txt}   |   Favorito: {fav}   "
-            f"|   Fonte: {meta.get('fonte_dados', '—')}")
+    return (
+        f"Run: {run_id}   |   Episódios: {n_txt}   |   Custo: {custo_txt}   "
+        f"|   Duração: {dur_txt}   |   Favorito: {fav}   "
+        f"|   Fonte: {meta.get('fonte_dados', '—')}"
+    )
 
 
 def abrir_dashboard(
@@ -245,7 +268,7 @@ def abrir_dashboard(
     # ── Barra superior com seletor de run (opcional) ──────────────
     if usar_seletor:
         labels = [r["label"] for r in runs_disp]
-        ids    = [r["run_id"] for r in runs_disp]
+        ids = [r["run_id"] for r in runs_disp]
         try:
             idx_ini = ids.index(run_inicial)
         except ValueError:
@@ -253,14 +276,18 @@ def abrir_dashboard(
 
         barra = ttk.Frame(root)
         barra.pack(side=tk.TOP, fill=tk.X, padx=10, pady=6)
-        ttk.Label(barra, text="Run (treino):", font=("Segoe UI", 10, "bold")).pack(side=tk.LEFT, padx=(0, 8))
-        combo_run = ttk.Combobox(barra, values=labels, state="readonly",
-                                 width=46, font=("Segoe UI", 10))
+        ttk.Label(barra, text="Run (treino):", font=("Segoe UI", 10, "bold")).pack(
+            side=tk.LEFT, padx=(0, 8)
+        )
+        combo_run = ttk.Combobox(
+            barra, values=labels, state="readonly", width=46, font=("Segoe UI", 10)
+        )
         combo_run.current(idx_ini)
         combo_run.pack(side=tk.LEFT)
         root.title(f"{titulo} — {labels[idx_ini]}")
-        ttk.Label(barra, textvariable=status_var, foreground="#c0392b",
-                  font=("Segoe UI", 9)).pack(side=tk.LEFT, padx=(12, 0))
+        ttk.Label(barra, textvariable=status_var, foreground="#c0392b", font=("Segoe UI", 9)).pack(
+            side=tk.LEFT, padx=(12, 0)
+        )
 
     container = ttk.Frame(root)
     container.pack(fill="both", expand=True)
@@ -273,7 +300,7 @@ def abrir_dashboard(
         nonlocal labels, ids
         novos = runs.listar_runs()
         labels = [r["label"] for r in novos]
-        ids    = [r["run_id"] for r in novos]
+        ids = [r["run_id"] for r in novos]
         combo_run["values"] = labels
         alvo = selecionar if selecionar in ids else (ids[0] if ids else None)
         if alvo is not None:
@@ -303,8 +330,9 @@ def abrir_dashboard(
         gest = ttk.LabelFrame(frame, text="Gestão do run atual (A)")
         gest.pack(side=tk.BOTTOM, fill=tk.X, padx=10, pady=8)
 
-        lbl_info = ttk.Label(gest, text=_fmt_meta(run_a, runs.ler_meta(run_a)),
-                             font=("Segoe UI", 9))
+        lbl_info = ttk.Label(
+            gest, text=_fmt_meta(run_a, runs.ler_meta(run_a)), font=("Segoe UI", 9)
+        )
         lbl_info.grid(row=0, column=0, columnspan=4, sticky="w", padx=6, pady=(6, 8))
 
         ttk.Label(gest, text="Rótulo:").grid(row=1, column=0, sticky="e", padx=(6, 4))
@@ -326,8 +354,9 @@ def abrir_dashboard(
         def _fav():
             m = runs.alternar_favorito(run_a)
             _refresh_runs_list(selecionar=run_a)
-            _sync_info("Adicionado aos favoritos." if m.get("favorito")
-                       else "Removido dos favoritos.")
+            _sync_info(
+                "Adicionado aos favoritos." if m.get("favorito") else "Removido dos favoritos."
+            )
 
         def _default():
             runs.definir_latest(run_a)
@@ -336,7 +365,8 @@ def abrir_dashboard(
         def _apagar():
             if not messagebox.askyesno(
                 "Apagar run",
-                f"Apagar o run '{run_a}' definitivamente?\nEsta ação não pode ser desfeita."):
+                f"Apagar o run '{run_a}' definitivamente?\nEsta ação não pode ser desfeita.",
+            ):
                 return
             novo = runs.deletar_run(run_a)
             if novo is None:
@@ -345,25 +375,33 @@ def abrir_dashboard(
             _refresh_runs_list(selecionar=novo)
             _rebuild_para_run(novo)
 
-        ttk.Button(gest, text="Salvar rótulo", command=_salvar_label
-                   ).grid(row=1, column=2, padx=4)
-        ttk.Button(gest, text="⭐ Favoritar / desfavoritar", command=_fav
-                   ).grid(row=2, column=1, sticky="w", pady=(6, 0))
-        ttk.Button(gest, text="Fixar como padrão", command=_default
-                   ).grid(row=2, column=2, padx=4, pady=(6, 0))
-        ttk.Button(gest, text="Apagar run", command=_apagar
-                   ).grid(row=2, column=3, padx=4, pady=(6, 0))
-        ttk.Label(gest, textvariable=status_g, foreground="#1e8449",
-                  font=("Segoe UI", 9, "bold")).grid(
-                      row=3, column=0, columnspan=4, sticky="w", padx=6, pady=(8, 4))
+        ttk.Button(gest, text="Salvar rótulo", command=_salvar_label).grid(row=1, column=2, padx=4)
+        ttk.Button(gest, text="⭐ Favoritar / desfavoritar", command=_fav).grid(
+            row=2, column=1, sticky="w", pady=(6, 0)
+        )
+        ttk.Button(gest, text="Fixar como padrão", command=_default).grid(
+            row=2, column=2, padx=4, pady=(6, 0)
+        )
+        ttk.Button(gest, text="Apagar run", command=_apagar).grid(
+            row=2, column=3, padx=4, pady=(6, 0)
+        )
+        ttk.Label(
+            gest, textvariable=status_g, foreground="#1e8449", font=("Segoe UI", 9, "bold")
+        ).grid(row=3, column=0, columnspan=4, sticky="w", padx=6, pady=(8, 4))
 
         # ── Comparação (topo + figura) ────────────────────────────
         cmp_ctrl = ttk.Frame(frame)
         cmp_ctrl.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(8, 2))
-        ttk.Label(cmp_ctrl, text="Comparar Run atual (A) com Run B:",
-                  font=("Segoe UI", 10)).pack(side=tk.LEFT, padx=(0, 8))
-        combo_b = ttk.Combobox(cmp_ctrl, values=["— nenhum —"] + labels,
-                               state="readonly", width=46, font=("Segoe UI", 10))
+        ttk.Label(cmp_ctrl, text="Comparar Run atual (A) com Run B:", font=("Segoe UI", 10)).pack(
+            side=tk.LEFT, padx=(0, 8)
+        )
+        combo_b = ttk.Combobox(
+            cmp_ctrl,
+            values=["— nenhum —"] + labels,
+            state="readonly",
+            width=46,
+            font=("Segoe UI", 10),
+        )
         combo_b.current(0)
         combo_b.pack(side=tk.LEFT)
 

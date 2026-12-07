@@ -3,9 +3,9 @@
 import numpy as np
 import pandas as pd
 
-from .config import CONFIG
-from .environment import FazendaEnergyEnv, ESPACO_ESTADOS_TOTAL
 from .agents import AgentesHeuristicos, SemAgente
+from .config import CONFIG
+from .environment import ESPACO_ESTADOS_TOTAL, FazendaEnergyEnv
 
 _heuristica = AgentesHeuristicos()
 _sem_agente = SemAgente()
@@ -29,12 +29,12 @@ def cobertura_estados(agentes: dict, total: int = ESPACO_ESTADOS_TOTAL) -> dict:
     for ag in agentes.values():
         visitados |= set(ag.q_table.keys())
     n = len(visitados)
-    return {"visitados": n, "total": total,
-            "fracao": n / total if total else 0.0}
+    return {"visitados": n, "total": total, "fracao": n / total if total else 0.0}
 
 
-def rodar_sem_agente(dados_dia: pd.DataFrame, tarifa_24h: np.ndarray,
-                     soc_inicial: float | None = None) -> list[dict]:
+def rodar_sem_agente(
+    dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, soc_inicial: float | None = None
+) -> list[dict]:
     """Baseline SEM otimização — a fazenda 'como está hoje'.
 
     Comportamento ingênuo: bateria inerte, teto liberal, secador no
@@ -54,8 +54,9 @@ def rodar_sem_agente(dados_dia: pd.DataFrame, tarifa_24h: np.ndarray,
     return env.historico
 
 
-def rodar_heuristico(dados_dia: pd.DataFrame, tarifa_24h: np.ndarray,
-                     soc_inicial: float | None = None) -> list[dict]:
+def rodar_heuristico(
+    dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, soc_inicial: float | None = None
+) -> list[dict]:
     """Executa os agentes heurísticos em um dia completo.
 
     Returns:
@@ -65,29 +66,30 @@ def rodar_heuristico(dados_dia: pd.DataFrame, tarifa_24h: np.ndarray,
     est = env.reset(soc_inicial=soc_inicial)
     for _ in range(24):
         stress = _heuristica.stress_financeiro(est)
-        a_arm  = _heuristica.armazenamento(est)
+        a_arm = _heuristica.armazenamento(est)
         a_cons = _heuristica.consumo(est, stress)
-        a_ger  = _heuristica.gerente(est, stress)
+        a_ger = _heuristica.gerente(est, stress)
         est, _, done, _ = env.step(a_arm, a_cons, a_ger)
         if done:
             break
     return env.historico
 
 
-def rodar_rl(dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, agentes: dict,
-             soc_inicial: float | None = None) -> list[dict]:
+def rodar_rl(
+    dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, agentes: dict, soc_inicial: float | None = None
+) -> list[dict]:
     """Executa os agentes RL treinados em modo greedy (sem exploração).
 
     Returns:
         historico — lista de 24 dicts com métricas horárias
     """
-    env    = FazendaEnergyEnv(dados_dia, tarifa_24h, CONFIG)
-    est    = env.reset(soc_inicial=soc_inicial)
+    env = FazendaEnergyEnv(dados_dia, tarifa_24h, CONFIG)
+    est = env.reset(soc_inicial=soc_inicial)
     s_disc = env.discretizar(est)
     for _ in range(24):
-        a_arm  = agentes["armazenamento"].agir(s_disc, explorando=False)
+        a_arm = agentes["armazenamento"].agir(s_disc, explorando=False)
         a_cons = agentes["consumo"].agir(s_disc, explorando=False)
-        a_ger  = agentes["gerente"].agir(s_disc, explorando=False)
+        a_ger = agentes["gerente"].agir(s_disc, explorando=False)
         prox, _, done, _ = env.step(a_arm, a_cons, a_ger)
         s_disc = env.discretizar(prox)
         if done:
@@ -98,6 +100,7 @@ def rodar_rl(dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, agentes: dict,
 # ──────────────────────────────────────────────────────────────
 # Execução mensal com continuidade da bateria (SoC propagado)
 # ──────────────────────────────────────────────────────────────
+
 
 def _rodar_mes(dias, rodar_dia, propagar_soc: bool) -> list[list[dict]]:
     """Roda `rodar_dia(dia, soc_inicial)` em todos os dias, na ordem.
@@ -113,7 +116,7 @@ def _rodar_mes(dias, rodar_dia, propagar_soc: bool) -> list[list[dict]]:
         hist = rodar_dia(dia, soc if propagar_soc else None)
         resultados.append(hist)
         if propagar_soc and hist:
-            soc = hist[-1]["soc"]     # SoC ao fim da hora 23 → início do dia seguinte
+            soc = hist[-1]["soc"]  # SoC ao fim da hora 23 → início do dia seguinte
     return resultados
 
 
@@ -129,8 +132,9 @@ def rodar_rl_mes(dias, tarifa_24h, agentes, *, propagar_soc: bool = True) -> lis
     return _rodar_mes(dias, lambda d, s: rodar_rl(d, tarifa_24h, agentes, s), propagar_soc)
 
 
-def rodar_llm(dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, politica,
-              soc_inicial: float | None = None) -> list[dict]:
+def rodar_llm(
+    dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, politica, soc_inicial: float | None = None
+) -> list[dict]:
     """Executa uma PoliticaLLM em um dia completo (braço 'com MCP').
 
     Clone de ``rodar_rl`` trocando apenas o decisor: o LLM escolhe as 3 ações a
@@ -167,11 +171,12 @@ def resumo_mes(historicos: list[list[dict]]) -> tuple[float, float, float, float
     Returns:
         (custo_medio, rede_media, violacoes_soc_media, reward_medio)
     """
-    custo  = np.mean([sum(h["custo_r"]  for h in hist) for hist in historicos])
-    rede   = np.mean([sum(h["rede_kwh"] for h in hist) for hist in historicos])
-    viols  = np.mean([sum(1 for h in hist if h["soc"] < CONFIG["soc_min_pct"])
-                      for hist in historicos])
-    reward = np.mean([sum(h["reward"]   for h in hist) for hist in historicos])
+    custo = np.mean([sum(h["custo_r"] for h in hist) for hist in historicos])
+    rede = np.mean([sum(h["rede_kwh"] for h in hist) for hist in historicos])
+    viols = np.mean(
+        [sum(1 for h in hist if h["soc"] < CONFIG["soc_min_pct"]) for hist in historicos]
+    )
+    reward = np.mean([sum(h["reward"] for h in hist) for hist in historicos])
     return custo, rede, viols, reward
 
 
@@ -187,13 +192,12 @@ def identificar_cenarios(dias: list[pd.DataFrame]) -> dict[str, int]:
         dict com chaves 'nublado', 'ensolarado', 'alto_consumo'
         mapeando para o índice em `dias`
     """
-    ger_dia  = [d["solar_kw"].sum() + d["eolico_kw"].sum() for d in dias]
-    cons_dia = [(d["pivo_kw"] + d["captacao_kw"] + d["sede_kw"] + d["silo_kw"]).sum()
-                for d in dias]
-    razao    = [cons_dia[i] / max(ger_dia[i], 0.1) for i in range(len(dias))]
+    ger_dia = [d["solar_kw"].sum() + d["eolico_kw"].sum() for d in dias]
+    cons_dia = [(d["pivo_kw"] + d["captacao_kw"] + d["sede_kw"] + d["silo_kw"]).sum() for d in dias]
+    razao = [cons_dia[i] / max(ger_dia[i], 0.1) for i in range(len(dias))]
     return {
-        "nublado"     : int(np.argmin(ger_dia)),
-        "ensolarado"  : int(np.argmax(ger_dia)),
+        "nublado": int(np.argmin(ger_dia)),
+        "ensolarado": int(np.argmax(ger_dia)),
         "alto_consumo": int(np.argmax(razao)),
     }
 
@@ -208,12 +212,13 @@ def classificar_dia(idx: int, dias: list[pd.DataFrame]) -> str:
     Returns:
         'NUBLADO' | 'ENSOLARADO' | 'ALTO CONSUMO' | 'EQUILIBRADO'
     """
-    ger_dia  = np.array([d["solar_kw"].sum() + d["eolico_kw"].sum() for d in dias])
-    cons_dia = np.array([(d["pivo_kw"] + d["captacao_kw"] + d["sede_kw"] + d["silo_kw"]).sum()
-                         for d in dias])
+    ger_dia = np.array([d["solar_kw"].sum() + d["eolico_kw"].sum() for d in dias])
+    cons_dia = np.array(
+        [(d["pivo_kw"] + d["captacao_kw"] + d["sede_kw"] + d["silo_kw"]).sum() for d in dias]
+    )
     g, c = ger_dia[idx], cons_dia[idx]
     q25_g, q75_g = np.quantile(ger_dia, [0.25, 0.75])
-    q75_c        = np.quantile(cons_dia, 0.75)
+    q75_c = np.quantile(cons_dia, 0.75)
     if g <= q25_g:
         return "NUBLADO"
     if c >= q75_c and g >= q75_g:

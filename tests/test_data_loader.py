@@ -7,11 +7,16 @@ automaticamente se a base local não estiver presente.
 import numpy as np
 import pandas as pd
 
-from smarty_energy.config import CONFIG
-
 COLUNAS_ESPERADAS = {
-    "hora", "solar_kw", "eolico_kw", "pivo_kw", "captacao_kw",
-    "sede_kw", "secador_kw", "silo_kw", "data",
+    "hora",
+    "solar_kw",
+    "eolico_kw",
+    "pivo_kw",
+    "captacao_kw",
+    "sede_kw",
+    "secador_kw",
+    "silo_kw",
+    "data",
 }
 
 
@@ -32,8 +37,13 @@ def test_colunas_presentes(dias_reais):
 
 def test_sem_valores_nulos_ou_negativos(dias_reais):
     numericas = [
-        "solar_kw", "eolico_kw", "pivo_kw", "captacao_kw",
-        "sede_kw", "secador_kw", "silo_kw",
+        "solar_kw",
+        "eolico_kw",
+        "pivo_kw",
+        "captacao_kw",
+        "sede_kw",
+        "secador_kw",
+        "silo_kw",
     ]
     for dia in dias_reais:
         sub = dia[numericas]

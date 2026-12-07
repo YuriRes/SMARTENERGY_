@@ -36,7 +36,7 @@ if not require_setup():
     st.stop()
 
 ss = st.session_state
-ss.setdefault("judge_historico", [])   # lista de execuções: {"goal", "eventos", "veredito"}
+ss.setdefault("judge_historico", [])  # lista de execuções: {"goal", "eventos", "veredito"}
 ss.setdefault("judge_rodando", False)
 
 # ── Pré-requisito: chave da API e modelo ───────────────────────────────────
@@ -80,12 +80,16 @@ with st.form("judge_form"):
         help="Instrução em linguagem natural. O modelo decide quais tools MCP chamar.",
     )
     col_a, col_b = st.columns(2)
-    max_steps = col_a.number_input("Máximo de passos (rodadas de tool-call)", 4, 64,
-                                   DEFAULT_MAX_STEPS)
-    col_b.text_input("Modelo", DEFAULT_MODEL, disabled=True,
-                     help="Definido pela variável de ambiente JUDGE_MODEL.")
-    submitted = st.form_submit_button("Executar o juiz", type="primary",
-                                      disabled=ss.judge_rodando)
+    max_steps = col_a.number_input(
+        "Máximo de passos (rodadas de tool-call)", 4, 64, DEFAULT_MAX_STEPS
+    )
+    col_b.text_input(
+        "Modelo",
+        DEFAULT_MODEL,
+        disabled=True,
+        help="Definido pela variável de ambiente JUDGE_MODEL.",
+    )
+    submitted = st.form_submit_button("Executar o juiz", type="primary", disabled=ss.judge_rodando)
 
 st.warning(
     "Se o objetivo incluir retreino (`train_agents`), a execução pode levar vários "
@@ -107,8 +111,10 @@ if submitted:
         if e["tipo"] == "inicio":
             status_box.update(label=f"Juiz rodando — {e['n_tools']} tools expostas ao {e['model']}")
         elif e["tipo"] == "tool_call":
-            status_box.write(f"**passo {e['passo']}** → `{e['nome']}` "
-                             f"`{json.dumps(e['args'], ensure_ascii=False)}`")
+            status_box.write(
+                f"**passo {e['passo']}** → `{e['nome']}` "
+                f"`{json.dumps(e['args'], ensure_ascii=False)}`"
+            )
         elif e["tipo"] == "tool_result":
             with status_box:
                 with st.expander(f"resultado de `{e['nome']}` (passo {e['passo']})"):
@@ -126,7 +132,7 @@ if submitted:
 
     ss.judge_historico.append({"goal": goal, "eventos": eventos, "veredito": veredito})
     try:
-        sincronizar_status()   # o juiz pode ter treinado/comparado — reflete nas outras páginas
+        sincronizar_status()  # o juiz pode ter treinado/comparado — reflete nas outras páginas
     except Exception:  # noqa: BLE001 — não derruba a página por falha de sync
         pass
 
@@ -134,8 +140,10 @@ if submitted:
         st.subheader("Veredito do juiz")
         st.markdown(veredito)
     else:
-        st.warning("O juiz atingiu o limite de passos sem emitir veredito final. "
-                   "Aumente o máximo de passos ou simplifique o objetivo.")
+        st.warning(
+            "O juiz atingiu o limite de passos sem emitir veredito final. "
+            "Aumente o máximo de passos ou simplifique o objetivo."
+        )
 
 # ── Histórico da sessão ────────────────────────────────────────────────────
 
@@ -144,13 +152,17 @@ if ss.judge_historico:
     st.subheader("Execuções anteriores nesta sessão")
     for i, run in enumerate(reversed(ss.judge_historico), 1):
         n_calls = sum(1 for e in run["eventos"] if e["tipo"] == "tool_call")
-        with st.expander(f"Execução {len(ss.judge_historico) - i + 1} — "
-                         f"{n_calls} tool calls — "
-                         f"{'com veredito' if run['veredito'] else 'sem veredito'}"):
+        with st.expander(
+            f"Execução {len(ss.judge_historico) - i + 1} — "
+            f"{n_calls} tool calls — "
+            f"{'com veredito' if run['veredito'] else 'sem veredito'}"
+        ):
             st.caption(f"Objetivo: {run['goal']}")
             for e in run["eventos"]:
                 if e["tipo"] == "tool_call":
-                    st.markdown(f"- passo {e['passo']}: `{e['nome']}` "
-                                f"`{json.dumps(e['args'], ensure_ascii=False)}`")
+                    st.markdown(
+                        f"- passo {e['passo']}: `{e['nome']}` "
+                        f"`{json.dumps(e['args'], ensure_ascii=False)}`"
+                    )
             if run["veredito"]:
                 st.markdown(run["veredito"])

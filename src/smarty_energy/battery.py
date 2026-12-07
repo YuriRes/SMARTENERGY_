@@ -29,9 +29,7 @@ class BatteryModel:
         self.reset()
 
     def reset(self, soc_inicial: float | None = None) -> None:
-        self.soc_pct = (
-            self.cfg["soc_inicial_pct"] if soc_inicial is None else soc_inicial
-        )
+        self.soc_pct = self.cfg["soc_inicial_pct"] if soc_inicial is None else soc_inicial
         self.throughput_kwh = 0.0
 
     @property
@@ -62,14 +60,15 @@ class BatteryModel:
         """Armazena energia AC disponivel, respeitando eficiencia e limites."""
         requested = max(0.0, available_ac_kwh)
         if requested <= 0.0:
-            return BatteryFlow(requested_kwh=requested, source=source,
-                               blocked_reason="sem_energia_disponivel")
+            return BatteryFlow(
+                requested_kwh=requested, source=source, blocked_reason="sem_energia_disponivel"
+            )
         if self.soc_kwh >= self.soc_max_kwh:
-            return BatteryFlow(requested_kwh=requested, source=source,
-                               blocked_reason="soc_maximo")
+            return BatteryFlow(requested_kwh=requested, source=source, blocked_reason="soc_maximo")
         if self.throughput_remaining_kwh <= 0.0:
-            return BatteryFlow(requested_kwh=requested, source=source,
-                               blocked_reason="throughput_esgotado")
+            return BatteryFlow(
+                requested_kwh=requested, source=source, blocked_reason="throughput_esgotado"
+            )
 
         eta = self.cfg["eficiencia_carga"]
         stored = min(
@@ -91,14 +90,11 @@ class BatteryModel:
         """Retira uma fracao do deficit e entrega energia AC a carga."""
         requested = max(0.0, deficit_kwh) * fraction
         if deficit_kwh <= 0.0:
-            return BatteryFlow(requested_kwh=requested,
-                               blocked_reason="sem_deficit")
+            return BatteryFlow(requested_kwh=requested, blocked_reason="sem_deficit")
         if self.soc_kwh <= self.soc_min_kwh:
-            return BatteryFlow(requested_kwh=requested,
-                               blocked_reason="soc_minimo")
+            return BatteryFlow(requested_kwh=requested, blocked_reason="soc_minimo")
         if self.throughput_remaining_kwh <= 0.0:
-            return BatteryFlow(requested_kwh=requested,
-                               blocked_reason="throughput_esgotado")
+            return BatteryFlow(requested_kwh=requested, blocked_reason="throughput_esgotado")
 
         eta = self.cfg["eficiencia_descarga"]
         withdrawn = min(

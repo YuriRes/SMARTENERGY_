@@ -9,8 +9,7 @@ comando = entrada.get("tool_input", {}).get("command", "")
 
 if re.search(r"\bgit\s+push\b", comando) and re.search(r"(\bmain\b|:main\b|HEAD:main)", comando):
     print(
-        "Push direto na main é proibido (ADR-0001, regra 8). "
-        "Envie seu branch e abra um PR.",
+        "Push direto na main é proibido (ADR-0001, regra 8). Envie seu branch e abra um PR.",
         file=sys.stderr,
     )
     sys.exit(2)

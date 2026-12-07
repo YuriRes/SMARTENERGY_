@@ -13,6 +13,7 @@ Uso:
   SA_REPO=/caminho/do/Smart_Energy_SA SA_ESTOCASTICO=1 python scripts/protocolo/avaliar_sa.py
 Saída: PROTOCOLO_SAIDA_DIR/sa.json  (lista de dias, ou {semente: [dias]} se estocástico)
 """
+
 import json
 import os
 import sys
@@ -54,14 +55,17 @@ def rodar(seed, teste, tarifa):
         t0 = time.perf_counter()
         plano = planejar_dia(dia, tarifa, soc, seed)
         t = time.perf_counter() - t0
-        assert len(plano) == 24, f"o plano do dia {i+1} tem {len(plano)} ações (esperado 24)"
+        assert len(plano) == 24, f"o plano do dia {i + 1} tem {len(plano)} ações (esperado 24)"
         env = FazendaEnergyEnv(dia, tarifa, CONFIG)
         env.reset(soc_inicial=soc)
         for a in plano:
             env.step(*(int(x) for x in a))
         out.append(metricas(env.historico, tarifa, t))
         soc = env.historico[-1]["soc"]
-        print(f"semente {seed} dia {i+1}/{len(teste)}: R${out[-1]['custo']:.2f} (plano em {t:.2f}s)", flush=True)
+        print(
+            f"semente {seed} dia {i + 1}/{len(teste)}: R${out[-1]['custo']:.2f} (plano em {t:.2f}s)",
+            flush=True,
+        )
     return out
 
 

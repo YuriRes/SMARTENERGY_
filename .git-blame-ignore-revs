@@ -1,0 +1,3 @@
+# Commit de formatacao em massa (ruff format), ignorado no git blame.
+# Use: git config blame.ignoreRevsFile .git-blame-ignore-revs
+78b0a456dfd11624cb27b2c65a2e3fa119dab204

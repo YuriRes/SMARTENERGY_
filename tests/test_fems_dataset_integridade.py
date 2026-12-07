@@ -15,8 +15,7 @@ from smarty_energy.data_loader import _carregar_fems
 
 DATASET = Path(__file__).resolve().parents[1] / "dados" / "fems_faz_002"
 
-pytestmark = pytest.mark.skipif(not DATASET.is_dir(),
-                                reason="dataset FEMS versionado ausente")
+pytestmark = pytest.mark.skipif(not DATASET.is_dir(), reason="dataset FEMS versionado ausente")
 
 
 @pytest.fixture(scope="module")
@@ -26,6 +25,7 @@ def fems():
 
 
 # ── Estrutura ──────────────────────────────────────────────────────────
+
 
 def test_config_aponta_para_dataset_versionado():
     """O padrão do projeto agora é a cópia versionada (offline)."""
@@ -40,14 +40,13 @@ def test_janeiro_completo_24h_por_dia(fems):
         assert len(d) == 24
         assert list(d["hora"]) == list(range(24))
     datas = [d["data"].iloc[0] for d in dias]
-    assert datas == sorted(datas)                       # ordem cronológica
+    assert datas == sorted(datas)  # ordem cronológica
     assert pd.Series(datas).dt.month.eq(1).all()
 
 
 def test_sem_nan_e_sem_negativos(fems):
     dias, tarifa = fems
-    cols = ["solar_kw", "eolico_kw", "pivo_kw", "captacao_kw",
-            "sede_kw", "secador_kw", "silo_kw"]
+    cols = ["solar_kw", "eolico_kw", "pivo_kw", "captacao_kw", "sede_kw", "secador_kw", "silo_kw"]
     for d in dias:
         assert not d[cols].isna().any().any()
         assert (d[cols] >= 0).all().all()
@@ -56,6 +55,7 @@ def test_sem_nan_e_sem_negativos(fems):
 
 
 # ── Física / coerência com o CONFIG ────────────────────────────────────
+
 
 def test_potencias_dentro_dos_limites_fisicos(fems):
     dias, _ = fems
@@ -72,7 +72,7 @@ def test_tarifa_azul_com_pico_18_20(fems):
     assert tarifa.shape == (24,)
     pico = {h for h in range(24) if tarifa[h] > 0.9}
     assert pico == {18, 19, 20}
-    assert len(set(np.round(tarifa, 4))) == 2           # só 2 patamares
+    assert len(set(np.round(tarifa, 4))) == 2  # só 2 patamares
 
 
 def test_geracao_solar_zero_a_noite(fems):
@@ -83,6 +83,7 @@ def test_geracao_solar_zero_a_noite(fems):
 
 
 # ── Coerência entre os parquets (loader × fatura) ──────────────────────
+
 
 def test_balanco_energetico_bate_com_fatura(fems):
     """Σ(cargas) e Σ(geração) do loader devem bater com consumo_fatura."""
@@ -102,18 +103,20 @@ def test_cadastro_cargas_cobre_o_modelo():
     cad = pd.read_parquet(DATASET / "cadastro_cargas.parquet")
     cargas = set(cad["carga"])
     assert {"Pivô", "Bomba_Aux", "Secadora", "Quadro_Auto"} <= cargas
-    assert (cad["tipo"] == "Sede").sum() >= 3           # Escritório+Cozinha+Quarto
+    assert (cad["tipo"] == "Sede").sum() >= 3  # Escritório+Cozinha+Quarto
 
 
 # ── Ponta-a-ponta: o ambiente aceita o dataset ─────────────────────────
 
+
 def test_ambiente_roda_um_dia_sem_violacoes_estruturais(fems):
     from smarty_energy.environment import FazendaEnergyEnv
+
     dias, tarifa = fems
     env = FazendaEnergyEnv(dias[0], tarifa, CONFIG)
     env.reset()
     for _ in range(24):
-        env.step(1, 0, 2)                               # manter / nada / liberal
+        env.step(1, 0, 2)  # manter / nada / liberal
     h = env.historico
     assert len(h) == 24
     assert all(np.isfinite(p["custo_r"]) for p in h)

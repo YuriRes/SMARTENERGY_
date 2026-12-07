@@ -11,14 +11,14 @@ import copy
 import numpy as np
 import pytest
 
-from smarty_energy.config import CONFIG
 from smarty_energy.agents import construir_agentes
+from smarty_energy.config import CONFIG
 from smarty_energy.environment import ESPACO_ESTADOS_TOTAL, FazendaEnergyEnv
-from smarty_energy.evaluation import cobertura_estados, rodar_rl, resumo_mes
-from smarty_energy.training import treinar, metricas_convergencia
-
+from smarty_energy.evaluation import cobertura_estados, resumo_mes, rodar_rl
+from smarty_energy.training import metricas_convergencia, treinar
 
 # ── T2.1 — Cobertura do espaço de estados ──────────────────────────────
+
 
 def test_espaco_estados_total_confere():
     """O total combinatório deve ser 7·10·3·3·2·3 = 3780 (fonte única)."""
@@ -33,14 +33,17 @@ def test_cobertura_estados_reportada(agentes_treinados):
     agir. Aqui apenas garantimos que a métrica é bem-formada e imprimimos o valor.
     """
     cob = cobertura_estados(agentes_treinados)
-    print(f"\n  Cobertura do espaço de estados: {cob['visitados']}/{cob['total']} "
-          f"= {cob['fracao']*100:.1f}%")
+    print(
+        f"\n  Cobertura do espaço de estados: {cob['visitados']}/{cob['total']} "
+        f"= {cob['fracao'] * 100:.1f}%"
+    )
     assert cob["total"] == ESPACO_ESTADOS_TOTAL
     assert 0 < cob["visitados"] <= cob["total"]
     assert 0.0 < cob["fracao"] <= 1.0
 
 
 # ── T2.2 — Sanidade: RL supera a política aleatória ────────────────────
+
 
 def _rodar_aleatorio(dias, tarifa, seed=7):
     """Roda uma política totalmente aleatória em todos os dias (determinística)."""
@@ -50,8 +53,9 @@ def _rodar_aleatorio(dias, tarifa, seed=7):
         env = FazendaEnergyEnv(dia, tarifa, CONFIG)
         env.reset()
         for _ in range(24):
-            env.step(int(np.random.randint(3)), int(np.random.randint(8)),
-                     int(np.random.randint(3)))
+            env.step(
+                int(np.random.randint(3)), int(np.random.randint(8)), int(np.random.randint(3))
+            )
         hists.append(env.historico)
     return hists
 
@@ -61,12 +65,15 @@ def test_rl_supera_politica_aleatoria(dados_reais, agentes_treinados):
     dias, tarifa = dados_reais
     custo_rl = resumo_mes([rodar_rl(d, tarifa, agentes_treinados) for d in dias])[0]
     custo_rnd = resumo_mes(_rodar_aleatorio(dias, tarifa))[0]
-    print(f"\n  Custo RL={custo_rl:.2f}  ·  aleatório={custo_rnd:.2f}  "
-          f"→ RL melhor por {(custo_rnd - custo_rl) / custo_rnd * 100:.1f}%")
+    print(
+        f"\n  Custo RL={custo_rl:.2f}  ·  aleatório={custo_rnd:.2f}  "
+        f"→ RL melhor por {(custo_rnd - custo_rl) / custo_rnd * 100:.1f}%"
+    )
     assert custo_rl < custo_rnd, "RL não superou a política aleatória"
 
 
 # ── T2.3 — Convergência do treino ──────────────────────────────────────
+
 
 @pytest.fixture(scope="session")
 def historico_treino(dados_reais):
@@ -102,7 +109,10 @@ def test_metricas_convergencia_serie_curta_e_sintetica():
 def test_treino_converge(historico_treino):
     """T2.3: a curva de custo por episódio estabiliza ao fim do treino."""
     conv = metricas_convergencia(historico_treino["custos"])
-    print(f"\n  Convergência (custo): variação entre janelas finais = "
-          f"{conv['variacao_relativa']*100:.2f}%  ·  estável={conv['estavel']}")
+    print(
+        f"\n  Convergência (custo): variação entre janelas finais = "
+        f"{conv['variacao_relativa'] * 100:.2f}%  ·  estável={conv['estavel']}"
+    )
     assert conv["estavel"], (
-        f"Treino não estabilizou: variação {conv['variacao_relativa']*100:.2f}%")
+        f"Treino não estabilizou: variação {conv['variacao_relativa'] * 100:.2f}%"
+    )

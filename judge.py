@@ -48,11 +48,17 @@ from smarty_energy.mcp.judge_core import (
 
 def _on_event(e: dict) -> None:
     if e["tipo"] == "inicio":
-        print(f"[judge] {e['n_tools']} ferramentas MCP disponíveis; "
-              f"modelo={e['model']} @ {JUDGE_BASE_URL}\n", file=sys.stderr)
+        print(
+            f"[judge] {e['n_tools']} ferramentas MCP disponíveis; "
+            f"modelo={e['model']} @ {JUDGE_BASE_URL}\n",
+            file=sys.stderr,
+        )
     elif e["tipo"] == "tool_call":
-        print(f"[judge] passo {e['passo']}: chamando "
-              f"{e['nome']}({json.dumps(e['args'], ensure_ascii=False)})", file=sys.stderr)
+        print(
+            f"[judge] passo {e['passo']}: chamando "
+            f"{e['nome']}({json.dumps(e['args'], ensure_ascii=False)})",
+            file=sys.stderr,
+        )
     elif e["tipo"] == "veredito":
         print("\n===== VEREDITO DO JUIZ =====\n")
         print(e["texto"])

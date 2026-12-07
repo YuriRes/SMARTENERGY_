@@ -12,8 +12,7 @@ from .config import CONFIG
 from .environment import FazendaEnergyEnv
 
 
-def metricas_convergencia(serie: list[float], janela: int | None = None,
-                          tol: float = 0.05) -> dict:
+def metricas_convergencia(serie: list[float], janela: int | None = None, tol: float = 0.05) -> dict:
     """Mede a estabilização de uma série de treino (bloco T2 — convergência).
 
     Compara a média das duas últimas janelas não-sobrepostas da série (custo ou
@@ -39,7 +38,7 @@ def metricas_convergencia(serie: list[float], janela: int | None = None,
         return {"estavel": False, "motivo": "serie_curta", "n": n}
 
     ult = serie[-janela:]
-    pen = serie[-2 * janela:-janela]
+    pen = serie[-2 * janela : -janela]
     media_ult = float(np.mean(ult))
     media_pen = float(np.mean(pen))
     var_rel = abs(media_ult - media_pen) / abs(media_pen) if media_pen else 0.0
@@ -122,10 +121,10 @@ def treinar(
         log = print
 
     rewards_hist = []
-    custos_hist  = []
-    eps_hist     = []
-    n_ep         = cfg["n_episodios"]
-    soc_proximo  = cfg["soc_inicial_pct"]   # SOC inicial do 1º episódio
+    custos_hist = []
+    eps_hist = []
+    n_ep = cfg["n_episodios"]
+    soc_proximo = cfg["soc_inicial_pct"]  # SOC inicial do 1º episódio
 
     # ── Seleção de modelo por avaliação greedy ─────────────────────
     # ~100 avaliações ao longo do treino, com piso de 100 episódios entre elas
@@ -135,9 +134,9 @@ def treinar(
     dias_sel = dias_selecao if dias_selecao is not None else dias
 
     best_custo_greedy = float("inf")
-    best_ep           = -1
-    best_state        = None           # snapshot das q_tables
-    curva_greedy      = []             # [(ep, custo_greedy)] — diagnóstico
+    best_ep = -1
+    best_state = None  # snapshot das q_tables
+    curva_greedy = []  # [(ep, custo_greedy)] — diagnóstico
 
     def _custo_greedy() -> float:
         """Custo médio diário da política greedy nos dias de seleção.
@@ -147,47 +146,56 @@ def treinar(
         dinâmica em que a política roda evita escolher um checkpoint que só é
         bom quando cada dia começa com a bateria reiniciada.
         """
+
         def escolher(env, est):
             s = env.discretizar(est)
-            return (agentes["armazenamento"].agir(s, explorando=False),
-                    agentes["consumo"].agir(s,       explorando=False),
-                    agentes["gerente"].agir(s,       explorando=False))
+            return (
+                agentes["armazenamento"].agir(s, explorando=False),
+                agentes["consumo"].agir(s, explorando=False),
+                agentes["gerente"].agir(s, explorando=False),
+            )
 
-        res = avaliar_politica(escolher, dias_sel, tarifa_24h, cfg=cfg,
-                               env_cls=env_cls, n_dias=len(dias_sel),
-                               propagar_soc=True)
+        res = avaliar_politica(
+            escolher,
+            dias_sel,
+            tarifa_24h,
+            cfg=cfg,
+            env_cls=env_cls,
+            n_dias=len(dias_sel),
+            propagar_soc=True,
+        )
         return res["custo_medio_dia_rs"]
 
     t0 = time.perf_counter()
     for ep in range(n_ep):
-        dados_dia = dias[ep % len(dias)]            # sequencial, com wrap-around
-        env       = env_cls(dados_dia, tarifa_24h, cfg)
-        est       = env.reset(soc_inicial=soc_proximo)
-        s_disc    = env.discretizar(est)
+        dados_dia = dias[ep % len(dias)]  # sequencial, com wrap-around
+        env = env_cls(dados_dia, tarifa_24h, cfg)
+        est = env.reset(soc_inicial=soc_proximo)
+        s_disc = env.discretizar(est)
 
         ep_reward = 0.0
-        ep_custo  = 0.0
+        ep_custo = 0.0
 
         for _ in range(24):
-            a_arm  = agentes["armazenamento"].agir(s_disc)
+            a_arm = agentes["armazenamento"].agir(s_disc)
             a_cons = agentes["consumo"].agir(s_disc)
-            a_ger  = agentes["gerente"].agir(s_disc)
+            a_ger = agentes["gerente"].agir(s_disc)
 
             prox_est, reward, done, info = env.step(a_arm, a_cons, a_ger)
             s2_disc = env.discretizar(prox_est)
 
             # Atualização cooperativa: mesmo reward para todos
-            agentes["armazenamento"].aprender(s_disc, a_arm,  reward, s2_disc, done)
-            agentes["consumo"].aprender(      s_disc, a_cons, reward, s2_disc, done)
-            agentes["gerente"].aprender(      s_disc, a_ger,  reward, s2_disc, done)
+            agentes["armazenamento"].aprender(s_disc, a_arm, reward, s2_disc, done)
+            agentes["consumo"].aprender(s_disc, a_cons, reward, s2_disc, done)
+            agentes["gerente"].aprender(s_disc, a_ger, reward, s2_disc, done)
 
-            s_disc    = s2_disc
+            s_disc = s2_disc
             ep_reward += reward
-            ep_custo  += info["custo_r"]
+            ep_custo += info["custo_r"]
             if tracker:
                 tracker.registrar_passo(info, agente=tracker_key)
 
-        soc_proximo = env.soc                   # propaga SOC para o próximo dia
+        soc_proximo = env.soc  # propaga SOC para o próximo dia
 
         for ag in agentes.values():
             ag.decair_epsilon()
@@ -198,8 +206,11 @@ def treinar(
 
         if tracker:
             tracker.fechar_episodio(
-                agente=tracker_key, reward_total=ep_reward, custo_total=ep_custo,
-                epsilon=agentes["armazenamento"].epsilon, cenario="REAL",
+                agente=tracker_key,
+                reward_total=ep_reward,
+                custo_total=ep_custo,
+                epsilon=agentes["armazenamento"].epsilon,
+                cenario="REAL",
             )
 
         # \u2500\u2500 Sele\u00e7\u00e3o: avalia a pol\u00edtica greedy e guarda a melhor \u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -209,53 +220,65 @@ def treinar(
             if c_greedy < best_custo_greedy:
                 best_custo_greedy = c_greedy
                 best_ep = ep + 1
-                best_state = {
-                    nome: copy.deepcopy(dict(ag.q_table))
-                    for nome, ag in agentes.items()
-                }
+                best_state = {nome: copy.deepcopy(dict(ag.q_table)) for nome, ag in agentes.items()}
 
         # Print adaptativo: ~50 prints independente do tamanho do treino
         intervalo_print = max(200, n_ep // 50)
         if (ep + 1) % intervalo_print == 0:
-            w     = min(intervalo_print, ep + 1)
+            w = min(intervalo_print, ep + 1)
             r_med = np.mean(rewards_hist[-w:])
             c_med = np.mean(custos_hist[-w:])
-            eps   = agentes["armazenamento"].epsilon
+            eps = agentes["armazenamento"].epsilon
             n_est = agentes["armazenamento"].n_estados
-            best_tag = (f"  [best ep {best_ep}: greedy R${best_custo_greedy:.2f}]"
-                        if best_state else "")
+            best_tag = (
+                f"  [best ep {best_ep}: greedy R${best_custo_greedy:.2f}]" if best_state else ""
+            )
             log(
-                f"Ep {ep+1:>6}/{n_ep}  reward={r_med:>8.2f}  "
+                f"Ep {ep + 1:>6}/{n_ep}  reward={r_med:>8.2f}  "
                 f"custo=R${c_med:>5.2f}  \u03b5={eps:.3f}  estados={n_est}{best_tag}"
             )
 
     # \u2500\u2500 Restaura Q-tables do melhor checkpoint greedy \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     custo_greedy_final = _custo_greedy() if eval_greedy_cada else None
     if best_state is not None:
-        log(f"\n  Sele\u00e7\u00e3o: restaurando Q-tables do ep {best_ep} "
-            f"(greedy R${best_custo_greedy:.2f}/dia)")
-        log(f"  Pol\u00edtica do \u00faltimo epis\u00f3dio: R${custo_greedy_final:.2f}/dia  "
-            f"(ganho da sele\u00e7\u00e3o: R${custo_greedy_final - best_custo_greedy:+.2f})")
+        log(
+            f"\n  Sele\u00e7\u00e3o: restaurando Q-tables do ep {best_ep} "
+            f"(greedy R${best_custo_greedy:.2f}/dia)"
+        )
+        log(
+            f"  Pol\u00edtica do \u00faltimo epis\u00f3dio: R${custo_greedy_final:.2f}/dia  "
+            f"(ganho da sele\u00e7\u00e3o: R${custo_greedy_final - best_custo_greedy:+.2f})"
+        )
         for nome, snapshot in best_state.items():
             ag = agentes[nome]
             ag.q_table = defaultdict(lambda n=ag.n_acoes: np.zeros(n), snapshot)
     elif eval_greedy_cada:
-        log("\n  [aviso] Sem snapshot \u2014 treino mais curto que o intervalo de avalia\u00e7\u00e3o")
+        log(
+            "\n  [aviso] Sem snapshot \u2014 treino mais curto que o intervalo de avalia\u00e7\u00e3o"
+        )
     else:
-        log("\n  [aviso] Sele\u00e7\u00e3o greedy desligada \u2014 fica a pol\u00edtica do \u00faltimo epis\u00f3dio")
+        log(
+            "\n  [aviso] Sele\u00e7\u00e3o greedy desligada \u2014 fica a pol\u00edtica do \u00faltimo epis\u00f3dio"
+        )
 
     # M\u00e9tricas-resumo do treino (m\u00e9dias da janela final)
     janela = min(1000, len(custos_hist))
-    custo_final  = float(np.mean(custos_hist[-janela:]))  if custos_hist  else None
+    custo_final = float(np.mean(custos_hist[-janela:])) if custos_hist else None
     reward_final = float(np.mean(rewards_hist[-janela:])) if rewards_hist else None
     duracao_s = round(time.perf_counter() - t0, 1)
 
     # Hiperpar\u00e2metros-chave que distinguem um run (para o meta.json)
     hiperparametros = {
-        k: cfg.get(k) for k in (
-            "alpha", "gamma", "epsilon_inicial", "epsilon_final",
-            "epsilon_decay", "bateria_cap_kwh",
-        ) if k in cfg
+        k: cfg.get(k)
+        for k in (
+            "alpha",
+            "gamma",
+            "epsilon_inicial",
+            "epsilon_final",
+            "epsilon_decay",
+            "bateria_cap_kwh",
+        )
+        if k in cfg
     }
 
     # Snapshot COMPLETO do cfg efetivamente usado no treino \u2014 garante
@@ -266,11 +289,11 @@ def treinar(
     # Hist\u00f3rico de treino \u2014 a persist\u00eancia (versionada por run) fica a cargo
     # do chamador (ver smarty_energy.runs.salvar_run).
     return {
-        "rewards" : rewards_hist,
-        "custos"  : custos_hist,
+        "rewards": rewards_hist,
+        "custos": custos_hist,
         "epsilons": eps_hist,
         "n_episodios": n_ep,
-        "best_ep" : best_ep,
+        "best_ep": best_ep,
         # Custo greedy (R$/dia) do checkpoint escolhido — mesma chave de antes,
         # agora com um número que reflete a política que de fato sai do treino.
         "best_custo_med": best_custo_greedy if best_state else None,

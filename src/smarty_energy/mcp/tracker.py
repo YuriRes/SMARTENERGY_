@@ -1,5 +1,6 @@
-import numpy as np
 from collections import defaultdict
+
+import numpy as np
 
 from ..config import CONFIG, FRACOES_DESCARGA
 
@@ -8,11 +9,11 @@ _SOC_MIN_PCT = CONFIG["soc_min_pct"]
 
 # Equipamentos rastreados nos info dicts do env (campo por máquina).
 _EQUIPAMENTOS = {
-    "pivo":     "pivo_kw_consumido",
+    "pivo": "pivo_kw_consumido",
     "captacao": "captacao_kw_consumido",
-    "secador":  "secador_kw_consumido",
-    "sede":     "sede_kw_consumido",
-    "silo":     "silo_kw_consumido",
+    "secador": "secador_kw_consumido",
+    "sede": "sede_kw_consumido",
+    "silo": "silo_kw_consumido",
 }
 
 
@@ -128,7 +129,9 @@ class MetricsTracker:
 
     def get_stats_por_cenario(self, agente: str = "ql_eval") -> dict:
         eps = self.episodios.get(agente, [])
-        cenarios: dict[str, dict[str, list]] = defaultdict(lambda: {"recompensas": [], "custos": []})
+        cenarios: dict[str, dict[str, list]] = defaultdict(
+            lambda: {"recompensas": [], "custos": []}
+        )
 
         for ep in eps:
             c = ep.get("cenario", "EQUILIBRADO")
@@ -160,7 +163,7 @@ class MetricsTracker:
         def media_movel(serie, k):
             if len(serie) < k:
                 return serie
-            return [float(np.mean(serie[max(0, i - k):i + 1])) for i in range(len(serie))]
+            return [float(np.mean(serie[max(0, i - k) : i + 1])) for i in range(len(serie))]
 
         return {
             "episodios": list(range(len(rewards))),
@@ -209,19 +212,21 @@ class MetricsTracker:
             return {"aviso": f"Nenhum passo registrado para '{agente}'"}
 
         def soma(campo: str, em_pico: bool) -> float:
-            return float(sum(
-                p.get(campo, 0.0) for p in passos
-                if bool(p.get("em_pico_tarifa", False)) is em_pico
-            ))
+            return float(
+                sum(
+                    p.get(campo, 0.0)
+                    for p in passos
+                    if bool(p.get("em_pico_tarifa", False)) is em_pico
+                )
+            )
 
-        bloqueios = {motivo: sum(
-            1 for p in passos
-            if p.get("motivo_descarga_bloqueada") == motivo
-        ) for motivo in ("sem_deficit", "soc_minimo", "throughput_esgotado")}
+        bloqueios = {
+            motivo: sum(1 for p in passos if p.get("motivo_descarga_bloqueada") == motivo)
+            for motivo in ("sem_deficit", "soc_minimo", "throughput_esgotado")
+        }
         pedidos_descarga = sum(1 for p in passos if p.get("a_arm") in FRACOES_DESCARGA)
         pedidos_por_nivel = {
-            acao: sum(1 for p in passos if p.get("a_arm") == acao)
-            for acao in FRACOES_DESCARGA
+            acao: sum(1 for p in passos if p.get("a_arm") == acao) for acao in FRACOES_DESCARGA
         }
         descargas_efetivas = sum(1 for p in passos if p.get("bat_descarga", 0.0) > 0.0)
         descarga_pico = soma("bat_descarga", True)
@@ -229,14 +234,17 @@ class MetricsTracker:
         descarga_total = descarga_pico + descarga_fora_pico
         carga_solar = float(sum(p.get("carga_solar_ac", 0.0) for p in passos))
         carga_rede = float(sum(p.get("carga_rede_ac", 0.0) for p in passos))
-        custo_carga_rede = float(sum(
-            p.get("carga_rede_ac", 0.0) * p.get("tarifa", 0.0)
-            for p in passos
-        ))
+        custo_carga_rede = float(
+            sum(p.get("carga_rede_ac", 0.0) * p.get("tarifa", 0.0) for p in passos)
+        )
         bloqueios_carga_rede = {
             motivo: sum(1 for p in passos if p.get("bloqueio_carga_rede") == motivo)
-            for motivo in ("tarifa_alta", "soc_maximo", "throughput_esgotado",
-                           "sem_energia_disponivel")
+            for motivo in (
+                "tarifa_alta",
+                "soc_maximo",
+                "throughput_esgotado",
+                "sem_energia_disponivel",
+            )
         }
         n_dias = max(1, len(self.episodios.get(agente, [])) or len(passos) // 24)
 
@@ -258,9 +266,11 @@ class MetricsTracker:
             "descarga_pico_kwh": descarga_pico,
             "descarga_fora_pico_kwh": descarga_fora_pico,
             "pct_descarga_no_pico": round(descarga_pico / descarga_total * 100, 2)
-                                    if descarga_total > 0 else 0.0,
+            if descarga_total > 0
+            else 0.0,
             "taxa_descarga_efetiva_pct": round(descargas_efetivas / pedidos_descarga * 100, 2)
-                                           if pedidos_descarga > 0 else 0.0,
+            if pedidos_descarga > 0
+            else 0.0,
             "descarga_pico_media_dia_kwh": round(descarga_pico / n_dias, 4),
             "soc_medio_apos_18h_pct": soc_medio_hora(18),
             "soc_medio_apos_20h_pct": soc_medio_hora(20),
@@ -280,10 +290,18 @@ class MetricsTracker:
         if not passos:
             return {"aviso": f"Nenhum passo registrado para '{agente}'"}
 
-        por_hora: dict[int, dict] = {h: {"n": 0, "soc_vals": [], "custo": 0.0,
-                                          "viol_soc": 0, "viol_pcc": 0,
-                                          "teto_excedido": 0, "kwh_cortado": 0.0}
-                                     for h in range(24)}
+        por_hora: dict[int, dict] = {
+            h: {
+                "n": 0,
+                "soc_vals": [],
+                "custo": 0.0,
+                "viol_soc": 0,
+                "viol_pcc": 0,
+                "teto_excedido": 0,
+                "kwh_cortado": 0.0,
+            }
+            for h in range(24)
+        }
         for p in passos:
             h = int(p.get("hora", 0))
             d = por_hora[h]
@@ -338,12 +356,11 @@ class MetricsTracker:
         for h in sorted(por_hora):
             lst = por_hora[h]
             resultado[h] = {
-                **{nome: round(media(lst, campo), 4)
-                   for nome, campo in _EQUIPAMENTOS.items()},
-                "bat_carga":    round(media(lst, "bat_carga"), 4),
+                **{nome: round(media(lst, campo), 4) for nome, campo in _EQUIPAMENTOS.items()},
+                "bat_carga": round(media(lst, "bat_carga"), 4),
                 "bat_descarga": round(media(lst, "bat_descarga"), 4),
-                "rede_kwh":     round(media(lst, "rede_kwh"), 4),
-                "geracao_kw":   round(media(lst, "geracao_kw"), 4),
+                "rede_kwh": round(media(lst, "rede_kwh"), 4),
+                "geracao_kw": round(media(lst, "geracao_kw"), 4),
                 "n_observacoes": len(lst),
             }
         return resultado

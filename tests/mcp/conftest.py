@@ -19,9 +19,9 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT / "src"))
 
+from smarty_energy.agents import IQLSystem
 from smarty_energy.config import CONFIG
 from smarty_energy.environment import FazendaEnergyEnv
-from smarty_energy.agents import IQLSystem, AgenteQL
 from smarty_energy.mcp.tracker import MetricsTracker
 
 
@@ -46,36 +46,42 @@ def dia_fake() -> pd.DataFrame:
     Inclui `secador_kw` (coluna da base v8): sem ela o env cairia sempre no
     rescue do secador e as asserticoes de potencia mudariam.
     """
-    return pd.DataFrame({
-        "hora":        list(range(24)),
-        "solar_kw":    [10.0] * 24,
-        "eolico_kw":   [2.0] * 24,
-        "pivo_kw":     [3.0] * 24,
-        "captacao_kw": [15.0] * 24,
-        "sede_kw":     [1.0] * 24,
-        "secador_kw":  [1.5] * 24,
-        "silo_kw":     [0.5] * 24,
-        "data":        pd.Timestamp("2025-01-01"),
-    })
+    return pd.DataFrame(
+        {
+            "hora": list(range(24)),
+            "solar_kw": [10.0] * 24,
+            "eolico_kw": [2.0] * 24,
+            "pivo_kw": [3.0] * 24,
+            "captacao_kw": [15.0] * 24,
+            "sede_kw": [1.0] * 24,
+            "secador_kw": [1.5] * 24,
+            "silo_kw": [0.5] * 24,
+            "data": pd.Timestamp("2025-01-01"),
+        }
+    )
 
 
 @pytest.fixture
 def dia_solar_forte() -> pd.DataFrame:
     """Dia com sol intenso para testes de bonus_pivo_solar e carga de bateria."""
-    solar = [0.0]*6 + [20.0, 30.0, 40.0, 45.0, 48.0, 50.0,
-                       50.0, 48.0, 40.0, 30.0, 20.0, 10.0,
-                       5.0] + [0.0]*5
-    return pd.DataFrame({
-        "hora":        list(range(24)),
-        "solar_kw":    solar,
-        "eolico_kw":   [2.0] * 24,
-        "pivo_kw":     [3.0] * 24,
-        "captacao_kw": [15.0] * 24,
-        "sede_kw":     [1.0] * 24,
-        "secador_kw":  [1.5] * 24,
-        "silo_kw":     [0.5] * 24,
-        "data":        pd.Timestamp("2025-01-02"),
-    })
+    solar = (
+        [0.0] * 6
+        + [20.0, 30.0, 40.0, 45.0, 48.0, 50.0, 50.0, 48.0, 40.0, 30.0, 20.0, 10.0, 5.0]
+        + [0.0] * 5
+    )
+    return pd.DataFrame(
+        {
+            "hora": list(range(24)),
+            "solar_kw": solar,
+            "eolico_kw": [2.0] * 24,
+            "pivo_kw": [3.0] * 24,
+            "captacao_kw": [15.0] * 24,
+            "sede_kw": [1.0] * 24,
+            "secador_kw": [1.5] * 24,
+            "silo_kw": [0.5] * 24,
+            "data": pd.Timestamp("2025-01-02"),
+        }
+    )
 
 
 @pytest.fixture

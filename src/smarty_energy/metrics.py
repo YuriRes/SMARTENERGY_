@@ -62,20 +62,20 @@ def metricas_dia(historico: list[dict], cfg: dict = CONFIG) -> dict:
         return {}
 
     # ── Somatórios base (uma passada) ──────────────────────────────
-    custo        = sum(h["custo_r"] for h in historico)
-    geracao      = sum(h["geracao_kw"] for h in historico)
-    consumo      = sum(h["consumo_kw"] for h in historico)
-    importada    = sum(h["importacao"] for h in historico)
-    exportada    = sum(h["exportacao"] for h in historico)
-    cortada      = sum(h["kwh_cortado"] for h in historico)
-    de_geracao   = sum(h["fonte_geracao_kwh"] for h in historico)
-    de_bateria   = sum(h["fonte_bateria_kwh"] for h in historico)
-    carga        = sum(h["bat_carga"] for h in historico)
-    descarga     = sum(h["bat_descarga"] for h in historico)
-    reward       = sum(h["reward"] for h in historico)
-    viol_soc     = sum(1 for h in historico if h["soc"] < cfg["soc_min_pct"])
+    custo = sum(h["custo_r"] for h in historico)
+    geracao = sum(h["geracao_kw"] for h in historico)
+    consumo = sum(h["consumo_kw"] for h in historico)
+    importada = sum(h["importacao"] for h in historico)
+    exportada = sum(h["exportacao"] for h in historico)
+    cortada = sum(h["kwh_cortado"] for h in historico)
+    de_geracao = sum(h["fonte_geracao_kwh"] for h in historico)
+    de_bateria = sum(h["fonte_bateria_kwh"] for h in historico)
+    carga = sum(h["bat_carga"] for h in historico)
+    descarga = sum(h["bat_descarga"] for h in historico)
+    reward = sum(h["reward"] for h in historico)
+    viol_soc = sum(1 for h in historico if h["soc"] < cfg["soc_min_pct"])
 
-    cap   = cfg["bateria_cap_kwh"]
+    cap = cfg["bateria_cap_kwh"]
     eta_c = cfg["eficiencia_carga"]
     # Geração que carregou a bateria, medida no lado da geração (antes das perdas
     # de carga). É a parcela da geração "consumida" para armazenar.
@@ -83,20 +83,20 @@ def metricas_dia(historico: list[dict], cfg: dict = CONFIG) -> dict:
 
     return {
         # Primárias (4.1)
-        "custo_total_r"     : custo,
-        "autossuficiencia"  : _safe_div(de_geracao + de_bateria, consumo),
-        "autoconsumo"       : _safe_div(de_geracao + carga_da_geracao, geracao),
-        "pico_demanda_kw"   : max((h["importacao"] for h in historico), default=0.0),
-        "energia_importada" : importada,
-        "energia_exportada" : exportada,
-        "energia_cortada"   : cortada,
+        "custo_total_r": custo,
+        "autossuficiencia": _safe_div(de_geracao + de_bateria, consumo),
+        "autoconsumo": _safe_div(de_geracao + carga_da_geracao, geracao),
+        "pico_demanda_kw": max((h["importacao"] for h in historico), default=0.0),
+        "energia_importada": importada,
+        "energia_exportada": exportada,
+        "energia_cortada": cortada,
         # Operacionais (4.2)
-        "ciclos_bateria"    : _safe_div(carga + descarga, cap),
-        "violacoes_soc"     : viol_soc,
+        "ciclos_bateria": _safe_div(carga + descarga, cap),
+        "violacoes_soc": viol_soc,
         # Auxiliares p/ auditoria
-        "geracao_total_kwh" : geracao,
-        "consumo_total_kwh" : consumo,
-        "reward_total"      : reward,
+        "geracao_total_kwh": geracao,
+        "consumo_total_kwh": consumo,
+        "reward_total": reward,
     }
 
 
@@ -116,8 +116,7 @@ def resumo_metricas(historicos: list[list[dict]], cfg: dict = CONFIG) -> dict:
     return {k: sum(d[k] for d in por_dia) / len(por_dia) for k in chaves}
 
 
-def serie_por_dia(historicos: list[list[dict]], metrica: str,
-                  cfg: dict = CONFIG) -> list[float]:
+def serie_por_dia(historicos: list[list[dict]], metrica: str, cfg: dict = CONFIG) -> list[float]:
     """Vetor de uma métrica com um valor por dia — insumo do teste pareado (T3).
 
     Ex.: ``serie_por_dia(res_rl, "custo_total_r")`` devolve os 31 custos diários

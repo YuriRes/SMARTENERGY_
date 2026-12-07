@@ -25,8 +25,8 @@ if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 from smarty_energy import config  # noqa: F401 — garante que .env já foi carregado
-from smarty_energy.mcp.dashboard.state import require_setup
 from smarty_energy.mcp.dashboard import chatbot
+from smarty_energy.mcp.dashboard.state import require_setup
 
 st.title("Chatbot — Fazenda e Treinos")
 st.caption(
@@ -44,7 +44,7 @@ with st.sidebar:
     provedor = st.radio(
         "Backend do LLM",
         ["Gemini (gratuito)", "OpenAI (pago)", "Anthropic (pago)"],
-        index=1,   # OpenAI (gpt-5.4-mini) é o padrão
+        index=1,  # OpenAI (gpt-5.4-mini) é o padrão
         help=(
             "Gemini: gratuito, com limite de taxa por minuto/dia — bom pra uso leve "
             "e testes. OpenAI/Anthropic: cobram por token, sem limite de taxa "
@@ -64,9 +64,13 @@ with st.sidebar:
         else:
             st.caption(f"⚠️ `{nome_env}` não encontrada no `.env`.")
 
-        sobrescrever = st.checkbox(f"Usar outra {nome_env} nesta sessão", key=f"{session_key}_toggle")
+        sobrescrever = st.checkbox(
+            f"Usar outra {nome_env} nesta sessão", key=f"{session_key}_toggle"
+        )
         if sobrescrever:
-            valor = st.text_input(nome_env, value="", type="password", help=ajuda, key=f"{session_key}_input")
+            valor = st.text_input(
+                nome_env, value="", type="password", help=ajuda, key=f"{session_key}_input"
+            )
             st.session_state[session_key] = valor
             return valor
 
@@ -142,13 +146,15 @@ else:
         st.stop()
 
 if not chave_input:
-    st.info("Cole a chave correspondente na sidebar (ou defina a variável de ambiente) pra começar.")
+    st.info(
+        "Cole a chave correspondente na sidebar (ou defina a variável de ambiente) pra começar."
+    )
     st.stop()
 
-st.session_state.setdefault("chat_exibicao", [])   # histórico p/ renderizar na tela
+st.session_state.setdefault("chat_exibicao", [])  # histórico p/ renderizar na tela
 st.session_state.setdefault("chat_anthropic", [])  # histórico p/ mandar de volta pra API Anthropic
-st.session_state.setdefault("chat_openai", [])      # histórico p/ mandar de volta pra API OpenAI
-st.session_state.setdefault("chat_gemini", [])      # histórico p/ mandar de volta pra API Gemini
+st.session_state.setdefault("chat_openai", [])  # histórico p/ mandar de volta pra API OpenAI
+st.session_state.setdefault("chat_gemini", [])  # histórico p/ mandar de volta pra API Gemini
 
 for msg in st.session_state.chat_exibicao:
     with st.chat_message(msg["role"]):
@@ -159,7 +165,9 @@ for msg in st.session_state.chat_exibicao:
                     st.markdown(f"**`{c['tool']}`**  args: `{c['args']}`")
                     st.json(c["resultado"])
 
-pergunta = st.chat_input("Ex.: qual o custo médio do RL comparado ao heurístico nos últimos 31 dias?")
+pergunta = st.chat_input(
+    "Ex.: qual o custo médio do RL comparado ao heurístico nos últimos 31 dias?"
+)
 if pergunta:
     st.session_state.chat_exibicao.append({"role": "user", "content": pergunta})
     with st.chat_message("user"):
@@ -171,20 +179,31 @@ if pergunta:
                 if backend == "gemini":
                     client = openai.OpenAI(base_url=chatbot.GEMINI_BASE_URL, api_key=chave_input)
                     resposta, historico_novo, chamadas = chatbot.perguntar_openai(
-                        client, modelo, st.session_state.chat_gemini, pergunta,
+                        client,
+                        modelo,
+                        st.session_state.chat_gemini,
+                        pergunta,
                     )
                 elif backend == "openai":
                     client = openai.OpenAI(api_key=chave_input)
                     resposta, historico_novo, chamadas = chatbot.perguntar_openai(
-                        client, modelo, st.session_state.chat_openai, pergunta,
+                        client,
+                        modelo,
+                        st.session_state.chat_openai,
+                        pergunta,
                     )
                 else:
                     client = anthropic.Anthropic(api_key=chave_input)
                     resposta, historico_novo, chamadas = chatbot.perguntar_anthropic(
-                        client, modelo, st.session_state.chat_anthropic, pergunta,
+                        client,
+                        modelo,
+                        st.session_state.chat_anthropic,
+                        pergunta,
                     )
             except Exception as e:  # noqa: BLE001 — mostra o erro no chat em vez de derrubar a página
-                nome_api = {"gemini": "Gemini", "openai": "OpenAI", "anthropic": "Anthropic"}[backend]
+                nome_api = {"gemini": "Gemini", "openai": "OpenAI", "anthropic": "Anthropic"}[
+                    backend
+                ]
                 resposta = f"Erro ao chamar a API da {nome_api}: {type(e).__name__}: {e}"
                 historico_novo = {
                     "gemini": st.session_state.chat_gemini,

@@ -47,10 +47,22 @@ except MCPServerError as e:
     st.stop()
 
 MENSAGENS_ETAPA = {
-    "treinar": ("Próxima ação: treinar os agentes", "Ainda não existe uma política treinada no servidor."),
-    "avaliar": ("Próxima ação: avaliar o IQL", "O treino está pronto; agora meça o desempenho da política atual."),
-    "comparar": ("Próxima ação: comparar estratégias", "A avaliação está pronta; compare os resultados antes de investigar."),
-    "investigar": ("Análise pronta para investigação", "Abra a Visão geral para o resultado executivo e os diagnósticos."),
+    "treinar": (
+        "Próxima ação: treinar os agentes",
+        "Ainda não existe uma política treinada no servidor.",
+    ),
+    "avaliar": (
+        "Próxima ação: avaliar o IQL",
+        "O treino está pronto; agora meça o desempenho da política atual.",
+    ),
+    "comparar": (
+        "Próxima ação: comparar estratégias",
+        "A avaliação está pronta; compare os resultados antes de investigar.",
+    ),
+    "investigar": (
+        "Análise pronta para investigação",
+        "Abra a Visão geral para o resultado executivo e os diagnósticos.",
+    ),
 }
 titulo_etapa, descricao_etapa = MENSAGENS_ETAPA[status["proxima_etapa"]]
 st.subheader(titulo_etapa)
@@ -60,13 +72,16 @@ for coluna, rotulo, concluida in zip(
     etapas,
     ("Treino", "Avaliação", "Comparação", "Investigação"),
     (status["treinado"], status["avaliado"], status["comparado"], status["comparado"]),
+    strict=False,
 ):
     coluna.metric(rotulo, "Concluída" if concluida else "Pendente")
 
 st.divider()
 
 st.header("1. Carregar ou treinar os agentes")
-st.caption("Carregue um run salvo para investigar a política persistida ou treine uma política nova no servidor.")
+st.caption(
+    "Carregue um run salvo para investigar a política persistida ou treine uma política nova no servidor."
+)
 
 col_run, col_btn = st.columns([3, 1])
 run_id = col_run.text_input(
@@ -138,16 +153,13 @@ label_novo = col_sv1.text_input(
     placeholder="vazio = usa o nº de episódios (ex.: 50000ep)",
     help="Rótulo amigável do modelo salvo; dá para renomear depois.",
 )
-if col_sv2.button("Salvar modelo", disabled=not status["treinado"],
-                  use_container_width=True):
+if col_sv2.button("Salvar modelo", disabled=not status["treinado"], use_container_width=True):
     try:
         res = save_experiment(label_novo.strip())
         if "erro" in res:
             st.error(res["erro"])
         else:
-            st.session_state.analysis_feedback = (
-                f"Modelo salvo: {res['label']} ({res['exp_id']})."
-            )
+            st.session_state.analysis_feedback = f"Modelo salvo: {res['label']} ({res['exp_id']})."
             st.rerun()
     except MCPServerError as e:
         st.error(str(e))
@@ -166,14 +178,16 @@ else:
         + ("  ·  ⚖️ pesos alterados" if m.get("pesos_alterados") else ""): m
         for m in _exps
     }
-    escolha = st.selectbox("Modelos disponíveis (mais recente primeiro)",
-                           list(_rotulo.keys()))
+    escolha = st.selectbox("Modelos disponíveis (mais recente primeiro)", list(_rotulo.keys()))
     _sel = _rotulo[escolha]
 
     col_ld, col_rn1, col_rn2 = st.columns([1, 2, 1])
-    if col_ld.button("Carregar modelo", type="primary",
-                     disabled=not st.session_state.mcp_conectado,
-                     use_container_width=True):
+    if col_ld.button(
+        "Carregar modelo",
+        type="primary",
+        disabled=not st.session_state.mcp_conectado,
+        use_container_width=True,
+    ):
         try:
             res = load_experiment(_sel["exp_id"])
             if "erro" in res:
@@ -189,11 +203,10 @@ else:
         except MCPServerError as e:
             st.error(str(e))
 
-    label_edit = col_rn1.text_input("Renomear para", value="",
-                                    placeholder="novo nome do modelo",
-                                    label_visibility="collapsed")
-    if col_rn2.button("Renomear", disabled=not label_edit.strip(),
-                      use_container_width=True):
+    label_edit = col_rn1.text_input(
+        "Renomear para", value="", placeholder="novo nome do modelo", label_visibility="collapsed"
+    )
+    if col_rn2.button("Renomear", disabled=not label_edit.strip(), use_container_width=True):
         try:
             res = rename_experiment(_sel["exp_id"], label_edit.strip())
             if "erro" in res:
@@ -236,9 +249,10 @@ col_b.metric("Comparação", "Concluída" if status["comparado"] else "Pendente"
 with st.expander("Opcional: usar o RL do Smart_Energy como RL padrão"):
     _default_runs = _SRC.parent.parent / "Smart_Energy" / "outputs" / "runs"
     rl_dir = st.text_input(
-        "Pasta de runs do Smart_Energy", value=str(_default_runs),
+        "Pasta de runs do Smart_Energy",
+        value=str(_default_runs),
         help="Pega o run mais recente com qtable_*.pkl e o congela como 'RL padrão' "
-             "(sobrescreve o RL padrão treinado). Não toca no RL + LLM MCP.",
+        "(sobrescreve o RL padrão treinado). Não toca no RL + LLM MCP.",
     )
     if st.button("Carregar RL padrão", disabled=not st.session_state.mcp_conectado):
         try:
@@ -286,7 +300,9 @@ else:
 
 st.divider()
 with st.expander("Exportar resultados"):
-    st.caption("Gera um arquivo JSON com treino, avaliações, violações e indicadores de equipamentos.")
+    st.caption(
+        "Gera um arquivo JSON com treino, avaliações, violações e indicadores de equipamentos."
+    )
     if st.button("Gerar arquivo de exportação", disabled=not status["treinado"]):
         try:
             with st.spinner("Reunindo resultados..."):

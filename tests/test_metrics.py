@@ -10,9 +10,12 @@ import pytest
 
 from smarty_energy.config import CONFIG
 from smarty_energy.environment import FazendaEnergyEnv
-from smarty_energy.evaluation import rodar_sem_agente, rodar_heuristico
+from smarty_energy.evaluation import rodar_heuristico, rodar_sem_agente
 from smarty_energy.metrics import (
-    metricas_dia, resumo_metricas, serie_por_dia, gap_otimalidade,
+    gap_otimalidade,
+    metricas_dia,
+    resumo_metricas,
+    serie_por_dia,
 )
 
 EPS = 1e-6
@@ -28,11 +31,20 @@ def _rodar(dia, tarifa, a_arm=1, a_cons=0, a_ger=2):
 
 # ── Estrutura e domínio ────────────────────────────────────────────────
 
+
 def test_metricas_dia_tem_chaves_esperadas(dia_fake, tarifa_fake):
     m = metricas_dia(_rodar(dia_fake, tarifa_fake))
-    for chave in ("custo_total_r", "autossuficiencia", "autoconsumo",
-                  "pico_demanda_kw", "energia_importada", "energia_exportada",
-                  "energia_cortada", "ciclos_bateria", "violacoes_soc"):
+    for chave in (
+        "custo_total_r",
+        "autossuficiencia",
+        "autoconsumo",
+        "pico_demanda_kw",
+        "energia_importada",
+        "energia_exportada",
+        "energia_cortada",
+        "ciclos_bateria",
+        "violacoes_soc",
+    ):
         assert chave in m
 
 
@@ -47,6 +59,7 @@ def test_historico_vazio_retorna_dict_vazio():
 
 
 # ── Invariantes das definições (P3) ────────────────────────────────────
+
 
 def test_autossuficiencia_bate_com_fontes_locais(dia_fake, tarifa_fake):
     """Autossuficiência = (fonte_geração + fonte_bateria) / consumo."""
@@ -76,12 +89,13 @@ def test_ciclos_bateria_zero_quando_bateria_parada(dia_fake, tarifa_fake):
 
 
 def test_gap_otimalidade_sinal_e_zero():
-    assert gap_otimalidade(90.0, 100.0) == pytest.approx(-0.10)   # melhor que ref
-    assert gap_otimalidade(110.0, 100.0) == pytest.approx(0.10)   # pior que ref
-    assert gap_otimalidade(100.0, 0.0) == 0.0                     # ref nula → 0
+    assert gap_otimalidade(90.0, 100.0) == pytest.approx(-0.10)  # melhor que ref
+    assert gap_otimalidade(110.0, 100.0) == pytest.approx(0.10)  # pior que ref
+    assert gap_otimalidade(100.0, 0.0) == 0.0  # ref nula → 0
 
 
 # ── Sobre os dados reais (todas as métricas físicas plausíveis) ────────
+
 
 def test_metricas_reais_sao_plausiveis(dados_reais):
     dias, tarifa = dados_reais

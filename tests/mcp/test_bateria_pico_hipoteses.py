@@ -9,26 +9,43 @@ from smarty_energy.environment import FazendaEnergyEnv
 
 def _dia(geracao_kw: float) -> pd.DataFrame:
     """Dia controlado cujo primeiro passo basta para testar a bateria."""
-    return pd.DataFrame({
-        "hora": range(24),
-        "solar_kw": [geracao_kw] * 24,
-        "eolico_kw": [0.0] * 24,
-        "pivo_kw": [0.0] * 24,
-        "captacao_kw": [0.0] * 24,
-        "sede_kw": [1.0] * 24,
-        "secador_kw": [1.0] * 24,
-        "silo_kw": [0.5] * 24,
-        "data": pd.Timestamp("2025-01-01"),
-    })
+    return pd.DataFrame(
+        {
+            "hora": range(24),
+            "solar_kw": [geracao_kw] * 24,
+            "eolico_kw": [0.0] * 24,
+            "pivo_kw": [0.0] * 24,
+            "captacao_kw": [0.0] * 24,
+            "sede_kw": [1.0] * 24,
+            "secador_kw": [1.0] * 24,
+            "silo_kw": [0.5] * 24,
+            "data": pd.Timestamp("2025-01-01"),
+        }
+    )
 
 
 _PESOS_SHAPING = (
-    "w_custo", "w_estresse", "w_bonus_carga", "pen_soc", "pen_teto",
-    "pen_producao", "pen_pcc", "pen_secador_meta", "pen_pivo_pico",
-    "pen_secador_pico", "bonus_excedente", "bonus_soc_ok",
-    "bonus_pivo_solar", "bonus_sec_excedente", "bonus_descarga_pico",
-    "bonus_carga_pico_geracao", "pen_descarga_fora_pico",
-    "pen_reserva_pre_pico", "pen_soc_final", "w_ciclos", "w_pico_demanda",
+    "w_custo",
+    "w_estresse",
+    "w_bonus_carga",
+    "pen_soc",
+    "pen_teto",
+    "pen_producao",
+    "pen_pcc",
+    "pen_secador_meta",
+    "pen_pivo_pico",
+    "pen_secador_pico",
+    "bonus_excedente",
+    "bonus_soc_ok",
+    "bonus_pivo_solar",
+    "bonus_sec_excedente",
+    "bonus_descarga_pico",
+    "bonus_carga_pico_geracao",
+    "pen_descarga_fora_pico",
+    "pen_reserva_pre_pico",
+    "pen_soc_final",
+    "w_ciclos",
+    "w_pico_demanda",
 )
 
 
@@ -112,9 +129,7 @@ def test_bonus_descarga_pico_recompensa_energia_util_entregue(tarifa_fake, cfg):
     assert reward == pytest.approx(esperado)
 
 
-def test_bonus_carga_pico_geracao_recompensa_kwh_armazenado_com_sol_forte(
-    tarifa_fake, cfg
-):
+def test_bonus_carga_pico_geracao_recompensa_kwh_armazenado_com_sol_forte(tarifa_fake, cfg):
     cfg_carga = _cfg_isolado(cfg, bonus_carga_pico_geracao=2.0)
 
     # Sol forte (20 kW >= 15): bônus proporcional ao kWh armazenado
@@ -168,9 +183,12 @@ def test_reserva_pre_pico_penaliza_descarga_abaixo_do_alvo(tarifa_fake, cfg):
 
     _, reward, _, info = env.step(a_arm=4, a_cons=0, a_ger=2)
 
-    esperado = -cfg_reserva["pen_reserva_pre_pico"] * max(
-        0.0, cfg_reserva["soc_reserva_pre_pico_pct"] - info["soc"]
-    ) / 100.0 * info["bat_descarga"]
+    esperado = (
+        -cfg_reserva["pen_reserva_pre_pico"]
+        * max(0.0, cfg_reserva["soc_reserva_pre_pico_pct"] - info["soc"])
+        / 100.0
+        * info["bat_descarga"]
+    )
     assert not info["em_pico_tarifa"]
     assert info["pen_reserva_pre_pico"] == pytest.approx(esperado * -1)
     assert reward == pytest.approx(esperado)
@@ -255,12 +273,8 @@ def test_carga_pela_rede_em_tarifa_baixa_contabiliza_custo(tarifa_fake, cfg):
 
     assert info["comando_bateria"] == "carregar_rede"
     assert 0.0 < info["carga_rede_ac"] <= cfg["potencia_max_carga_rede_kw"]
-    assert info["importacao"] == pytest.approx(
-        info["consumo_kw"] + info["carga_rede_ac"]
-    )
-    assert info["custo_r"] == pytest.approx(
-        info["importacao"] * tarifa_fake[0]
-    )
+    assert info["importacao"] == pytest.approx(info["consumo_kw"] + info["carga_rede_ac"])
+    assert info["custo_r"] == pytest.approx(info["importacao"] * tarifa_fake[0])
     assert info["bloqueio_carga_rede"] is None
 
 
@@ -289,6 +303,7 @@ def test_estado_tabular_nao_distingue_horas_dentro_do_mesmo_bloco(tarifa_fake, c
 
 def test_avaliacao_com_propagacao_inicia_dia_seguinte_no_soc_anterior(tarifa_fake, cfg):
     """A avaliação encadeia o SoC final de um dia no reset do dia seguinte."""
+
     class EnvObservado(FazendaEnergyEnv):
         socs_de_reset: list[float | None] = []
 
@@ -321,5 +336,5 @@ def test_iql_atualiza_os_tres_agentes_com_o_mesmo_reward(cfg):
 
     iql.aprender_todos(estado, acoes, r=10.0, s2=proximo_estado, done=True)
 
-    for nome, acao in zip(("armazenamento", "consumo", "gerente"), acoes):
+    for nome, acao in zip(("armazenamento", "consumo", "gerente"), acoes, strict=False):
         assert iql.agentes[nome].q_table[estado][acao] == pytest.approx(5.0)

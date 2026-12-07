@@ -1,7 +1,6 @@
 """Hook PostToolUse: mostra avisos do ruff no arquivo .py editado.
 
-Só aponta problemas; não reformata (o código importado ainda não está formatado,
-ver etapa 2). Arquivos de src/fems são ignorados (ADR-0002).
+Só aponta problemas; a formatação fica a cargo de `ruff format`. Arquivos de src/fems são ignorados (ADR-0002).
 """
 
 import json

@@ -1,13 +1,11 @@
 """AgenteQL (hysteretic) e IQLSystem."""
 
 import numpy as np
-import pytest
 
 from smarty_energy.agents import AgenteQL, IQLSystem
-from smarty_energy.config import CONFIG
-
 
 # --- AgenteQL: aprendizado --------------------------------------------------
+
 
 def test_agir_devolve_acao_valida(cfg):
     ag = AgenteQL(n_acoes=8, cfg=cfg)
@@ -85,6 +83,7 @@ def test_save_load_preserva_qtable(cfg, tmp_path):
 
 # --- IQLSystem --------------------------------------------------------------
 
+
 def test_iqlsystem_cria_3_agentes(iql):
     assert set(iql.agentes.keys()) == {"armazenamento", "consumo", "gerente"}
     assert iql.agentes["armazenamento"].n_acoes == 6
@@ -95,6 +94,7 @@ def test_iqlsystem_cria_3_agentes(iql):
 def test_iqlsystem_treinar_propaga_soc(dia_fake, tarifa_fake, cfg):
     """SOC final do ep N vira inicial do ep N+1."""
     from smarty_energy.environment import FazendaEnergyEnv
+
     cfg = dict(cfg, n_episodios=2, epsilon_inicial=0.0)  # determinismo
     iql = IQLSystem(cfg)
     sumario = iql.treinar([dia_fake], tarifa_fake, FazendaEnergyEnv)

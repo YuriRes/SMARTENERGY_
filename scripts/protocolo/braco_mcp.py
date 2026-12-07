@@ -10,6 +10,7 @@ Variáveis: MCP_LLM_BASE_URL, MCP_LLM_MODEL, MCP_LLM_API_KEY, MCP_LLM_TIMEOUT,
            MCP_LLM_NO_THINK=1 (desliga o modo de raciocínio do Qwen3 no vLLM)
 Saída: PROTOCOLO_SAIDA_DIR/mcp_<modelo>.json
 """
+
 import asyncio
 import json
 import os
@@ -18,9 +19,8 @@ import threading
 import time
 from contextlib import AsyncExitStack
 
-from comum import ROOT, SAIDA_DIR, carregar_split, metricas, nome_arquivo
-
 import openai
+from comum import ROOT, SAIDA_DIR, carregar_split, metricas, nome_arquivo
 from dotenv import dotenv_values
 from mcp.shared.memory import create_connected_server_and_client_session
 
@@ -32,9 +32,15 @@ from smarty_energy.llm_policy import SYSTEM_PROMPT, PoliticaLLM, RespostaDecisor
 N_DIAS = int(sys.argv[1]) if len(sys.argv) > 1 else 92
 MODELO = sys.argv[2] if len(sys.argv) > 2 else os.getenv("MCP_LLM_MODEL", "gpt-5.4-mini")
 BASE_URL = os.getenv("MCP_LLM_BASE_URL", "https://api.openai.com/v1")
-CHAVE = os.getenv("MCP_LLM_API_KEY") or dotenv_values(ROOT / ".env").get("OPENAI_API_KEY") or "local"
+CHAVE = (
+    os.getenv("MCP_LLM_API_KEY") or dotenv_values(ROOT / ".env").get("OPENAI_API_KEY") or "local"
+)
 TIMEOUT = float(os.getenv("MCP_LLM_TIMEOUT", "300"))
-EXTRA = {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}} if os.getenv("MCP_LLM_NO_THINK") == "1" else {}
+EXTRA = (
+    {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}}
+    if os.getenv("MCP_LLM_NO_THINK") == "1"
+    else {}
+)
 client = openai.OpenAI(base_url=BASE_URL, api_key=CHAVE, timeout=TIMEOUT)
 
 # Loop de eventos dedicado: mantém a sessão MCP aberta entre as decisões.
@@ -49,24 +55,39 @@ async def _abrir():
     global _sessao, _tools
     srv = mcp_server.construir_servidor()
     _sessao = await _stack.enter_async_context(
-        create_connected_server_and_client_session(srv._mcp_server))
+        create_connected_server_and_client_session(srv._mcp_server)
+    )
     lista = (await _sessao.list_tools()).tools
-    _tools = [{"type": "function", "function": {
-        "name": t.name, "description": (t.description or "").strip(),
-        "parameters": t.inputSchema or {"type": "object", "properties": {}}}} for t in lista]
+    _tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": t.name,
+                "description": (t.description or "").strip(),
+                "parameters": t.inputSchema or {"type": "object", "properties": {}},
+            },
+        }
+        for t in lista
+    ]
 
 
 asyncio.run_coroutine_threadsafe(_abrir(), loop).result(60)
 
 
 async def _decidir_async() -> RespostaDecisor:
-    msgs = [{"role": "system", "content": SYSTEM_PROMPT + " Primeiro leia o estado com a "
-             "ferramenta estado_atual, depois chame decidir_controle."},
-            {"role": "user", "content": "Decida as ações de controle para a hora atual."}]
+    msgs = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT + " Primeiro leia o estado com a "
+            "ferramenta estado_atual, depois chame decidir_controle.",
+        },
+        {"role": "user", "content": "Decida as ações de controle para a hora atual."},
+    ]
     tin = tout = 0
     for _ in range(4):
         resp = await asyncio.to_thread(
-            client.chat.completions.create, model=MODELO, messages=msgs, tools=_tools, **EXTRA)
+            client.chat.completions.create, model=MODELO, messages=msgs, tools=_tools, **EXTRA
+        )
         if resp.usage:
             tin += resp.usage.prompt_tokens or 0
             tout += resp.usage.completion_tokens or 0
@@ -75,9 +96,13 @@ async def _decidir_async() -> RespostaDecisor:
         assistente = {"role": "assistant", "content": msg.content or ""}
         if calls:
             assistente["tool_calls"] = [
-                {"id": c.id, "type": "function",
-                 "function": {"name": c.function.name, "arguments": c.function.arguments}}
-                for c in calls]
+                {
+                    "id": c.id,
+                    "type": "function",
+                    "function": {"name": c.function.name, "arguments": c.function.arguments},
+                }
+                for c in calls
+            ]
         msgs.append(assistente)
         if not calls:
             return RespostaDecisor(acoes=None, tokens_in=tin, tokens_out=tout, erro="sem_tool_call")
@@ -93,8 +118,9 @@ async def _decidir_async() -> RespostaDecisor:
             msgs.append({"role": "tool", "tool_call_id": tc.id, "content": texto})
             if tc.function.name == "decidir_controle" and not texto.startswith("erro"):
                 d = mcp_server.ultima_decisao()
-                return RespostaDecisor(acoes=(d["a_arm"], d["a_cons"], d["a_ger"]),
-                                       tokens_in=tin, tokens_out=tout)
+                return RespostaDecisor(
+                    acoes=(d["a_arm"], d["a_cons"], d["a_ger"]), tokens_in=tin, tokens_out=tout
+                )
     return RespostaDecisor(acoes=None, tokens_in=tin, tokens_out=tout, erro="sem_decisao")
 
 
@@ -119,15 +145,22 @@ def main():
         soc = hist[-1]["soc"]
         on = [h["hora"] for h in hist if h["pivo_kw_consumido"] > 1e-6]
         m = metricas(hist, tarifa, sum(e.latencia_ms for e in ev) / 1000)
-        out["dias"].append({**m,
-                            "pivo": f"{on[0]}-{on[-1]}h" if on else "-",
-                            "fallbacks": sum(1 for e in ev if e.fallback),
-                            "tokens_in": sum(e.tokens_in for e in ev),
-                            "tokens_out": sum(e.tokens_out for e in ev)})
+        out["dias"].append(
+            {
+                **m,
+                "pivo": f"{on[0]}-{on[-1]}h" if on else "-",
+                "fallbacks": sum(1 for e in ev if e.fallback),
+                "tokens_in": sum(e.tokens_in for e in ev),
+                "tokens_out": sum(e.tokens_out for e in ev),
+            }
+        )
         out["resumo_operacional"] = pol.resumo_operacional()
-        saida.write_text(json.dumps(out), encoding="utf-8")   # parcial a cada dia
-        print(f"dia {i+1}/{len(dias)}: R${m['custo']:.2f}  pivo {out['dias'][-1]['pivo']}  "
-              f"fallbacks={out['dias'][-1]['fallbacks']}  ({time.time()-t0:.0f}s)", flush=True)
+        saida.write_text(json.dumps(out), encoding="utf-8")  # parcial a cada dia
+        print(
+            f"dia {i + 1}/{len(dias)}: R${m['custo']:.2f}  pivo {out['dias'][-1]['pivo']}  "
+            f"fallbacks={out['dias'][-1]['fallbacks']}  ({time.time() - t0:.0f}s)",
+            flush=True,
+        )
     print("operacional:", json.dumps(pol.resumo_operacional()), flush=True)
 
 

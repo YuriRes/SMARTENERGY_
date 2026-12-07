@@ -4,6 +4,7 @@ Previsão do resto do dia = média horária dos 7 dias anteriores (sem olhar o f
 Uso: python scripts/protocolo/braco_mcp_v2.py [n_dias=92] [modelo]
 Saída: PROTOCOLO_SAIDA_DIR/mcp_v2_<modelo>.json
 """
+
 import json
 import os
 import sys
@@ -14,8 +15,8 @@ MODELO = sys.argv[2] if len(sys.argv) > 2 else os.getenv("MCP_LLM_MODEL", "gpt-5
 sys.argv = ["x", str(N_DIAS), MODELO]
 import braco_mcp  # sessão MCP + cliente (reaproveitados)
 import numpy as np
-
 from comum import SAIDA_DIR, carregar_split, metricas, nome_arquivo
+
 from smarty_energy import mcp_server
 from smarty_energy.config import BOMBA_HORAS_ON, CONFIG
 from smarty_energy.environment import FazendaEnergyEnv
@@ -38,7 +39,10 @@ Leia o estado com estado_atual (inclui previsão do resto do dia e suas decisõe
 
 def perfil(dias_prev):
     g = np.mean([d["solar_kw"].values + d["eolico_kw"].values for d in dias_prev], axis=0)
-    c = np.mean([d["sede_kw"].values + d["silo_kw"].values + d["secador_kw"].values for d in dias_prev], axis=0)
+    c = np.mean(
+        [d["sede_kw"].values + d["silo_kw"].values + d["secador_kw"].values for d in dias_prev],
+        axis=0,
+    )
     return g, c
 
 
@@ -53,32 +57,55 @@ def estado_rico(env, est, dia, tarifa, prev, historico):
         "hora": h,
         "tarifa_agora": round(float(tarifa[h]), 3),
         "geracao_agora_kw": round(float(r["solar_kw"] + r["eolico_kw"]), 1),
-        "carga_obrigatoria_agora_kw": round(float(r["sede_kw"] + r["silo_kw"] + r["secador_kw"]) + bomba, 1),
-        "bateria": {"soc_pct": round(est["soc"], 1), "capacidade_kwh": CONFIG["bateria_cap_kwh"],
-                    "pode_movimentar_hoje_kwh": round(float(thr), 1), "soc_min_pct": CONFIG["soc_min_pct"]},
-        "pivo": {"ja_iniciou_hoje": bool(env.pivo_ativado_hoje), "horas_restantes_do_ciclo": int(env.pivo_lock),
-                 "ultima_hora_para_iniciar": 24 - CONFIG["pivo_horas_alvo"], "potencia_kw": CONFIG["pivo_nominal_kw"]},
+        "carga_obrigatoria_agora_kw": round(
+            float(r["sede_kw"] + r["silo_kw"] + r["secador_kw"]) + bomba, 1
+        ),
+        "bateria": {
+            "soc_pct": round(est["soc"], 1),
+            "capacidade_kwh": CONFIG["bateria_cap_kwh"],
+            "pode_movimentar_hoje_kwh": round(float(thr), 1),
+            "soc_min_pct": CONFIG["soc_min_pct"],
+        },
+        "pivo": {
+            "ja_iniciou_hoje": bool(env.pivo_ativado_hoje),
+            "horas_restantes_do_ciclo": int(env.pivo_lock),
+            "ultima_hora_para_iniciar": 24 - CONFIG["pivo_horas_alvo"],
+            "potencia_kw": CONFIG["pivo_nominal_kw"],
+        },
         "previsao_proximas_horas": [
-            {"h": k, "geracao_kw": round(float(g_prev[k]), 1),
-             "carga_obrig_kw": round(float(c_prev[k] + (CONFIG["bomba_cap_nominal_kw"] if k in BOMBA_HORAS_ON else 0)), 1),
-             "tarifa": round(float(tarifa[k]), 2)} for k in range(h + 1, 24)],
+            {
+                "h": k,
+                "geracao_kw": round(float(g_prev[k]), 1),
+                "carga_obrig_kw": round(
+                    float(
+                        c_prev[k] + (CONFIG["bomba_cap_nominal_kw"] if k in BOMBA_HORAS_ON else 0)
+                    ),
+                    1,
+                ),
+                "tarifa": round(float(tarifa[k]), 2),
+            }
+            for k in range(h + 1, 24)
+        ],
         "suas_decisoes_hoje": historico[-12:],
     }
 
 
 def main():
-    braco_mcp.SYSTEM_PROMPT = PROMPT_V2   # o decisor monta as mensagens a partir dele
+    braco_mcp.SYSTEM_PROMPT = PROMPT_V2  # o decisor monta as mensagens a partir dele
     treino, teste, tarifa = carregar_split()
     todos = treino + teste
-    pol = PoliticaLLM(lambda est: braco_mcp.asyncio.run_coroutine_threadsafe(
-        braco_mcp._decidir_async(), braco_mcp.loop).result(braco_mcp.TIMEOUT + 30))
+    pol = PoliticaLLM(
+        lambda est: braco_mcp.asyncio.run_coroutine_threadsafe(
+            braco_mcp._decidir_async(), braco_mcp.loop
+        ).result(braco_mcp.TIMEOUT + 30)
+    )
     soc = CONFIG["soc_inicial_pct"]
     SAIDA_DIR.mkdir(parents=True, exist_ok=True)
     saida = SAIDA_DIR / f"mcp_v2_{nome_arquivo(MODELO)}.json"
     out = {"modelo": MODELO, "versao": "v2", "base_url": braco_mcp.BASE_URL, "dias": []}
     for i, dia in enumerate(teste[:N_DIAS]):
         idx = len(treino) + i
-        prev = todos[idx - 7:idx]
+        prev = todos[idx - 7 : idx]
         env = FazendaEnergyEnv(dia, tarifa, CONFIG)
         est = env.reset(soc_inicial=soc)
         hist_dec, n0, t0 = [], len(pol.eventos), time.time()
@@ -86,20 +113,30 @@ def main():
             mcp_server.definir_estado(estado_rico(env, est, dia, tarifa, prev, hist_dec))
             a = pol.agir(est)
             est, _, _, info = env.step(*a)
-            hist_dec.append(f"{info.get('hora', len(hist_dec))}h: a_arm={a[0]} a_cons={a[1]} "
-                            f"-> importou {info['importacao']:.1f} kWh, exportou {info['exportacao']:.1f} kWh")
+            hist_dec.append(
+                f"{info.get('hora', len(hist_dec))}h: a_arm={a[0]} a_cons={a[1]} "
+                f"-> importou {info['importacao']:.1f} kWh, exportou {info['exportacao']:.1f} kWh"
+            )
         H = env.historico
         soc = H[-1]["soc"]
         ev = pol.eventos[n0:]
         on = [h["hora"] for h in H if h["pivo_kw_consumido"] > 1e-6]
-        out["dias"].append({**metricas(H, tarifa, sum(e.latencia_ms for e in ev) / 1000),
-                            "pivo": f"{on[0]}-{on[-1]}h" if on else "-",
-                            "fallbacks": sum(1 for e in ev if e.fallback),
-                            "tokens_in": sum(e.tokens_in for e in ev), "tokens_out": sum(e.tokens_out for e in ev)})
+        out["dias"].append(
+            {
+                **metricas(H, tarifa, sum(e.latencia_ms for e in ev) / 1000),
+                "pivo": f"{on[0]}-{on[-1]}h" if on else "-",
+                "fallbacks": sum(1 for e in ev if e.fallback),
+                "tokens_in": sum(e.tokens_in for e in ev),
+                "tokens_out": sum(e.tokens_out for e in ev),
+            }
+        )
         out["resumo_operacional"] = pol.resumo_operacional()
-        saida.write_text(json.dumps(out), encoding="utf-8")   # parcial a cada dia
+        saida.write_text(json.dumps(out), encoding="utf-8")  # parcial a cada dia
         d = out["dias"][-1]
-        print(f"dia {i+1}: R${d['custo']:.2f} pivo {d['pivo']} fallbacks={d['fallbacks']} ({time.time()-t0:.0f}s)", flush=True)
+        print(
+            f"dia {i + 1}: R${d['custo']:.2f} pivo {d['pivo']} fallbacks={d['fallbacks']} ({time.time() - t0:.0f}s)",
+            flush=True,
+        )
     print("operacional:", json.dumps(pol.resumo_operacional()), flush=True)
 
 

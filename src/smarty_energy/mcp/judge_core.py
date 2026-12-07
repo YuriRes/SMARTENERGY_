@@ -17,20 +17,20 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from typing import Callable
+from collections.abc import Callable
 
 from dotenv import load_dotenv
-from openai import OpenAI
-
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
+from openai import OpenAI
 
 load_dotenv()  # o .env na raiz do repo (OPENAI_API_KEY, JUDGE_MODEL, ...)
 
 # Padrão: API da OpenAI. Para usar o Ollama local, defina
 # JUDGE_BASE_URL=http://127.0.0.1:11434/v1 e JUDGE_MODEL=qwen3:30b.
-JUDGE_BASE_URL = (os.getenv("JUDGE_BASE_URL") or os.getenv("OLLAMA_BASE_URL")
-                  or "https://api.openai.com/v1")
+JUDGE_BASE_URL = (
+    os.getenv("JUDGE_BASE_URL") or os.getenv("OLLAMA_BASE_URL") or "https://api.openai.com/v1"
+)
 DEFAULT_MODEL = os.getenv("JUDGE_MODEL", "gpt-5.6-luna")
 # Modelos GPT-5 só aceitam a temperatura padrão: só enviamos se for definida.
 JUDGE_TEMPERATURE = os.getenv("JUDGE_TEMPERATURE")
@@ -38,7 +38,8 @@ JUDGE_TEMPERATURE = os.getenv("JUDGE_TEMPERATURE")
 # Modelos sem raciocínio (gpt-4o, Ollama) rejeitam o campo: defina JUDGE_REASONING_EFFORT=
 # (vazio) para não enviá-lo.
 JUDGE_REASONING_EFFORT = os.getenv(
-    "JUDGE_REASONING_EFFORT", "none" if "api.openai.com" in JUDGE_BASE_URL else "")
+    "JUDGE_REASONING_EFFORT", "none" if "api.openai.com" in JUDGE_BASE_URL else ""
+)
 MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "http://127.0.0.1:8000/mcp")
 DEFAULT_MAX_STEPS = int(os.getenv("JUDGE_MAX_STEPS", "16"))
 
@@ -80,10 +81,12 @@ def _cliente(base_url: str) -> OpenAI:
         if "api.openai.com" in base_url:
             chave = os.getenv("OPENAI_API_KEY", "")
         else:
-            chave = os.getenv("OLLAMA_API_KEY", "ollama")   # Ollama ignora o valor
+            chave = os.getenv("OLLAMA_API_KEY", "ollama")  # Ollama ignora o valor
     if not chave.strip():
-        raise RuntimeError("OPENAI_API_KEY não definida — coloque a chave no .env "
-                           "(OPENAI_API_KEY=sk-...) e reinicie.")
+        raise RuntimeError(
+            "OPENAI_API_KEY não definida — coloque a chave no .env "
+            "(OPENAI_API_KEY=sk-...) e reinicie."
+        )
     return OpenAI(base_url=base_url, api_key=chave)
 
 
@@ -92,14 +95,16 @@ def _mcp_tools_to_openai(tool_list) -> list[dict]:
     tools = []
     for t in tool_list:
         schema = t.inputSchema or {"type": "object", "properties": {}}
-        tools.append({
-            "type": "function",
-            "function": {
-                "name": t.name,
-                "description": (t.description or "").strip(),
-                "parameters": schema,
-            },
-        })
+        tools.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": t.name,
+                    "description": (t.description or "").strip(),
+                    "parameters": schema,
+                },
+            }
+        )
     return tools
 
 
@@ -108,7 +113,9 @@ def _extract_text(result) -> str:
     parts = [getattr(c, "text", str(c)) for c in result.content]
     text = "\n".join(parts)
     if len(text) > MAX_TOOL_CHARS:
-        text = text[:MAX_TOOL_CHARS] + f"\n...[truncado: {len(text) - MAX_TOOL_CHARS} chars omitidos]"
+        text = (
+            text[:MAX_TOOL_CHARS] + f"\n...[truncado: {len(text) - MAX_TOOL_CHARS} chars omitidos]"
+        )
     return text
 
 
@@ -139,7 +146,10 @@ async def run_judge(
         if JUDGE_REASONING_EFFORT:
             extra["reasoning_effort"] = JUDGE_REASONING_EFFORT
         resp = client.chat.completions.create(
-            model=model, messages=messages, tools=tools, **extra,
+            model=model,
+            messages=messages,
+            tools=tools,
+            **extra,
         )
         return resp.choices[0].message
 
@@ -162,15 +172,24 @@ async def run_judge(
                 calls = msg.tool_calls or []
 
                 # Reanexa a mensagem do assistant preservando os tool_calls.
-                messages.append({
-                    "role": "assistant",
-                    "content": msg.content or "",
-                    "tool_calls": [
-                        {"id": c.id, "type": "function",
-                         "function": {"name": c.function.name, "arguments": c.function.arguments}}
-                        for c in calls
-                    ] or None,
-                })
+                messages.append(
+                    {
+                        "role": "assistant",
+                        "content": msg.content or "",
+                        "tool_calls": [
+                            {
+                                "id": c.id,
+                                "type": "function",
+                                "function": {
+                                    "name": c.function.name,
+                                    "arguments": c.function.arguments,
+                                },
+                            }
+                            for c in calls
+                        ]
+                        or None,
+                    }
+                )
 
                 if not calls:
                     veredito = (msg.content or "").strip()
@@ -188,23 +207,28 @@ async def run_judge(
                     except Exception as e:  # noqa: BLE001 — devolve o erro ao modelo p/ ele reagir
                         content = json.dumps({"erro": f"{type(e).__name__}: {e}"})
                     emit({"tipo": "tool_result", "passo": step, "nome": fn, "conteudo": content})
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": call.id,
-                        "content": content,
-                    })
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": call.id,
+                            "content": content,
+                        }
+                    )
 
             emit({"tipo": "limite", "ultima_msg": (messages[-1].get("content") or "").strip()})
             return None
 
 
-def run_judge_sync(user_goal: str, on_event: Callable[[dict], None] | None = None,
-                   **kwargs) -> str | None:
+def run_judge_sync(
+    user_goal: str, on_event: Callable[[dict], None] | None = None, **kwargs
+) -> str | None:
     """Wrapper síncrono de `run_judge` (uso no Streamlit e em scripts simples)."""
     return asyncio.run(run_judge(user_goal, on_event, **kwargs))
 
 
-def judge_disponivel(base_url: str = JUDGE_BASE_URL, model: str = DEFAULT_MODEL) -> tuple[bool, str]:
+def judge_disponivel(
+    base_url: str = JUDGE_BASE_URL, model: str = DEFAULT_MODEL
+) -> tuple[bool, str]:
     """(ok, detalhe): verifica se a API responde com a chave e se o modelo existe."""
     try:
         ids = [m.id for m in _cliente(base_url).models.list().data]
@@ -213,6 +237,8 @@ def judge_disponivel(base_url: str = JUDGE_BASE_URL, model: str = DEFAULT_MODEL)
     # Alguns provedores prefixam o id (ex.: "models/<nome>").
     if model not in ids and f"models/{model}" not in ids:
         parecidos = [i for i in ids if model.split("-")[0] in i][:15] or ids[:15]
-        return False, (f"Modelo '{model}' não encontrado em {base_url}. "
-                       f"Ajuste JUDGE_MODEL no .env. Parecidos: {parecidos}")
+        return False, (
+            f"Modelo '{model}' não encontrado em {base_url}. "
+            f"Ajuste JUDGE_MODEL no .env. Parecidos: {parecidos}"
+        )
     return True, f"Juiz ok — modelo {model} disponível em {base_url}"

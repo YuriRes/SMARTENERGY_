@@ -71,7 +71,7 @@ def salvar(
     exp_id = novo_exp_id()
     destino = caminho(exp_id)
     seq = 1
-    while destino.exists():                 # colisão no mesmo segundo
+    while destino.exists():  # colisão no mesmo segundo
         seq += 1
         destino = caminho(f"{exp_id}-{seq}")
     exp_id = destino.name

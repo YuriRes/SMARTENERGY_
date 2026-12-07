@@ -19,15 +19,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from smarty_energy.config import CONFIG, TETOS_KW, BOMBA_HORAS_ON, ajustar_decay
+from smarty_energy.agents import IQLSystem
+from smarty_energy.config import BOMBA_HORAS_ON, CONFIG, TETOS_KW, ajustar_decay
 from smarty_energy.environment import FazendaEnergyEnv
-from smarty_energy.agents import AgenteQL, IQLSystem
 
 EPS = 1e-6
 N_SEEDS = 30  # trials por dia adversarial — "stress" = volume de tentativas
 
 
 # ── Dias sintéticos adversariais ────────────────────────────────────────
+
 
 def _dia(**overrides) -> pd.DataFrame:
     base = {
@@ -99,6 +100,7 @@ def execucoes_adversariais():
 
 # ── R-BALANCO-MAQUINAS (nova) ───────────────────────────────────────────
 
+
 def test_maquinas_nunca_somam_menos_que_o_consumo(execucoes_adversariais):
     """`consumo_kw` (o valor billado/balanceado) nunca é maior que a soma bruta
     por máquina — o teto do Gerente só pode *trimmar* energia, nunca criar.
@@ -110,9 +112,13 @@ def test_maquinas_nunca_somam_menos_que_o_consumo(execucoes_adversariais):
     """
     for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
         for h in hist:
-            soma = (h["pivo_kw_consumido"] + h["captacao_kw_consumido"]
-                     + h["sede_kw_consumido"] + h["silo_kw_consumido"]
-                     + h["secador_kw_consumido"])
+            soma = (
+                h["pivo_kw_consumido"]
+                + h["captacao_kw_consumido"]
+                + h["sede_kw_consumido"]
+                + h["silo_kw_consumido"]
+                + h["secador_kw_consumido"]
+            )
             assert h["consumo_kw"] <= soma + 1e-6, (
                 f"{nome_dia}/{nome_tar} seed={seed} hora={h['hora']}: "
                 f"consumo_kw={h['consumo_kw']:.4f} > soma_maquinas={soma:.4f}"
@@ -126,9 +132,13 @@ def test_maquinas_somam_o_consumo_quando_teto_nao_trimma(execucoes_adversariais)
     for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
         for h in hist:
             teto = TETOS_KW[h["a_ger"]]
-            soma = (h["pivo_kw_consumido"] + h["captacao_kw_consumido"]
-                     + h["sede_kw_consumido"] + h["silo_kw_consumido"]
-                     + h["secador_kw_consumido"])
+            soma = (
+                h["pivo_kw_consumido"]
+                + h["captacao_kw_consumido"]
+                + h["sede_kw_consumido"]
+                + h["silo_kw_consumido"]
+                + h["secador_kw_consumido"]
+            )
             if soma <= teto + EPS:
                 assert h["consumo_kw"] == pytest.approx(soma, abs=1e-6), (
                     f"{nome_dia}/{nome_tar} seed={seed} hora={h['hora']}: "
@@ -159,6 +169,7 @@ def test_teto_nao_produz_energia_negativa_fantasma(execucoes_adversariais):
 
 # ── R3-GERACAO (inversor/aerogerador) ───────────────────────────────────
 
+
 def test_geracao_respeita_limites_de_inversor_e_eolico(execucoes_adversariais):
     limite = CONFIG["inversor_fv_max_kw"] + CONFIG["eolico_nominal_kw"]
     for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
@@ -171,48 +182,55 @@ def test_geracao_respeita_limites_de_inversor_e_eolico(execucoes_adversariais):
 
 # ── Restrições canônicas, sob dados adversariais ────────────────────────
 
+
 def test_soc_dentro_dos_limites(execucoes_adversariais):
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         for h in hist:
             assert 0.0 <= h["soc"] <= 100.0
 
+
 def test_pcc_respeita_limite(execucoes_adversariais):
     pcc = CONFIG["pcc_max_kw"]
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         for h in hist:
             assert h["importacao"] <= pcc + EPS
             assert h["exportacao"] <= pcc + EPS
 
+
 def test_bomba_segue_cronograma_fixo(execucoes_adversariais):
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         for h in hist:
             agendada = h["hora"] in BOMBA_HORAS_ON
             ligada = h["captacao_kw_consumido"] > EPS
             assert ligada == agendada
 
+
 def test_pivo_zero_ou_oito_horas_consecutivas(execucoes_adversariais):
     alvo = CONFIG["pivo_horas_alvo"]
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         horas_on = [h["hora"] for h in hist if h["pivo_kw_consumido"] > EPS]
         if not horas_on:
             continue
         assert len(horas_on) == alvo
         assert horas_on == list(range(horas_on[0], horas_on[0] + alvo))
 
+
 def test_meta_secador_atingida(execucoes_adversariais):
     meta = CONFIG["secador_meta_kwh"]
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         total_sec = sum(h["secador_kw_consumido"] for h in hist)
         assert total_sec >= meta - 1e-3
 
+
 def test_throughput_diario_limitado(execucoes_adversariais):
     lim = CONFIG["bat_throughput_max_kwh"]
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         total = sum(h["bat_carga"] + h["bat_descarga"] for h in hist)
         assert total <= lim + 1e-3
 
 
 # ── R-EPSILON: retreino incremental precisa explorar de verdade ────────
+
 
 def test_treino_incremental_nao_trava_epsilon_no_piso(dia_fake, tarifa_fake):
     """Chamar `IQLSystem.treinar` de novo (padrão 'treinar mais' do loop
@@ -236,7 +254,7 @@ def test_treino_incremental_nao_trava_epsilon_no_piso(dia_fake, tarifa_fake):
     # 2a leva ("treinar mais") — reaproveita as Q-tables, não reseta nada.
     iql.n_episodios = n_ep
     iql.treinar(dias, tarifa_fake, FazendaEnergyEnv)
-    eps_series_2a_leva = [ag.epsilon for ag in [iql.agentes["armazenamento"]]]
+    eps_series_2a_leva = [ag.epsilon for ag in [iql.agentes["armazenamento"]]]  # noqa: F841 (sem assert; ver pendências da etapa 2)
 
     # Se a 2a leva também terminasse presa no piso DESDE O INÍCIO, o epsilon
     # inicial dela já seria ~epsilon_final (não epsilon_inicial). É esse

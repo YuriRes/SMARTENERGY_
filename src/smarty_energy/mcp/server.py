@@ -14,17 +14,27 @@ import sys
 
 from mcp.server.fastmcp import FastMCP
 
+from .. import runs
+from ..agents import (
+    AgentesHeuristicos,
+    IQLSystem,
+    SemAgente,
+    avaliar_politica,
+    construir_agentes,
+)
 from ..config import (
-    CONFIG, TETOS_KW, BOMBA_HORAS_ON, ID_FAZENDA, ajustar_decay,
-    N_ACOES_ARMAZENAMENTO, N_ACOES_CONSUMO, N_ACOES_GERENTE,
+    BOMBA_HORAS_ON,
+    CONFIG,
+    N_ACOES_ARMAZENAMENTO,
+    N_ACOES_CONSUMO,
+    N_ACOES_GERENTE,
+    TETOS_KW,
+    ajustar_decay,
 )
 from ..data_loader import carregar_dados, descrever_base
-from ..environment import FazendaEnergyEnv, ESPACO_ESTADOS_TOTAL as N_ESTADOS_TOTAL
-from ..evaluation import identificar_cenarios, classificar_dia
-from ..agents import (
-    IQLSystem, AgentesHeuristicos, SemAgente, avaliar_politica, construir_agentes,
-)
-from .. import runs
+from ..environment import ESPACO_ESTADOS_TOTAL as N_ESTADOS_TOTAL
+from ..environment import FazendaEnergyEnv
+from ..evaluation import classificar_dia, identificar_cenarios
 from . import experiments
 from .tracker import MetricsTracker
 
@@ -80,10 +90,10 @@ env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CONFIG)
 # ── Braços da comparação — chave do tracker -> rótulo exibido ──────────
 # Fonte única dos 4 sistemas comparados; o dashboard reusa estes rótulos.
 BRACOS_COMPARACAO = {
-    "sem_agente":  "Sem agentes",
-    "heuristico":  "Heurísticas",
-    "rl_padrao":   "RL padrão",
-    "rl_llm_mcp":  "RL + LLM MCP",
+    "sem_agente": "Sem agentes",
+    "heuristico": "Heurísticas",
+    "rl_padrao": "RL padrão",
+    "rl_llm_mcp": "RL + LLM MCP",
 }
 
 # Host/porta do transporte HTTP — usados quando o servidor roda como
@@ -100,14 +110,27 @@ mcp = FastMCP(
 # Restrições físicas (pcc_max_kw, soc_min_pct, bat_throughput_max_kwh, etc.)
 # ficam imutáveis para preservar fidelidade ao projeto Smart_Energy real.
 _REWARD_WEIGHT_KEYS = (
-    "w_custo", "w_estresse", "w_bonus_carga",
-    "pen_soc", "pen_teto", "pen_producao", "pen_pcc",
-    "pen_secador_meta", "pen_sede_desvio",
-    "pen_pivo_pico", "pen_secador_pico",
-    "bonus_excedente", "bonus_soc_ok", "bonus_descarga_pico",
-    "bonus_carga_pico_geracao", "pen_descarga_fora_pico",
-    "pen_soc_final", "w_ciclos", "w_pico_demanda",
-    "bonus_pivo_solar", "bonus_sec_excedente",
+    "w_custo",
+    "w_estresse",
+    "w_bonus_carga",
+    "pen_soc",
+    "pen_teto",
+    "pen_producao",
+    "pen_pcc",
+    "pen_secador_meta",
+    "pen_sede_desvio",
+    "pen_pivo_pico",
+    "pen_secador_pico",
+    "bonus_excedente",
+    "bonus_soc_ok",
+    "bonus_descarga_pico",
+    "bonus_carga_pico_geracao",
+    "pen_descarga_fora_pico",
+    "pen_soc_final",
+    "w_ciclos",
+    "w_pico_demanda",
+    "bonus_pivo_solar",
+    "bonus_sec_excedente",
 )
 _DEFAULT_REWARD_WEIGHTS = {k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS}
 
@@ -118,8 +141,7 @@ def _err(e: Exception) -> str:
 
 def _congelar_politica(nome: str) -> dict:
     """Copia as Q-tables atuais do IQL sob `nome` em `_snapshots`."""
-    snap = {n: {s: q.copy() for s, q in ag.q_table.items()}
-            for n, ag in iql.agentes.items()}
+    snap = {n: {s: q.copy() for s, q in ag.q_table.items()} for n, ag in iql.agentes.items()}
     _snapshots[nome] = snap
     return snap
 
@@ -132,6 +154,7 @@ def _pesos_sao_default() -> bool:
 # ------------------------------------------------------------------ #
 # Configuração                                                         #
 # ------------------------------------------------------------------ #
+
 
 @mcp.tool()
 def configure_agents(
@@ -166,17 +189,22 @@ def configure_agents(
             if not (0.0 < gamma < 1.0):
                 return json.dumps({"erro": "gamma em (0, 1)"}, indent=2)
             novos["gamma"] = gamma
-        if epsilon_inicial is not None: novos["epsilon_inicial"] = epsilon_inicial
-        if epsilon_final is not None:   novos["epsilon_final"]   = epsilon_final
-        if epsilon_decay is not None:   novos["epsilon_decay"]   = epsilon_decay
+        if epsilon_inicial is not None:
+            novos["epsilon_inicial"] = epsilon_inicial
+        if epsilon_final is not None:
+            novos["epsilon_final"] = epsilon_final
+        if epsilon_decay is not None:
+            novos["epsilon_decay"] = epsilon_decay
 
         iql.reconfigurar(novos)
-        return json.dumps({
-            "status": "agentes reconfigurados",
-            "hiperparametros_atuais": {n: iql.agentes[n].get_info()
-                                        for n in iql.agentes},
-            "n_episodios": iql.n_episodios,
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "agentes reconfigurados",
+                "hiperparametros_atuais": {n: iql.agentes[n].get_info() for n in iql.agentes},
+                "n_episodios": iql.n_episodios,
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -218,10 +246,13 @@ def configure_reward_weights(
     """
     try:
         candidatos = {
-            "w_custo": w_custo, "w_estresse": w_estresse,
+            "w_custo": w_custo,
+            "w_estresse": w_estresse,
             "w_bonus_carga": w_bonus_carga,
-            "pen_soc": pen_soc, "pen_teto": pen_teto,
-            "pen_producao": pen_producao, "pen_pcc": pen_pcc,
+            "pen_soc": pen_soc,
+            "pen_teto": pen_teto,
+            "pen_producao": pen_producao,
+            "pen_pcc": pen_pcc,
             "pen_secador_meta": pen_secador_meta,
             "pen_sede_desvio": pen_sede_desvio,
             "pen_pivo_pico": pen_pivo_pico,
@@ -240,18 +271,24 @@ def configure_reward_weights(
         novos = {k: float(v) for k, v in candidatos.items() if v is not None}
 
         if not novos:
-            return json.dumps({
-                "status": "nenhum peso fornecido",
-                "pesos_atuais": {k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS},
-                "defaults": _DEFAULT_REWARD_WEIGHTS,
-            }, indent=2)
+            return json.dumps(
+                {
+                    "status": "nenhum peso fornecido",
+                    "pesos_atuais": {k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS},
+                    "defaults": _DEFAULT_REWARD_WEIGHTS,
+                },
+                indent=2,
+            )
 
         invalidos = [k for k, v in novos.items() if v < 0]
         if invalidos:
-            return json.dumps({
-                "erro": f"Pesos devem ser >= 0: {invalidos}",
-                "nota": "O sinal (penalidade vs bônus) está na fórmula do reward.",
-            }, indent=2)
+            return json.dumps(
+                {
+                    "erro": f"Pesos devem ser >= 0: {invalidos}",
+                    "nota": "O sinal (penalidade vs bônus) está na fórmula do reward.",
+                },
+                indent=2,
+            )
 
         CONFIG.update(novos)
         # O IQL trabalha sobre uma cópia do CONFIG (com o decay ajustado ao
@@ -269,14 +306,19 @@ def configure_reward_weights(
             if abs(CONFIG[k] - _DEFAULT_REWARD_WEIGHTS[k]) > 1e-9
         }
 
-        return json.dumps({
-            "status": "pesos atualizados",
-            "alterados_nesta_chamada": novos,
-            "pesos_atuais": {k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS},
-            "delta_vs_default": delta_vs_default,
-            "aviso": ("Q-tables atuais foram aprendidas com pesos diferentes. "
-                      "Chame train_agents() antes de avaliar a nova política."),
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "pesos atualizados",
+                "alterados_nesta_chamada": novos,
+                "pesos_atuais": {k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS},
+                "delta_vs_default": delta_vs_default,
+                "aviso": (
+                    "Q-tables atuais foram aprendidas com pesos diferentes. "
+                    "Chame train_agents() antes de avaliar a nova política."
+                ),
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -284,6 +326,7 @@ def configure_reward_weights(
 # ------------------------------------------------------------------ #
 # Treino                                                                #
 # ------------------------------------------------------------------ #
+
 
 @mcp.tool()
 def train_agents(n_episodios: int = 0) -> str:
@@ -303,8 +346,7 @@ def train_agents(n_episodios: int = 0) -> str:
             tracker.limpar(chave)
         if n_episodios > 0:
             iql.n_episodios = n_episodios
-        sumario = iql.treinar(DIAS, TARIFA_24H, FazendaEnergyEnv,
-                              tracker=tracker, log=_log)
+        sumario = iql.treinar(DIAS, TARIFA_24H, FazendaEnergyEnv, tracker=tracker, log=_log)
         _run_carregado = None
         _experimento_carregado = None
         # RL padrão = treino com os pesos default (sem intervenção do LLM-juiz).
@@ -337,31 +379,34 @@ def train_rl_e_mcp(n_episodios: int = 0) -> str:
         rl = IQLSystem(ajustar_decay(CONFIG, n))
         rl.treinar(DIAS, TARIFA_24H, FazendaEnergyEnv, log=_log)
         _snapshots["rl_padrao"] = {
-            nome: {s: q.copy() for s, q in ag.q_table.items()}
-            for nome, ag in rl.agentes.items()
+            nome: {s: q.copy() for s, q in ag.q_table.items()} for nome, ag in rl.agentes.items()
         }
         _rl_padrao_travado = True
 
         # 2) RL + LLM MCP — política viva (não recaptura rl_padrao: já travado).
         tracker.limpar("iql_treino")
         iql.n_episodios = n
-        sumario = iql.treinar(DIAS, TARIFA_24H, FazendaEnergyEnv,
-                              tracker=tracker, log=_log)
+        sumario = iql.treinar(DIAS, TARIFA_24H, FazendaEnergyEnv, tracker=tracker, log=_log)
 
-        return json.dumps({
-            "status": "RL padrão e RL + LLM MCP treinados (independentes)",
-            "n_episodios": n,
-            "rl_padrao": {
-                "best_ep": rl.ultimo_hist["best_ep"],
-                "best_custo_med_rs": round(rl.ultimo_hist["best_custo_med"], 2),
-                "estados_por_agente": {nm: len(qt) for nm, qt in _snapshots["rl_padrao"].items()},
+        return json.dumps(
+            {
+                "status": "RL padrão e RL + LLM MCP treinados (independentes)",
+                "n_episodios": n,
+                "rl_padrao": {
+                    "best_ep": rl.ultimo_hist["best_ep"],
+                    "best_custo_med_rs": round(rl.ultimo_hist["best_custo_med"], 2),
+                    "estados_por_agente": {
+                        nm: len(qt) for nm, qt in _snapshots["rl_padrao"].items()
+                    },
+                },
+                "rl_llm_mcp": {
+                    "best_ep": sumario.get("best_ep"),
+                    "custo_medio_ultimos_50_rs": sumario.get("custo_medio_ultimos_50_rs"),
+                    "epsilon_final": sumario.get("epsilon_final"),
+                },
             },
-            "rl_llm_mcp": {
-                "best_ep": sumario.get("best_ep"),
-                "custo_medio_ultimos_50_rs": sumario.get("custo_medio_ultimos_50_rs"),
-                "epsilon_final": sumario.get("epsilon_final"),
-            },
-        }, indent=2)
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -370,9 +415,11 @@ def train_rl_e_mcp(n_episodios: int = 0) -> str:
 # Avaliação                                                             #
 # ------------------------------------------------------------------ #
 
+
 @mcp.tool()
-def evaluate_agents(n_dias: int = 30, propagar_soc: bool = True,
-                    continuar_do_treino: bool = True) -> str:
+def evaluate_agents(
+    n_dias: int = 30, propagar_soc: bool = True, continuar_do_treino: bool = True
+) -> str:
     """Avalia o IQL em modo greedy por n_dias percorrendo o dataset.
 
     propagar_soc=True (default) mantém o SOC final como inicial do próximo
@@ -386,8 +433,12 @@ def evaluate_agents(n_dias: int = 30, propagar_soc: bool = True,
         tracker.limpar("iql_eval")
         soc_ini = iql.soc_propagado if continuar_do_treino else None
         resultado = iql.avaliar(
-            DIAS, TARIFA_24H, FazendaEnergyEnv,
-            n_dias=n_dias, tracker=tracker, propagar_soc=propagar_soc,
+            DIAS,
+            TARIFA_24H,
+            FazendaEnergyEnv,
+            n_dias=n_dias,
+            tracker=tracker,
+            propagar_soc=propagar_soc,
             soc_inicial=soc_ini,
         )
         if propagar_soc:
@@ -398,8 +449,9 @@ def evaluate_agents(n_dias: int = 30, propagar_soc: bool = True,
 
 
 @mcp.tool()
-def compare_strategies(n_dias: int = 30, propagar_soc: bool = True,
-                       continuar_do_treino: bool = True) -> str:
+def compare_strategies(
+    n_dias: int = 30, propagar_soc: bool = True, continuar_do_treino: bool = True
+) -> str:
     """Compara as 4 estratégias do projeto nos mesmos n_dias do dataset.
 
     Braços (sempre os 4, mesmas datas e mesmo SOC inicial):
@@ -414,18 +466,23 @@ def compare_strategies(n_dias: int = 30, propagar_soc: bool = True,
     Enquanto o juiz não agir, 'RL padrão' e 'RL + LLM MCP' coincidem.
     """
     try:
-        for chave in ("iql_eval", "rl_llm_mcp", "rl_padrao",
-                      "heuristico", "sem_agente"):
+        for chave in ("iql_eval", "rl_llm_mcp", "rl_padrao", "heuristico", "sem_agente"):
             tracker.limpar(chave)
 
         soc_ini = iql.soc_propagado if continuar_do_treino else None
 
         # RL + LLM MCP — política IQL atual
-        r_llm  = iql.avaliar(DIAS, TARIFA_24H, FazendaEnergyEnv,
-                             n_dias=n_dias, tracker=tracker,
-                             propagar_soc=propagar_soc, soc_inicial=soc_ini)
+        r_llm = iql.avaliar(
+            DIAS,
+            TARIFA_24H,
+            FazendaEnergyEnv,
+            n_dias=n_dias,
+            tracker=tracker,
+            propagar_soc=propagar_soc,
+            soc_inicial=soc_ini,
+        )
         # iql escreve em 'iql_eval'; renomeia para o braço da comparação
-        tracker.passos["rl_llm_mcp"]    = tracker.passos.pop("iql_eval", [])
+        tracker.passos["rl_llm_mcp"] = tracker.passos.pop("iql_eval", [])
         tracker.episodios["rl_llm_mcp"] = tracker.episodios.pop("iql_eval", [])
 
         # RL padrão — snapshot pré-juiz; se ainda não houver, usa a política atual
@@ -441,52 +498,72 @@ def compare_strategies(n_dias: int = 30, propagar_soc: bool = True,
             return tuple(acoes)
 
         r_padrao = avaliar_politica(
-            escolher_padrao, DIAS, TARIFA_24H, cfg=CONFIG,
-            env_cls=FazendaEnergyEnv, n_dias=n_dias, tracker=tracker,
-            tracker_key="rl_padrao", propagar_soc=propagar_soc,
+            escolher_padrao,
+            DIAS,
+            TARIFA_24H,
+            cfg=CONFIG,
+            env_cls=FazendaEnergyEnv,
+            n_dias=n_dias,
+            tracker=tracker,
+            tracker_key="rl_padrao",
+            propagar_soc=propagar_soc,
             soc_inicial=soc_ini,
         )
 
-        r_heur = heuristico.avaliar(DIAS, TARIFA_24H, FazendaEnergyEnv,
-                                     n_dias=n_dias, tracker=tracker,
-                                     tracker_key="heuristico",
-                                     propagar_soc=propagar_soc,
-                                     soc_inicial=soc_ini)
-        r_sem  = sem_agente.avaliar(DIAS, TARIFA_24H, FazendaEnergyEnv,
-                                     n_dias=n_dias, tracker=tracker,
-                                     tracker_key="sem_agente",
-                                     propagar_soc=propagar_soc,
-                                     soc_inicial=soc_ini)
+        r_heur = heuristico.avaliar(
+            DIAS,
+            TARIFA_24H,
+            FazendaEnergyEnv,
+            n_dias=n_dias,
+            tracker=tracker,
+            tracker_key="heuristico",
+            propagar_soc=propagar_soc,
+            soc_inicial=soc_ini,
+        )
+        r_sem = sem_agente.avaliar(
+            DIAS,
+            TARIFA_24H,
+            FazendaEnergyEnv,
+            n_dias=n_dias,
+            tracker=tracker,
+            tracker_key="sem_agente",
+            propagar_soc=propagar_soc,
+            soc_inicial=soc_ini,
+        )
 
         resultados = {
-            "SemAgente":  r_sem,
+            "SemAgente": r_sem,
             "Heuristico": r_heur,
-            "RL_padrao":  r_padrao,
+            "RL_padrao": r_padrao,
             "RL_LLM_MCP": r_llm,
             "tracker_keys": ["sem_agente", "heuristico", "rl_padrao", "rl_llm_mcp"],
             "rotulos": BRACOS_COMPARACAO,
         }
 
-        custo_sem  = r_sem["custo_medio_dia_rs"]
+        custo_sem = r_sem["custo_medio_dia_rs"]
         custo_heur = r_heur["custo_medio_dia_rs"]
-        custo_pad  = r_padrao["custo_medio_dia_rs"]
-        custo_llm  = r_llm["custo_medio_dia_rs"]
+        custo_pad = r_padrao["custo_medio_dia_rs"]
+        custo_llm = r_llm["custo_medio_dia_rs"]
 
         # Reduções da política final (RL + LLM MCP) frente às referências.
         if custo_sem > 0:
             resultados["reducao_rl_llm_vs_sem_pct"] = round(
-                (custo_sem - custo_llm) / custo_sem * 100, 2)
+                (custo_sem - custo_llm) / custo_sem * 100, 2
+            )
         if custo_heur > 0:
             resultados["reducao_rl_llm_vs_heur_pct"] = round(
-                (custo_heur - custo_llm) / custo_heur * 100, 2)
+                (custo_heur - custo_llm) / custo_heur * 100, 2
+            )
         # Reduções do RL padrão (sem LLM) — mesma base, para comparar os dois RL.
         if custo_sem > 0:
             resultados["reducao_rl_padrao_vs_sem_pct"] = round(
-                (custo_sem - custo_pad) / custo_sem * 100, 2)
+                (custo_sem - custo_pad) / custo_sem * 100, 2
+            )
         # Ganho do LLM-juiz sobre o RL padrão.
         if custo_pad > 0:
             resultados["reducao_llm_vs_rl_padrao_pct"] = round(
-                (custo_pad - custo_llm) / custo_pad * 100, 2)
+                (custo_pad - custo_llm) / custo_pad * 100, 2
+            )
 
         return json.dumps(resultados, indent=2)
     except Exception as e:
@@ -494,8 +571,12 @@ def compare_strategies(n_dias: int = 30, propagar_soc: bool = True,
 
 
 @mcp.tool()
-def run_episode(mode: str = "eval", dia_idx: int | None = None,
-                continuar_soc: bool = True, policy: str = "rl_llm_mcp") -> str:
+def run_episode(
+    mode: str = "eval",
+    dia_idx: int | None = None,
+    continuar_soc: bool = True,
+    policy: str = "rl_llm_mcp",
+) -> str:
     """Executa 1 dia completo e retorna o trace hora-a-hora.
 
     mode: "eval" (greedy) ou "train" (ε-greedy com aprendizado online)
@@ -514,27 +595,31 @@ def run_episode(mode: str = "eval", dia_idx: int | None = None,
         global _soc_trace, _soc_trace_snapshot
         idx = _dia_atual_idx if dia_idx is None else int(dia_idx)
         if not (0 <= idx < len(DIAS)):
-            return json.dumps({"erro": f"dia_idx fora do range [0, {len(DIAS)-1}]"}, indent=2)
+            return json.dumps({"erro": f"dia_idx fora do range [0, {len(DIAS) - 1}]"}, indent=2)
 
         usar_snapshot = policy not in ("rl_llm_mcp", "atual")
         if usar_snapshot and policy not in _snapshots:
-            return json.dumps({"erro": f"snapshot '{policy}' não existe — treine "
-                               "com os pesos default (captura o 'rl_padrao') ou "
-                               "carregue-o com carregar_rl_padrao primeiro."}, indent=2)
+            return json.dumps(
+                {
+                    "erro": f"snapshot '{policy}' não existe — treine "
+                    "com os pesos default (captura o 'rl_padrao') ou "
+                    "carregue-o com carregar_rl_padrao primeiro."
+                },
+                indent=2,
+            )
         snap = _snapshots.get(policy) if usar_snapshot else None
 
         tracker.limpar("iql_trace")
         e = FazendaEnergyEnv(DIAS[idx], TARIFA_24H, CONFIG)
         soc_prev = _soc_trace_snapshot if usar_snapshot else _soc_trace
-        soc_ini = (soc_prev if (continuar_soc and soc_prev is not None)
-                   else iql.soc_propagado)
+        soc_ini = soc_prev if (continuar_soc and soc_prev is not None) else iql.soc_propagado
         est = e.reset(soc_inicial=soc_ini)
         s = e.discretizar(est)
 
         # Snapshot é frozen: nunca explora nem aprende, mesmo em mode='train'.
         explore = (mode == "train") and not usar_snapshot
         reward_total = 0.0
-        custo_total  = 0.0
+        custo_total = 0.0
 
         def _acoes_snapshot(s_disc):
             acoes = []
@@ -544,8 +629,7 @@ def run_episode(mode: str = "eval", dia_idx: int | None = None,
             return tuple(acoes)
 
         for _ in range(24):
-            acoes = (_acoes_snapshot(s) if usar_snapshot
-                     else iql.agir_todos(s, explorando=explore))
+            acoes = _acoes_snapshot(s) if usar_snapshot else iql.agir_todos(s, explorando=explore)
             prox, reward, done, info = e.step(*acoes)
             s2 = e.discretizar(prox)
             if explore:
@@ -553,24 +637,30 @@ def run_episode(mode: str = "eval", dia_idx: int | None = None,
             s = s2
             tracker.registrar_passo(info, agente="iql_trace")
             reward_total += reward
-            custo_total  += info["custo_r"]
+            custo_total += info["custo_r"]
 
         if usar_snapshot:
             _soc_trace_snapshot = float(e.soc)
         else:
             _soc_trace = float(e.soc)
-        return json.dumps({
-            "mode": "eval" if usar_snapshot else mode,
-            "policy": policy,
-            "dia_idx": idx,
-            "data": DATASET_META.get("data_inicio") if idx == 0 else str(DIAS[idx]["data"].iloc[0])[:10],
-            "cenario": classificar_dia(idx, DIAS),
-            "soc_inicial_pct": round(float(soc_ini), 2),
-            "reward_total": round(reward_total, 4),
-            "custo_total_rs": round(custo_total, 4),
-            "soc_final_pct": round(e.soc, 2),
-            "trace": tracker.get_trace_ultimo_episodio("iql_trace"),
-        }, indent=2, default=str)
+        return json.dumps(
+            {
+                "mode": "eval" if usar_snapshot else mode,
+                "policy": policy,
+                "dia_idx": idx,
+                "data": DATASET_META.get("data_inicio")
+                if idx == 0
+                else str(DIAS[idx]["data"].iloc[0])[:10],
+                "cenario": classificar_dia(idx, DIAS),
+                "soc_inicial_pct": round(float(soc_ini), 2),
+                "reward_total": round(reward_total, 4),
+                "custo_total_rs": round(custo_total, 4),
+                "soc_final_pct": round(e.soc, 2),
+                "trace": tracker.get_trace_ultimo_episodio("iql_trace"),
+            },
+            indent=2,
+            default=str,
+        )
     except Exception as e:
         return _err(e)
 
@@ -579,13 +669,17 @@ def run_episode(mode: str = "eval", dia_idx: int | None = None,
 # Métricas                                                              #
 # ------------------------------------------------------------------ #
 
+
 @mcp.tool()
 def get_training_metrics() -> str:
     """Métricas do último treino: rewards/custos/epsilons + info dos 3 agentes."""
-    return json.dumps({
-        "treino": tracker.get_training_metrics("iql_treino"),
-        "agentes": {n: ag.get_info() for n, ag in iql.agentes.items()},
-    }, indent=2)
+    return json.dumps(
+        {
+            "treino": tracker.get_training_metrics("iql_treino"),
+            "agentes": {n: ag.get_info() for n, ag in iql.agentes.items()},
+        },
+        indent=2,
+    )
 
 
 @mcp.tool()
@@ -605,15 +699,21 @@ def get_td_error_series(agente: str = "armazenamento") -> str:
     """
     try:
         if agente not in iql.agentes:
-            return json.dumps({
-                "erro": f"agente inválido: {agente}. Use um de {list(iql.agentes)}",
-            }, indent=2)
+            return json.dumps(
+                {
+                    "erro": f"agente inválido: {agente}. Use um de {list(iql.agentes)}",
+                },
+                indent=2,
+            )
         ag = iql.agentes[agente]
-        return json.dumps({
-            "agente": agente,
-            "n_pontos": len(ag.td_errors),
-            "td_errors": [round(float(v), 6) for v in ag.td_errors],
-        }, indent=2)
+        return json.dumps(
+            {
+                "agente": agente,
+                "n_pontos": len(ag.td_errors),
+                "td_errors": [round(float(v), 6) for v in ag.td_errors],
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -621,8 +721,7 @@ def get_td_error_series(agente: str = "armazenamento") -> str:
 @mcp.tool()
 def get_learning_curve(janela_media_movel: int = 20) -> str:
     """Curva de aprendizado (reward e custo por episódio com média móvel)."""
-    return json.dumps(tracker.get_learning_curve("iql_treino",
-                                                  janela=janela_media_movel), indent=2)
+    return json.dumps(tracker.get_learning_curve("iql_treino", janela=janela_media_movel), indent=2)
 
 
 @mcp.tool()
@@ -702,32 +801,38 @@ def export_all_data() -> str:
     try:
         from datetime import datetime, timezone
 
-        chaves_eval = ("iql_eval", "rl_llm_mcp", "rl_padrao",
-                       "heuristico", "sem_agente")
+        chaves_eval = ("iql_eval", "rl_llm_mcp", "rl_padrao", "heuristico", "sem_agente")
 
         def _se_tem(d: dict) -> dict | None:
             return None if (not d or "aviso" in d) else d
 
-        return json.dumps({
-            "gerado_em": datetime.now(timezone.utc).isoformat(),
-            "dataset": DATASET_META,
-            "config": {k: (sorted(v) if isinstance(v, frozenset) else v)
-                       for k, v in CONFIG.items()},
-            "tetos_kw": TETOS_KW,
-            "bomba_horas_on": sorted(BOMBA_HORAS_ON),
-            "agentes": {n: ag.get_info() for n, ag in iql.agentes.items()},
-            "soc_propagado_pct": round(float(iql.soc_propagado), 2),
-            "treino": _se_tem(tracker.get_training_metrics("iql_treino")),
-            "curva_aprendizado": _se_tem(tracker.get_learning_curve("iql_treino")),
-            "avaliacoes": {k: _se_tem(tracker.get_eval_metrics(k))
-                           for k in chaves_eval},
-            "violacoes_por_hora": {k: _se_tem(tracker.get_hourly_violations(k))
-                                   for k in chaves_eval},
-            "equipamentos_kpis": {k: _se_tem(tracker.get_equipment_stats(k))
-                                  for k in chaves_eval},
-            "equipamentos_hora_a_hora": {k: _se_tem(tracker.get_equipment_hourly(k))
-                                         for k in chaves_eval},
-        }, indent=2, default=str)
+        return json.dumps(
+            {
+                "gerado_em": datetime.now(timezone.utc).isoformat(),
+                "dataset": DATASET_META,
+                "config": {
+                    k: (sorted(v) if isinstance(v, frozenset) else v) for k, v in CONFIG.items()
+                },
+                "tetos_kw": TETOS_KW,
+                "bomba_horas_on": sorted(BOMBA_HORAS_ON),
+                "agentes": {n: ag.get_info() for n, ag in iql.agentes.items()},
+                "soc_propagado_pct": round(float(iql.soc_propagado), 2),
+                "treino": _se_tem(tracker.get_training_metrics("iql_treino")),
+                "curva_aprendizado": _se_tem(tracker.get_learning_curve("iql_treino")),
+                "avaliacoes": {k: _se_tem(tracker.get_eval_metrics(k)) for k in chaves_eval},
+                "violacoes_por_hora": {
+                    k: _se_tem(tracker.get_hourly_violations(k)) for k in chaves_eval
+                },
+                "equipamentos_kpis": {
+                    k: _se_tem(tracker.get_equipment_stats(k)) for k in chaves_eval
+                },
+                "equipamentos_hora_a_hora": {
+                    k: _se_tem(tracker.get_equipment_hourly(k)) for k in chaves_eval
+                },
+            },
+            indent=2,
+            default=str,
+        )
     except Exception as e:
         return _err(e)
 
@@ -735,6 +840,7 @@ def export_all_data() -> str:
 # ------------------------------------------------------------------ #
 # Cenários e dataset                                                    #
 # ------------------------------------------------------------------ #
+
 
 @mcp.tool()
 def identify_scenarios() -> str:
@@ -747,8 +853,12 @@ def identify_scenarios() -> str:
             "dia_idx": idx,
             "data": str(dia["data"].iloc[0])[:10],
             "geracao_total_kwh": round(float(dia["solar_kw"].sum() + dia["eolico_kw"].sum()), 2),
-            "consumo_total_kwh": round(float((dia["pivo_kw"] + dia["captacao_kw"]
-                                              + dia["sede_kw"] + dia["silo_kw"]).sum()), 2),
+            "consumo_total_kwh": round(
+                float(
+                    (dia["pivo_kw"] + dia["captacao_kw"] + dia["sede_kw"] + dia["silo_kw"]).sum()
+                ),
+                2,
+            ),
             "categoria": classificar_dia(idx, DIAS),
         }
     return json.dumps(enriquecido, indent=2)
@@ -757,11 +867,14 @@ def identify_scenarios() -> str:
 @mcp.tool()
 def get_dataset_info() -> str:
     """Informações sobre o dataset carregado (fazenda, n_dias, range de datas, tarifa)."""
-    return json.dumps({
-        **DATASET_META,
-        "tarifa_horaria_rs_kwh": [round(float(t), 4) for t in TARIFA_24H],
-        "horas_pico_tarifa": [int(h) for h in range(24) if TARIFA_24H[h] > 0.9],
-    }, indent=2)
+    return json.dumps(
+        {
+            **DATASET_META,
+            "tarifa_horaria_rs_kwh": [round(float(t), 4) for t in TARIFA_24H],
+            "horas_pico_tarifa": [int(h) for h in range(24) if TARIFA_24H[h] > 0.9],
+        },
+        indent=2,
+    )
 
 
 @mcp.tool()
@@ -783,16 +896,18 @@ def switch_dataset(dataset_dir: str, id_fazenda: str = "", mes: int = 1) -> str:
     global _rl_padrao_travado, _run_carregado, _experimento_carregado
     global _soc_trace, _soc_trace_snapshot
     try:
-        from ..data_loader import _carregar_fems
         from ..config import ID_FAZENDA as _ID_DEFAULT
+        from ..data_loader import _carregar_fems
+
         fid = id_fazenda.strip() or _ID_DEFAULT
 
-        dias_novos, tarifa_nova = _carregar_fems(dataset_dir, mes=mes,
-                                                 id_fazenda=fid)
+        dias_novos, tarifa_nova = _carregar_fems(dataset_dir, mes=mes, id_fazenda=fid)
 
         DIAS, TARIFA_24H = dias_novos, tarifa_nova
-        DATASET_META = {**descrever_base(DIAS, TARIFA_24H, id_fazenda=fid),
-                        "fonte": f"FEMS ({dataset_dir})"}
+        DATASET_META = {
+            **descrever_base(DIAS, TARIFA_24H, id_fazenda=fid),
+            "fonte": f"FEMS ({dataset_dir})",
+        }
 
         # Reset completo do estado de análise — nova fazenda, novo problema.
         iql = IQLSystem(ajustar_decay(CONFIG, N_EPISODIOS_SERVIDOR))
@@ -803,17 +918,27 @@ def switch_dataset(dataset_dir: str, id_fazenda: str = "", mes: int = 1) -> str:
         _dia_atual_idx = 0
         _soc_trace = None
         _soc_trace_snapshot = None
-        for chave in ("iql_treino", "iql_eval", "iql_trace", "rl_llm_mcp",
-                      "rl_padrao", "heuristico", "sem_agente"):
+        for chave in (
+            "iql_treino",
+            "iql_eval",
+            "iql_trace",
+            "rl_llm_mcp",
+            "rl_padrao",
+            "heuristico",
+            "sem_agente",
+        ):
             tracker.limpar(chave)
         env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CONFIG)
 
-        return json.dumps({
-            "status": "dataset trocado — estado de análise zerado",
-            **DATASET_META,
-            "proximo_passo": "train_rl_e_mcp (ou load_experiment de um modelo "
-                             "desta mesma fazenda).",
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "dataset trocado — estado de análise zerado",
+                **DATASET_META,
+                "proximo_passo": "train_rl_e_mcp (ou load_experiment de um modelo "
+                "desta mesma fazenda).",
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -824,15 +949,18 @@ def select_day(dia_idx: int) -> str:
     try:
         global _dia_atual_idx, env
         if not (0 <= dia_idx < len(DIAS)):
-            return json.dumps({"erro": f"dia_idx fora de [0, {len(DIAS)-1}]"}, indent=2)
+            return json.dumps({"erro": f"dia_idx fora de [0, {len(DIAS) - 1}]"}, indent=2)
         _dia_atual_idx = dia_idx
         env = FazendaEnergyEnv(DIAS[dia_idx], TARIFA_24H, CONFIG)
-        return json.dumps({
-            "status": "dia selecionado",
-            "dia_idx": dia_idx,
-            "data": str(DIAS[dia_idx]["data"].iloc[0])[:10],
-            "categoria": classificar_dia(dia_idx, DIAS),
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "dia selecionado",
+                "dia_idx": dia_idx,
+                "data": str(DIAS[dia_idx]["data"].iloc[0])[:10],
+                "categoria": classificar_dia(dia_idx, DIAS),
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -841,15 +969,21 @@ def select_day(dia_idx: int) -> str:
 # Ambiente                                                              #
 # ------------------------------------------------------------------ #
 
+
 @mcp.tool()
 def get_current_state() -> str:
     """Estado atual do env (dia selecionado, hora corrente)."""
-    return json.dumps({
-        "dia_idx": _dia_atual_idx,
-        "data": str(DIAS[_dia_atual_idx]["data"].iloc[0])[:10],
-        **{k: (round(float(v), 4) if isinstance(v, (int, float)) else v)
-           for k, v in env.get_full_state().items()},
-    }, indent=2)
+    return json.dumps(
+        {
+            "dia_idx": _dia_atual_idx,
+            "data": str(DIAS[_dia_atual_idx]["data"].iloc[0])[:10],
+            **{
+                k: (round(float(v), 4) if isinstance(v, (int, float)) else v)
+                for k, v in env.get_full_state().items()
+            },
+        },
+        indent=2,
+    )
 
 
 @mcp.tool()
@@ -863,7 +997,7 @@ def reset_environment(reset_agents: bool = False, dia_idx: int | None = None) ->
         global env, _dia_atual_idx, _soc_trace, _soc_trace_snapshot
         if dia_idx is not None:
             if not (0 <= dia_idx < len(DIAS)):
-                return json.dumps({"erro": f"dia_idx fora de [0, {len(DIAS)-1}]"}, indent=2)
+                return json.dumps({"erro": f"dia_idx fora de [0, {len(DIAS) - 1}]"}, indent=2)
             _dia_atual_idx = dia_idx
         env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CONFIG)
         env.reset(soc_inicial=iql.soc_propagado)
@@ -874,13 +1008,18 @@ def reset_environment(reset_agents: bool = False, dia_idx: int | None = None) ->
             iql.reset_qtables()
             tracker.limpar()
 
-        return json.dumps({
-            "status": "ambiente reiniciado",
-            "agentes_reiniciados": reset_agents,
-            "dia_idx": _dia_atual_idx,
-            "estado": {k: (round(float(v), 4) if isinstance(v, (int, float)) else v)
-                       for k, v in env.get_full_state().items()},
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "ambiente reiniciado",
+                "agentes_reiniciados": reset_agents,
+                "dia_idx": _dia_atual_idx,
+                "estado": {
+                    k: (round(float(v), 4) if isinstance(v, (int, float)) else v)
+                    for k, v in env.get_full_state().items()
+                },
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -889,19 +1028,30 @@ def reset_environment(reset_agents: bool = False, dia_idx: int | None = None) ->
 # Integração com agente externo                                         #
 # ------------------------------------------------------------------ #
 
+
 @mcp.tool()
 def get_observation() -> str:
     """Observação atual + estado discretizado para um agente externo."""
     try:
         est = env._estado()
         s = env.discretizar(est)
-        return json.dumps({
-            "obs": {k: (bool(v) if isinstance(v, bool) else
-                        round(float(v), 4) if isinstance(v, (int, float)) else v)
-                    for k, v in est.items()},
-            "state_discrete": list(s),
-            "state_index": str(s),
-        }, indent=2)
+        return json.dumps(
+            {
+                "obs": {
+                    k: (
+                        bool(v)
+                        if isinstance(v, bool)
+                        else round(float(v), 4)
+                        if isinstance(v, (int, float))
+                        else v
+                    )
+                    for k, v in est.items()
+                },
+                "state_discrete": list(s),
+                "state_index": str(s),
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -924,17 +1074,34 @@ def step_environment(a_arm: int, a_cons: int, a_ger: int) -> str:
 
         prox, reward, done, info = env.step(a_arm, a_cons, a_ger)
         s2 = env.discretizar(prox)
-        return json.dumps({
-            "reward": round(reward, 6),
-            "done": done,
-            "next_state_discrete": list(s2),
-            "obs": {k: (bool(v) if isinstance(v, bool) else
-                        round(float(v), 4) if isinstance(v, (int, float)) else v)
-                    for k, v in prox.items()},
-            "info": {k: (bool(v) if isinstance(v, bool) else
-                         round(float(v), 6) if isinstance(v, (int, float)) else v)
-                     for k, v in info.items()},
-        }, indent=2)
+        return json.dumps(
+            {
+                "reward": round(reward, 6),
+                "done": done,
+                "next_state_discrete": list(s2),
+                "obs": {
+                    k: (
+                        bool(v)
+                        if isinstance(v, bool)
+                        else round(float(v), 4)
+                        if isinstance(v, (int, float))
+                        else v
+                    )
+                    for k, v in prox.items()
+                },
+                "info": {
+                    k: (
+                        bool(v)
+                        if isinstance(v, bool)
+                        else round(float(v), 6)
+                        if isinstance(v, (int, float))
+                        else v
+                    )
+                    for k, v in info.items()
+                },
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -973,28 +1140,38 @@ def save_qtables(dir_path: str = "", label: str = "") -> str:
     try:
         if dir_path:
             iql.save_all(dir_path)
-            return json.dumps({
-                "status": "Q-tables salvas",
-                "dir": dir_path,
-                "arquivos": [f"qtable_{n}.pkl" for n in iql.agentes],
-            }, indent=2)
+            return json.dumps(
+                {
+                    "status": "Q-tables salvas",
+                    "dir": dir_path,
+                    "arquivos": [f"qtable_{n}.pkl" for n in iql.agentes],
+                },
+                indent=2,
+            )
 
         if iql.ultimo_hist is None:
-            return json.dumps({
-                "erro": "nenhum treino nesta sessão — rode train_agents() antes, "
-                        "ou informe dir_path para salvar só os pickles.",
-            }, indent=2)
+            return json.dumps(
+                {
+                    "erro": "nenhum treino nesta sessão — rode train_agents() antes, "
+                    "ou informe dir_path para salvar só os pickles.",
+                },
+                indent=2,
+            )
 
-        run_id = runs.salvar_run(iql.agentes, iql.ultimo_hist,
-                                 fonte_dados=f"MCP · {DATASET_META['id_fazenda']}")
+        run_id = runs.salvar_run(
+            iql.agentes, iql.ultimo_hist, fonte_dados=f"MCP · {DATASET_META['id_fazenda']}"
+        )
         if label:
             runs.definir_label(run_id, label)
-        return json.dumps({
-            "status": "run salvo",
-            "run_id": run_id,
-            "caminho": str(runs.caminho_run(run_id)),
-            "nota": "visível em main.py --replot e nos dashboards.",
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "run salvo",
+                "run_id": run_id,
+                "caminho": str(runs.caminho_run(run_id)),
+                "nota": "visível em main.py --replot e nos dashboards.",
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1026,12 +1203,15 @@ def load_qtables(dir_path: str = "", run_id: str = "") -> str:
             "origem": origem,
             "n_episodios": hist.get("n_episodios") if hist else None,
         }
-        return json.dumps({
-            "status": "Q-tables carregadas",
-            "origem": origem,
-            "n_episodios": _run_carregado["n_episodios"],
-            "agentes": {n: ag.get_info() for n, ag in iql.agentes.items()},
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "Q-tables carregadas",
+                "origem": origem,
+                "n_episodios": _run_carregado["n_episodios"],
+                "agentes": {n: ag.get_info() for n, ag in iql.agentes.items()},
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1041,14 +1221,17 @@ def get_financeiro_state() -> str:
     """Estado atual do AgenteFinanceiro do env: saldo de créditos + estresse atual."""
     try:
         est = env._estado()
-        return json.dumps({
-            "saldo_creditos_kwh": round(float(env.fin.saldo_creditos), 4),
-            "estresse_atual": round(float(est["stress"]), 2),
-            "tarifa_atual_rs_kwh": round(float(est["tarifa"]), 4),
-            "em_pico_tarifa": est["em_pico_tarifa"],
-            "credito_inicial_kwh": CONFIG["credito_inicial_kwh"],
-            "tarifa_estresse_limiar_rs_kwh": CONFIG["tarifa_estresse_limiar"],
-        }, indent=2)
+        return json.dumps(
+            {
+                "saldo_creditos_kwh": round(float(env.fin.saldo_creditos), 4),
+                "estresse_atual": round(float(est["stress"]), 2),
+                "tarifa_atual_rs_kwh": round(float(est["tarifa"]), 4),
+                "em_pico_tarifa": est["em_pico_tarifa"],
+                "credito_inicial_kwh": CONFIG["credito_inicial_kwh"],
+                "tarifa_estresse_limiar_rs_kwh": CONFIG["tarifa_estresse_limiar"],
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1068,13 +1251,17 @@ def snapshot_policy(nome: str = "rl_padrao") -> str:
         snap = _congelar_politica(nome)
         if nome == "rl_padrao":
             _rl_padrao_travado = True
-        return json.dumps({
-            "status": "política congelada",
-            "nome": nome,
-            "estados_por_agente": {n: len(qt) for n, qt in snap.items()},
-            "uso": "vira o braço 'RL padrão' de compare_strategies (travado)"
-                   if nome == "rl_padrao" else None,
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "política congelada",
+                "nome": nome,
+                "estados_por_agente": {n: len(qt) for n, qt in snap.items()},
+                "uso": "vira o braço 'RL padrão' de compare_strategies (travado)"
+                if nome == "rl_padrao"
+                else None,
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1100,6 +1287,7 @@ def carregar_rl_padrao(dir_path: str = "", run_id: str = "") -> str:
         agentes = construir_agentes(CONFIG)
         if dir_path:
             from pathlib import Path
+
             base = Path(dir_path)
             # Se não há Q-tables direto na pasta, trata como pasta de RUNS e
             # resolve para o run mais recente (nomes por timestamp ordenáveis).
@@ -1109,8 +1297,12 @@ def carregar_rl_padrao(dir_path: str = "", run_id: str = "") -> str:
                 )
                 if not candidatos:
                     return json.dumps(
-                        {"erro": f"nenhum run com qtable_*.pkl em {base} "
-                                 "(nem na pasta, nem em subpastas)"}, indent=2)
+                        {
+                            "erro": f"nenhum run com qtable_*.pkl em {base} "
+                            "(nem na pasta, nem em subpastas)"
+                        },
+                        indent=2,
+                    )
                 base = candidatos[-1]
             for nome, ag in agentes.items():
                 p = base / f"qtable_{nome}.pkl"
@@ -1126,16 +1318,18 @@ def carregar_rl_padrao(dir_path: str = "", run_id: str = "") -> str:
             origem = rid
 
         _snapshots["rl_padrao"] = {
-            n: {s: q.copy() for s, q in ag.q_table.items()}
-            for n, ag in agentes.items()
+            n: {s: q.copy() for s, q in ag.q_table.items()} for n, ag in agentes.items()
         }
         _rl_padrao_travado = True
-        return json.dumps({
-            "status": "RL padrão carregado e travado",
-            "origem": origem,
-            "estados_por_agente": {n: len(qt) for n, qt in _snapshots["rl_padrao"].items()},
-            "nota": "rode compare_strategies para incluí-lo; train_agents não o sobrescreve.",
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "RL padrão carregado e travado",
+                "origem": origem,
+                "estados_por_agente": {n: len(qt) for n, qt in _snapshots["rl_padrao"].items()},
+                "nota": "rode compare_strategies para incluí-lo; train_agents não o sobrescreve.",
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1145,14 +1339,19 @@ def liberar_rl_padrao() -> str:
     """Destrava o 'RL padrão' — o próximo train_agents volta a capturá-lo."""
     global _rl_padrao_travado
     _rl_padrao_travado = False
-    return json.dumps({"status": "RL padrão destravado",
-                       "nota": "o próximo train_agents (pesos default) recaptura o snapshot."},
-                      indent=2)
+    return json.dumps(
+        {
+            "status": "RL padrão destravado",
+            "nota": "o próximo train_agents (pesos default) recaptura o snapshot.",
+        },
+        indent=2,
+    )
 
 
 # ------------------------------------------------------------------ #
 # Experimentos — modelos salvos (par RL padrão + RL + LLM MCP)          #
 # ------------------------------------------------------------------ #
+
 
 @mcp.tool()
 def save_experiment(label: str = "") -> str:
@@ -1167,8 +1366,10 @@ def save_experiment(label: str = "") -> str:
     """
     try:
         if not any(ag.q_table for ag in iql.agentes.values()):
-            return json.dumps({"erro": "nenhuma política treinada — rode "
-                                       "train_agents/train_rl_e_mcp antes."}, indent=2)
+            return json.dumps(
+                {"erro": "nenhuma política treinada — rode train_agents/train_rl_e_mcp antes."},
+                indent=2,
+            )
         snap = _snapshots.get("rl_padrao") or _congelar_politica("rl_padrao")
 
         custos = {}
@@ -1178,7 +1379,8 @@ def save_experiment(label: str = "") -> str:
                 custos[chave] = round(m["custo_medio_dia_rs"], 2)
 
         exp_id = experiments.salvar(
-            iql.agentes, snap,
+            iql.agentes,
+            snap,
             label=label,
             hist=iql.ultimo_hist,
             pesos_reward={k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS},
@@ -1188,14 +1390,17 @@ def save_experiment(label: str = "") -> str:
             custos=custos,
         )
         meta = experiments._ler_meta(exp_id)
-        return json.dumps({
-            "status": "experimento salvo",
-            "exp_id": exp_id,
-            "label": meta["label"],
-            "caminho": str(experiments.caminho(exp_id)),
-            "custos": custos,
-            "nota": "load_experiment restaura os 2 braços sem retreinar.",
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "experimento salvo",
+                "exp_id": exp_id,
+                "label": meta["label"],
+                "caminho": str(experiments.caminho(exp_id)),
+                "custos": custos,
+                "nota": "load_experiment restaura os 2 braços sem retreinar.",
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1214,8 +1419,9 @@ def load_experiment(exp_id: str = "") -> str:
     try:
         eid = exp_id or experiments.mais_recente()
         if eid is None:
-            return json.dumps({"erro": "nenhum experimento salvo em "
-                                       f"{experiments.EXP_DIR}"}, indent=2)
+            return json.dumps(
+                {"erro": f"nenhum experimento salvo em {experiments.EXP_DIR}"}, indent=2
+            )
 
         snap, meta, hist = experiments.carregar(eid, iql.agentes)
         _snapshots["rl_padrao"] = snap
@@ -1232,12 +1438,17 @@ def load_experiment(exp_id: str = "") -> str:
         if hist is not None:
             iql.ultimo_hist = hist
 
-        for chave in ("iql_treino", "iql_eval", "rl_llm_mcp", "rl_padrao",
-                      "heuristico", "sem_agente"):
+        for chave in (
+            "iql_treino",
+            "iql_eval",
+            "rl_llm_mcp",
+            "rl_padrao",
+            "heuristico",
+            "sem_agente",
+        ):
             tracker.limpar(chave)
 
-        _run_carregado = {"origem": f"experimento:{eid}",
-                          "n_episodios": meta.get("n_episodios")}
+        _run_carregado = {"origem": f"experimento:{eid}", "n_episodios": meta.get("n_episodios")}
         _experimento_carregado = {"exp_id": eid, "label": meta.get("label")}
 
         avisos = experiments.avisos_fisica(meta)
@@ -1249,16 +1460,19 @@ def load_experiment(exp_id: str = "") -> str:
                 "não é válida entre fazendas diferentes."
             )
 
-        return json.dumps({
-            "status": "experimento carregado — treino dispensado",
-            "exp_id": eid,
-            "label": meta.get("label"),
-            "n_episodios": meta.get("n_episodios"),
-            "pesos_restaurados": bool(pesos),
-            "custos_salvos": meta.get("custos", {}),
-            "avisos_fisica": avisos,
-            "proximo_passo": "compare_strategies para medir os 4 braços.",
-        }, indent=2)
+        return json.dumps(
+            {
+                "status": "experimento carregado — treino dispensado",
+                "exp_id": eid,
+                "label": meta.get("label"),
+                "n_episodios": meta.get("n_episodios"),
+                "pesos_restaurados": bool(pesos),
+                "custos_salvos": meta.get("custos", {}),
+                "avisos_fisica": avisos,
+                "proximo_passo": "compare_strategies para medir os 4 braços.",
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1271,17 +1485,22 @@ def list_experiments() -> str:
         itens = []
         for m in experiments.listar():
             pesos = m.get("pesos_reward") or {}
-            delta = {k: v for k, v in pesos.items()
-                     if k in _DEFAULT_REWARD_WEIGHTS and v != _DEFAULT_REWARD_WEIGHTS[k]}
-            itens.append({
-                "exp_id": m["exp_id"],
-                "label": m.get("label"),
-                "criado_em": m.get("criado_em"),
-                "n_episodios": m.get("n_episodios"),
-                "custos": m.get("custos", {}),
-                "pesos_alterados": delta,
-                "fonte_dados": m.get("fonte_dados"),
-            })
+            delta = {
+                k: v
+                for k, v in pesos.items()
+                if k in _DEFAULT_REWARD_WEIGHTS and v != _DEFAULT_REWARD_WEIGHTS[k]
+            }
+            itens.append(
+                {
+                    "exp_id": m["exp_id"],
+                    "label": m.get("label"),
+                    "criado_em": m.get("criado_em"),
+                    "n_episodios": m.get("n_episodios"),
+                    "custos": m.get("custos", {}),
+                    "pesos_alterados": delta,
+                    "fonte_dados": m.get("fonte_dados"),
+                }
+            )
         return json.dumps({"n": len(itens), "experimentos": itens}, indent=2)
     except Exception as e:
         return _err(e)
@@ -1292,8 +1511,9 @@ def rename_experiment(exp_id: str, novo_label: str) -> str:
     """Renomeia um modelo salvo (troca o label amigável; o exp_id não muda)."""
     try:
         meta = experiments.renomear(exp_id, novo_label.strip())
-        return json.dumps({"status": "renomeado", "exp_id": exp_id,
-                           "label": meta["label"]}, indent=2)
+        return json.dumps(
+            {"status": "renomeado", "exp_id": exp_id, "label": meta["label"]}, indent=2
+        )
     except Exception as e:
         return _err(e)
 
@@ -1322,18 +1542,23 @@ def get_analysis_status() -> str:
         else:
             proxima_etapa = "investigar"
 
-        return json.dumps({
-            "treinado": treinado,
-            "avaliado": avaliado,
-            "comparado": comparado,
-            "rl_padrao_congelado": rl_padrao_congelado,
-            "rl_padrao_travado": _rl_padrao_travado,
-            "proxima_etapa": proxima_etapa,
-            "n_episodios": treino.get("n_episodios") or _run_carregado.get("n_episodios") if _run_carregado else treino.get("n_episodios"),
-            "n_dias_avaliados": avaliacao.get("n_dias"),
-            "run_carregado": _run_carregado,
-            "experimento_carregado": _experimento_carregado,
-        }, indent=2)
+        return json.dumps(
+            {
+                "treinado": treinado,
+                "avaliado": avaliado,
+                "comparado": comparado,
+                "rl_padrao_congelado": rl_padrao_congelado,
+                "rl_padrao_travado": _rl_padrao_travado,
+                "proxima_etapa": proxima_etapa,
+                "n_episodios": treino.get("n_episodios") or _run_carregado.get("n_episodios")
+                if _run_carregado
+                else treino.get("n_episodios"),
+                "n_dias_avaliados": avaliacao.get("n_dias"),
+                "run_carregado": _run_carregado,
+                "experimento_carregado": _experimento_carregado,
+            },
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1341,6 +1566,7 @@ def get_analysis_status() -> str:
 # ------------------------------------------------------------------ #
 # Diagnóstico consolidado e schema                                      #
 # ------------------------------------------------------------------ #
+
 
 @mcp.tool()
 def health_report() -> str:
@@ -1353,38 +1579,49 @@ def health_report() -> str:
     """
     try:
         info_ags = {n: ag.get_info() for n, ag in iql.agentes.items()}
-        cobertura = {n: round(info["n_estados_visitados"] / N_ESTADOS_TOTAL * 100, 2)
-                     for n, info in info_ags.items()}
+        cobertura = {
+            n: round(info["n_estados_visitados"] / N_ESTADOS_TOTAL * 100, 2)
+            for n, info in info_ags.items()
+        }
 
         treino = tracker.get_training_metrics("iql_treino")
-        treino_resumo = {k: v for k, v in treino.items()
-                         if k not in ("rewards_hist", "custos_hist", "epsilons")}
+        treino_resumo = {
+            k: v for k, v in treino.items() if k not in ("rewards_hist", "custos_hist", "epsilons")
+        }
 
         # 'rl_llm_mcp' (populado por compare_strategies) é a ÚNICA fonte da
         # avaliação da política atual — evita a duplicidade com 'iql_eval'
         # (que exigia rodar evaluate_agents à parte para o mesmo resultado).
-        eval_cmp  = tracker.get_eval_metrics("rl_llm_mcp")
+        eval_cmp = tracker.get_eval_metrics("rl_llm_mcp")
         eval_puro = tracker.get_eval_metrics("rl_padrao")
         eval_heur = tracker.get_eval_metrics("heuristico")
-        eval_sem  = tracker.get_eval_metrics("sem_agente")
+        eval_sem = tracker.get_eval_metrics("sem_agente")
 
         comparacao = None
         if all("custo_medio_dia_rs" in m for m in (eval_cmp, eval_heur, eval_sem)):
-            c_llm, c_heur, c_sem = (m["custo_medio_dia_rs"] for m in (eval_cmp, eval_heur, eval_sem))
+            c_llm, c_heur, c_sem = (
+                m["custo_medio_dia_rs"] for m in (eval_cmp, eval_heur, eval_sem)
+            )
             comparacao = {
                 "custo_rl_llm_mcp_rs_dia": round(c_llm, 4),
                 "custo_heuristico_rs_dia": round(c_heur, 4),
                 "custo_sem_agente_rs_dia": round(c_sem, 4),
-                "reducao_rl_llm_vs_sem_pct":  round((c_sem - c_llm) / c_sem * 100, 2) if c_sem > 0 else None,
-                "reducao_rl_llm_vs_heur_pct": round((c_heur - c_llm) / c_heur * 100, 2) if c_heur > 0 else None,
+                "reducao_rl_llm_vs_sem_pct": round((c_sem - c_llm) / c_sem * 100, 2)
+                if c_sem > 0
+                else None,
+                "reducao_rl_llm_vs_heur_pct": round((c_heur - c_llm) / c_heur * 100, 2)
+                if c_heur > 0
+                else None,
             }
             if "custo_medio_dia_rs" in eval_puro:
                 c_pad = eval_puro["custo_medio_dia_rs"]
                 comparacao["custo_rl_padrao_rs_dia"] = round(c_pad, 4)
                 comparacao["reducao_rl_padrao_vs_sem_pct"] = (
-                    round((c_sem - c_pad) / c_sem * 100, 2) if c_sem > 0 else None)
+                    round((c_sem - c_pad) / c_sem * 100, 2) if c_sem > 0 else None
+                )
                 comparacao["reducao_llm_vs_rl_padrao_pct"] = (
-                    round((c_pad - c_llm) / c_pad * 100, 2) if c_pad > 0 else None)
+                    round((c_pad - c_llm) / c_pad * 100, 2) if c_pad > 0 else None
+                )
 
         alertas = []
         cob_min = min(cobertura.values())
@@ -1402,16 +1639,23 @@ def health_report() -> str:
             alertas.append("sem_treino: rode train_agents primeiro.")
         if "custo_medio_dia_rs" not in eval_cmp:
             alertas.append("sem_avaliacao: rode compare_strategies.")
-        if comparacao and comparacao.get("reducao_rl_llm_vs_sem_pct") is not None \
-                and comparacao["reducao_rl_llm_vs_sem_pct"] < 0:
+        if (
+            comparacao
+            and comparacao.get("reducao_rl_llm_vs_sem_pct") is not None
+            and comparacao["reducao_rl_llm_vs_sem_pct"] < 0
+        ):
             alertas.append(
                 "rl_pior_que_sem_agente: política aprendida custa mais que não fazer nada — "
                 "verifique convergência, pesos do reward ou se treino foi suficiente."
             )
         if eval_cmp.get("violacoes_pcc_total", 0) > 0:
-            alertas.append(f"violacoes_pcc: {eval_cmp['violacoes_pcc_total']} horas com importação ≥ PCC.")
+            alertas.append(
+                f"violacoes_pcc: {eval_cmp['violacoes_pcc_total']} horas com importação ≥ PCC."
+            )
         if eval_cmp.get("violacoes_soc_total_h", 0) > 0:
-            alertas.append(f"violacoes_soc: {eval_cmp['violacoes_soc_total_h']} horas com SOC < 15%.")
+            alertas.append(
+                f"violacoes_soc: {eval_cmp['violacoes_soc_total_h']} horas com SOC < 15%."
+            )
 
         pesos_modificados = {
             k: {"atual": CONFIG[k], "default": _DEFAULT_REWARD_WEIGHTS[k]}
@@ -1424,23 +1668,26 @@ def health_report() -> str:
                 "verifique se retreinou após configure_reward_weights."
             )
 
-        return json.dumps({
-            "dataset": {
-                "fazenda": DATASET_META["id_fazenda"],
-                "n_dias": DATASET_META["n_dias"],
-                "data_inicio": DATASET_META["data_inicio"],
-                "data_fim": DATASET_META["data_fim"],
+        return json.dumps(
+            {
+                "dataset": {
+                    "fazenda": DATASET_META["id_fazenda"],
+                    "n_dias": DATASET_META["n_dias"],
+                    "data_inicio": DATASET_META["data_inicio"],
+                    "data_fim": DATASET_META["data_fim"],
+                },
+                "agentes": info_ags,
+                "cobertura_pct": cobertura,
+                "n_estados_possiveis": N_ESTADOS_TOTAL,
+                "soc_propagado_pct": round(float(iql.soc_propagado), 2),
+                "treino": treino_resumo,
+                "avaliacao_atual": eval_cmp,
+                "comparacao_baselines": comparacao,
+                "pesos_reward_modificados": pesos_modificados or None,
+                "alertas": alertas,
             },
-            "agentes": info_ags,
-            "cobertura_pct": cobertura,
-            "n_estados_possiveis": N_ESTADOS_TOTAL,
-            "soc_propagado_pct": round(float(iql.soc_propagado), 2),
-            "treino": treino_resumo,
-            "avaliacao_atual": eval_cmp,
-            "comparacao_baselines": comparacao,
-            "pesos_reward_modificados": pesos_modificados or None,
-            "alertas": alertas,
-        }, indent=2)
+            indent=2,
+        )
     except Exception as e:
         return _err(e)
 
@@ -1451,20 +1698,30 @@ def describe_schema() -> str:
     schema = {
         "arquitetura": "IQL (Independent Q-Learning) com 3 agentes cooperativos",
         "agentes": {
-            "armazenamento": {"n_acoes": N_ACOES_ARMAZENAMENTO,
-                              "valores": {0: "carregar", 1: "manter",
-                                           2: "descarregar 25%", 3: "descarregar 50%",
-                                           4: "descarregar 100%"}},
-            "consumo":       {"n_acoes": N_ACOES_CONSUMO,
-                              "valores": "bitmask 3 bits",
-                              "bits": {"bit0(1)": "corta pivô",
-                                       "bit1(2)": "corta bomba",
-                                       "bit2(4)": "corta secador"}},
-            "gerente":       {"n_acoes": N_ACOES_GERENTE,
-                              "tetos_kw": TETOS_KW,
-                              "valores": {0: "conservador (20kW)",
-                                          1: "moderado (30kW)",
-                                          2: "liberal (40kW)"}},
+            "armazenamento": {
+                "n_acoes": N_ACOES_ARMAZENAMENTO,
+                "valores": {
+                    0: "carregar",
+                    1: "manter",
+                    2: "descarregar 25%",
+                    3: "descarregar 50%",
+                    4: "descarregar 100%",
+                },
+            },
+            "consumo": {
+                "n_acoes": N_ACOES_CONSUMO,
+                "valores": "bitmask 3 bits",
+                "bits": {
+                    "bit0(1)": "corta pivô",
+                    "bit1(2)": "corta bomba",
+                    "bit2(4)": "corta secador",
+                },
+            },
+            "gerente": {
+                "n_acoes": N_ACOES_GERENTE,
+                "tetos_kw": TETOS_KW,
+                "valores": {0: "conservador (20kW)", 1: "moderado (30kW)", 2: "liberal (40kW)"},
+            },
         },
         "estado_obs": {
             "hora": "0-23",
@@ -1481,12 +1738,12 @@ def describe_schema() -> str:
         "estado_discreto": {
             "tupla": "(h, s, g, st, meta, b)",
             "buckets": {
-                "h":    "período energético → 7 (0-5 / 6-11 / 12-15 / 16-17 / 18-19 / 20 / 21-23h)",
-                "s":    "soc // 10 → 10 valores",
-                "g":    "solar_kw → 3 (<5 / 5-15 / >15)",
-                "st":   "stress → 3 (<30 / 30-70 / >70)",
+                "h": "período energético → 7 (0-5 / 6-11 / 12-15 / 16-17 / 18-19 / 20 / 21-23h)",
+                "s": "soc // 10 → 10 valores",
+                "g": "solar_kw → 3 (<5 / 5-15 / >15)",
+                "st": "stress → 3 (<30 / 30-70 / >70)",
                 "meta": "0/1 (secador atingiu meta diária)",
-                "b":    "horas bomba → 3 (<3 / 3-5 / >=6)",
+                "b": "horas bomba → 3 (<3 / 3-5 / >=6)",
             },
             "n_total": N_ESTADOS_TOTAL,
         },
@@ -1504,17 +1761,17 @@ def describe_schema() -> str:
             "secador_meta_kwh": CONFIG["secador_meta_kwh"],
         },
         "restricoes_hard": {
-            "R-PIVO":    f"8h consecutivas + 1 ativação/dia (lock automático), "
-                         f"{CONFIG['pivo_nominal_kw']} kW durante o lock",
-            "R-BOMBA":   f"cronograma fixo nas horas {sorted(BOMBA_HORAS_ON)} — ação do agente é ignorada",
+            "R-PIVO": f"8h consecutivas + 1 ativação/dia (lock automático), "
+            f"{CONFIG['pivo_nominal_kw']} kW durante o lock",
+            "R-BOMBA": f"cronograma fixo nas horas {sorted(BOMBA_HORAS_ON)} — ação do agente é ignorada",
             "R-SECADOR": f"potência da base (coluna secador_kw), meta diária "
-                         f"{CONFIG['secador_meta_kwh']} kWh + rescue tardio a "
-                         f"{CONFIG['secador_max_kw']} kW se faltar energia",
-            "R-SEDE":    f"consumo clampado em ±{int(CONFIG['sede_desvio_max']*100)}% do ideal; "
-                         "eco-mode (−20%) em stress ≥ 70",
-            "R-PCC":     f"importação/exportação ≤ {CONFIG['pcc_max_kw']} kW",
-            "R-BAT":     f"throughput diário ≤ {CONFIG['bat_throughput_max_kwh']} kWh, "
-                         f"η carga {CONFIG['eficiencia_carga']}, η descarga {CONFIG['eficiencia_descarga']}",
+            f"{CONFIG['secador_meta_kwh']} kWh + rescue tardio a "
+            f"{CONFIG['secador_max_kw']} kW se faltar energia",
+            "R-SEDE": f"consumo clampado em ±{int(CONFIG['sede_desvio_max'] * 100)}% do ideal; "
+            "eco-mode (−20%) em stress ≥ 70",
+            "R-PCC": f"importação/exportação ≤ {CONFIG['pcc_max_kw']} kW",
+            "R-BAT": f"throughput diário ≤ {CONFIG['bat_throughput_max_kwh']} kWh, "
+            f"η carga {CONFIG['eficiencia_carga']}, η descarga {CONFIG['eficiencia_descarga']}",
         },
         "reward_termos": {
             "pen_custo": -CONFIG["w_custo"],
@@ -1543,13 +1800,36 @@ def describe_schema() -> str:
             "max_rs_kwh": DATASET_META["tarifa_max_rs_kwh"],
             "horas_pico": DATASET_META["horas_pico"],
         },
-        "tracker_keys_validos": ["iql_treino", "iql_eval", "rl_llm_mcp",
-                                  "rl_padrao", "heuristico", "sem_agente", "iql_trace"],
+        "tracker_keys_validos": [
+            "iql_treino",
+            "iql_eval",
+            "rl_llm_mcp",
+            "rl_padrao",
+            "heuristico",
+            "sem_agente",
+            "iql_trace",
+        ],
         "info_step_campos": [
-            "hora", "soc", "geracao_kw", "consumo_kw", "solar_kw", "eolico_kw",
-            "rede_kwh", "excedente", "importacao", "exportacao", "custo_r",
-            "tarifa", "reward", "a_arm", "a_cons", "a_ger", "bat_carga", "bat_descarga",
-            "comando_bateria", "fluxo_bateria",
+            "hora",
+            "soc",
+            "geracao_kw",
+            "consumo_kw",
+            "solar_kw",
+            "eolico_kw",
+            "rede_kwh",
+            "excedente",
+            "importacao",
+            "exportacao",
+            "custo_r",
+            "tarifa",
+            "reward",
+            "a_arm",
+            "a_cons",
+            "a_ger",
+            "bat_carga",
+            "bat_descarga",
+            "comando_bateria",
+            "fluxo_bateria",
             "fracao_descarga_solicitada",
             "bonus_descarga_pico",
             "bonus_carga_pico_geracao",
@@ -1559,12 +1839,26 @@ def describe_schema() -> str:
             "pen_soc_final",
             "pico_importacao_dia",
             "motivo_descarga_bloqueada",
-            "pcc_violado", "soc_violado", "fonte_geracao_kwh", "fonte_bateria_kwh",
-            "fonte_rede_kwh", "pivo_kw_consumido", "captacao_kw_consumido",
-            "sede_kw_consumido", "silo_kw_consumido", "secador_kw_consumido",
-            "em_pico_tarifa", "bomba_ligada", "bomba_agendada", "sede_eco",
-            "kwh_cortado", "stress", "saldo_creditos_kwh", "teto_excedido",
-            "pivo_em_lock", "secador_kwh_ac",
+            "pcc_violado",
+            "soc_violado",
+            "fonte_geracao_kwh",
+            "fonte_bateria_kwh",
+            "fonte_rede_kwh",
+            "pivo_kw_consumido",
+            "captacao_kw_consumido",
+            "sede_kw_consumido",
+            "silo_kw_consumido",
+            "secador_kw_consumido",
+            "em_pico_tarifa",
+            "bomba_ligada",
+            "bomba_agendada",
+            "sede_eco",
+            "kwh_cortado",
+            "stress",
+            "saldo_creditos_kwh",
+            "teto_excedido",
+            "pivo_em_lock",
+            "secador_kwh_ac",
         ],
     }
     return json.dumps(schema, indent=2)
@@ -1585,6 +1879,7 @@ def describe_schema() -> str:
 # dashboard) — mantido só para compatibilidade com clientes que ainda
 # não suportam servidores MCP remotos via HTTP.
 
+
 def main(argv: list[str] | None = None) -> None:
     """Sobe o servidor MCP (chamado pelo `server.py` da raiz do projeto)."""
     argv = sys.argv if argv is None else argv
@@ -1592,8 +1887,10 @@ def main(argv: list[str] | None = None) -> None:
     if usar_stdio:
         mcp.run(transport="stdio")
     else:
-        _log(f"Servidor MCP em http://{mcp.settings.host}:{mcp.settings.port}"
-             f"{mcp.settings.streamable_http_path} (transporte streamable-http)")
+        _log(
+            f"Servidor MCP em http://{mcp.settings.host}:{mcp.settings.port}"
+            f"{mcp.settings.streamable_http_path} (transporte streamable-http)"
+        )
         mcp.run(transport="streamable-http")
 
 
