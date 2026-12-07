@@ -10,7 +10,7 @@ refatoração pode mudar resultados sem que um teste acuse.
 |---|---|---|---|
 | 0 | Diagnóstico | Relatório só de leitura do código importado ([etapa-00](etapa-00-diagnostico.md)). | feito (aguarda revisão) |
 | 1 | Fundação | Código importado (main do mcp-smartenergy + SA), FEMS intacto, ADRs 0001–0003, `AGENTS.md`/`CLAUDE.md`, esqueleto de `docs/`, CI, skills e hooks mínimos. Sem mudança de comportamento ([etapa-01](etapa-01-fundacao.md)). | PR aberto |
-| 2 | Rede de segurança | Testes de regressão com números de referência; investigação do `test_treino_converge`; ADR da divisão treino/validação/teste; formatação com ruff e ruff obrigatório no CI; correção do `pyproject.toml`. | a fazer |
+| 2 | Rede de segurança | Testes de regressão com números de referência; investigação do `test_treino_converge`; ADR da divisão treino/validação/teste; formatação com ruff e ruff obrigatório no CI; correção do `pyproject.toml` ([etapa-02](etapa-02-rede-de-seguranca.md)). | feito (aguarda revisão) |
 | 3 | Rastreabilidade de runs | Run com ID, config, seed, hash dos dados, commit, versões, logs estruturados, métricas tabulares e marca de "sujo". | a fazer |
 | 4 | Config tipada | Fim do `CONFIG` global; experimento = arquivo de config. | a fazer |
 | 5 | Dados | Contrato `FonteDeDados`; adaptador FEMS (gera na hora); bases locais por caminho; troca de base e de divisão por config; teste do contrato de dados. | a fazer |

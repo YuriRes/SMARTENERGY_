@@ -2,6 +2,13 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 2: rede de segurança (em revisão)
+
+- Testes de regressão com os números atuais (ambiente, regras, treino curto, Tabela II).
+- Código formatado com ruff; ruff obrigatório no CI.
+- `pip install -e .` volta a funcionar.
+- Propostas: divisão treino/validação/teste por meses (ADR-0004) e critério de convergência (ADR-0005).
+
 ## Etapa 1: fundação (em revisão)
 
 - Importa a `main` do mcp-smartenergy com histórico e o simulated annealing (SA) da Tabela II.
