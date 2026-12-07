@@ -6,3 +6,11 @@
 n_episodios = 20000
 w_custo = 8.0
 bonus_descarga_pico = 3.0
+
+# Base e divisão (etapa 5). Sem esta seção, o main.py usa janeiro do FEMS e avisa
+# que o resultado não é citável (treino, seleção e avaliação nos mesmos dias).
+[dados]
+fonte = "fems"                  # fems (gerado na hora), fems-parquet ou planilha
+fazenda = "FAZ-002"
+divisao = "fems-2025-mensal"    # treino jan–ago, seleção set, teste out–dez (ADR-0004)
+# caminho = "/caminho/para/base_buritis.xlsx"   # só para fonte = "planilha" (fora do repositório)

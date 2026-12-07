@@ -13,12 +13,10 @@ sys.path.insert(0, str(ROOT / "src"))
 _saida = Path(os.getenv("PROTOCOLO_SAIDA_DIR", "outputs/protocolo"))
 SAIDA_DIR = _saida if _saida.is_absolute() else ROOT / _saida
 
-import pandas as pd
 
 from smarty_energy.config import CONFIG
 from smarty_energy.metrics import metricas_dia
 
-MESES_TESTE = (10, 11, 12)
 MAQUINAS = (
     "pivo_kw_consumido",
     "captacao_kw_consumido",
@@ -33,15 +31,14 @@ def nome_arquivo(s: str) -> str:
 
 
 def carregar_split():
-    """(treino, teste, tarifa) do FEMS FAZ-002 em 2025; teste = out–dez (92 dias)."""
-    from smarty_energy.data_loader import _carregar_fems
+    """(treino, teste, tarifa) do FEMS FAZ-002 em 2025, divisão `tabela-ii-icit` (teste = 92 dias)."""
+    from smarty_energy.dados import criar_fonte
+    from smarty_energy.divisoes import dividir
 
-    dias, tarifa = _carregar_fems(str(ROOT / "dados" / "fems_faz_002"), mes=0, id_fazenda="FAZ-002")
-    mes = [pd.Timestamp(d["data"].iloc[0]).month for d in dias]
-    treino = [d for d, m in zip(dias, mes, strict=False) if m not in MESES_TESTE]
-    teste = [d for d, m in zip(dias, mes, strict=False) if m in MESES_TESTE]
-    assert len(teste) == 92, f"esperava 92 dias de teste, veio {len(teste)}"
-    return treino, teste, tarifa
+    base = criar_fonte("fems-parquet", caminho=str(ROOT / "dados" / "fems_faz_002")).carregar()
+    partes = dividir(base.dias, "tabela-ii-icit")
+    assert len(partes["teste"]) == 92, f"esperava 92 dias de teste, veio {len(partes['teste'])}"
+    return partes["treino"], partes["teste"], base.tarifa_24h
 
 
 def metricas(hist, tarifa, t_decisao_s):

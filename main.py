@@ -44,9 +44,11 @@ import numpy as np
 from smarty_energy import rastreio, runs
 from smarty_energy import visualization as viz
 from smarty_energy.agents import construir_agentes
-from smarty_energy.config import CONFIG, ajustar_decay, carregar_config
+from smarty_energy.config import CONFIG, ajustar_decay, carregar_config, carregar_secao_dados
+from smarty_energy.dados import FONTES, criar_fonte
 from smarty_energy.dashboard import abrir_dashboard
 from smarty_energy.data_loader import carregar_dados, descrever_base
+from smarty_energy.divisoes import DIVISOES, dividir
 from smarty_energy.evaluation import (
     delta_pct,
     identificar_cenarios,
@@ -55,6 +57,11 @@ from smarty_energy.evaluation import (
     rodar_sem_agente_mes,
 )
 from smarty_energy.training import treinar
+
+
+def _data(dia) -> str:
+    return dia["data"].iloc[0].strftime("%d/%m/%Y")
+
 
 _NOMES_CENARIOS = {
     "nublado": "Nublado",
@@ -140,19 +147,43 @@ def main(
     run_id: str | None = None,
     seed: int | None = None,
     config: str | None = None,
+    dados: dict | None = None,
 ) -> None:
     # ── 0. Config do experimento (arquivo TOML sobre os padrões) ───
     # Aplicada no CONFIG compartilhado para valer em todo o pacote (física,
     # agentes, avaliação). Sair do estado global é trabalho da etapa 6.
+    dados = dict(dados or {})
     if config:
         CONFIG.update(carregar_config(config))
+        # A linha de comando tem prioridade sobre a seção [dados] do arquivo.
+        dados = {**carregar_secao_dados(config), **{k: v for k, v in dados.items() if v}}
         print(f"Config do experimento: {config}")
 
     # ── 1. Dados ──────────────────────────────────────────────────
+    # Com --fonte ou --divisao a base vem do contrato FonteDeDados (ano inteiro);
+    # sem eles, o caminho antigo (janeiro do FEMS) continua igual.
     print("Carregando dados...")
-    DIAS, TARIFA = carregar_dados()
-    FONTE = descrever_base(DIAS, TARIFA)["fonte"]
+    divisao = dados.pop("divisao", None)
+    nome_fonte = dados.pop("fonte", None) or ("fems-parquet" if divisao else None)
+    if nome_fonte:
+        base = criar_fonte(nome_fonte, **dados).carregar()
+        DIAS, TARIFA, FONTE = base.dias, base.tarifa_24h, base.meta["fonte"]
+    else:
+        DIAS, TARIFA = carregar_dados()
+        FONTE = descrever_base(DIAS, TARIFA)["fonte"]
     print(f"  {len(DIAS)} dias carregados ({FONTE})")
+    TODOS_DIAS = DIAS
+    if divisao:
+        partes = dividir(DIAS, divisao)
+        DIAS_TREINO, DIAS_SELECAO, DIAS = partes["treino"], partes["validacao"], partes["teste"]
+        print(
+            f"  Divisão {divisao}: treino {len(DIAS_TREINO)}, seleção {len(DIAS_SELECAO)}, "
+            f"teste {len(DIAS)} dias (o resultado é medido no teste)"
+        )
+    else:
+        DIAS_TREINO, DIAS_SELECAO = DIAS, None
+        print("  [aviso] Sem --divisao: treino, seleção e avaliação nos mesmos dias (não citável).")
+    PERIODO = f"{_data(DIAS[0])} a {_data(DIAS[-1])}"
 
     sol_med = np.mean([d["solar_kw"].mean() for d in DIAS])
     cons_med = np.mean(
@@ -186,8 +217,16 @@ def main(
         seed = rastreio.nova_seed() if seed is None else seed
         np.random.seed(seed)
         print(f"  Seed: {seed}")
-        rastro = rastreio.coletar_rastreio(DIAS, TARIFA, seed=seed, fonte_dados=FONTE)
+        rastro = rastreio.coletar_rastreio(TODOS_DIAS, TARIFA, seed=seed, fonte_dados=FONTE)
         rastro["arquivo_config"] = config
+        rastro["divisao"] = {
+            "nome": divisao,
+            "n_treino": len(DIAS_TREINO),
+            "n_selecao": len(DIAS_SELECAO) if DIAS_SELECAO is not None else len(DIAS_TREINO),
+            "n_avaliacao": len(DIAS),
+            "selecao_fora_do_treino": bool(divisao) and DIVISOES[divisao].validacao_separada,
+        }
+        rastro["citavel"] = rastro["divisao"]["selecao_fora_do_treino"]
         novo_id = runs.novo_run_id()
         runs.caminho_run(novo_id).mkdir(parents=True, exist_ok=True)
         log_arquivo = logging.FileHandler(
@@ -199,7 +238,7 @@ def main(
         logging.getLogger().addHandler(log_arquivo)
         if rastro["git"]["sujo"]:
             print("  [aviso] Código com alterações não commitadas: run marcado como 'sujo'.")
-        hist = treinar(DIAS, TARIFA, AGENTES, CFG_TREINO)
+        hist = treinar(DIAS_TREINO, TARIFA, AGENTES, CFG_TREINO, dias_selecao=DIAS_SELECAO)
         print("\nTreinamento concluído!")
         for ag in AGENTES.values():
             print(
@@ -213,7 +252,7 @@ def main(
         print(f"  Run salvo em: {runs.caminho_run(run_atual)}")
 
     # ── 3. Avaliação das baselines (independem do run) ────────────
-    print("\nAvaliando em todos os dias (Sem Agente, Heurístico e RL)...")
+    print(f"\nAvaliando em {len(DIAS)} dias, {PERIODO} (Sem Agente, Heurístico e RL)...")
     print("  (SoC propaga entre dias — continuidade real da bateria)")
     RES_S = rodar_sem_agente_mes(DIAS, TARIFA)
     RES_H = rodar_heuristico_mes(DIAS, TARIFA)
@@ -225,7 +264,7 @@ def main(
     RES_R = art["res_r"]
     CR, RR, VR, RWR = resumo_mes(RES_R)
 
-    print(f"\n{'AVALIAÇÃO — MÉDIA DIÁRIA (Janeiro 2025)':^78}")
+    print(f"\n{'AVALIAÇÃO — MÉDIA DIÁRIA (' + PERIODO + ')':^78}")
     print(f"{'═' * 78}")
     print(f"  {'Métrica':<26} {'Sem Agente':>12} {'Heurístico':>12} {'RL':>10} {'Δ RL vs Sem':>12}")
     print(f"  {'─' * 72}")
@@ -267,7 +306,7 @@ def main(
     print("║          RESUMO FINAL — SmartEnergy MAS PoC                 ║")
     print("╠══════════════════════════════════════════════════════════════╣")
     print(f"║  Run                  : {run_atual:<37}║")
-    print(f"║  Dias avaliados       : {len(DIAS):<5} (Janeiro 2025)                 ║")
+    print(f"║  Dias avaliados       : {len(DIAS):<5} ({PERIODO})".ljust(63) + "║")
     print(f"║  Tamanho bateria      : {CONFIG['bateria_cap_kwh']} kWh                          ║")
     print("╠══════════════════════════════════════════════════════════════╣")
     print(f"║  Custo médio heurístico : R$ {CH:>6.2f} / dia                    ║")
@@ -350,6 +389,35 @@ if __name__ == "__main__":
         default=None,
         help="Seed do treino (gravada no run). Sem ela, uma seed é sorteada e gravada.",
     )
+    parser.add_argument(
+        "--fonte",
+        choices=sorted(FONTES),
+        default=None,
+        help="Fonte de dados (padrão: janeiro do FEMS; com --divisao, fems-parquet).",
+    )
+    parser.add_argument("--fazenda", default=None, help="Fazenda da base (ex.: FAZ-001, FAZ-002).")
+    parser.add_argument(
+        "--caminho", default=None, help="Arquivo ou pasta da base (fontes planilha e fems-parquet)."
+    )
+    parser.add_argument(
+        "--divisao",
+        choices=sorted(DIVISOES),
+        default=None,
+        help="Treina, seleciona e avalia em conjuntos separados (ver divisoes.py).",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    main(replot=args.replot, web=args.web, run_id=args.run, seed=args.seed, config=args.config)
+    dados_cli = {
+        "fonte": args.fonte,
+        "fazenda": args.fazenda,
+        "caminho": args.caminho,
+        "divisao": args.divisao,
+    }
+    main(
+        replot=args.replot,
+        web=args.web,
+        run_id=args.run,
+        seed=args.seed,
+        config=args.config,
+        dados={k: v for k, v in dados_cli.items() if v},
+    )
