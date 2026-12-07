@@ -10,3 +10,4 @@ Numeração sequencial; uma ADR nunca é apagada: quando muda, outra a substitui
 | [0003](0003-test-treino-converge-falha-esperada.md) | Tratar `test_treino_converge` como falha esperada até a investigação | proposta |
 | [0004](0004-divisao-treino-validacao-teste.md) | Divisão fixa treino/validação/teste por meses | proposta |
 | [0005](0005-criterio-de-convergencia.md) | Critério de convergência do treino em várias seeds | proposta |
+| [0006](0006-config-so-leitura.md) | `CONFIG` só leitura e config explícita | proposta |

@@ -7,7 +7,6 @@ explica (ver tests/test_regressao.py e ADR-0001). Os números da Tabela II
 Uso:  PYTHONPATH=src python scripts/atualizar_referencias.py
 """
 
-import copy
 import json
 import sys
 from pathlib import Path
@@ -38,7 +37,7 @@ def main() -> None:
         "heuristico": impressao(rodar_heuristico_mes(dias, tarifa)),
     }
     np.random.seed(42)
-    cfg = copy.deepcopy(CONFIG)
+    cfg = dict(CONFIG)
     cfg["n_episodios"] = 300
     cfg["epsilon_decay"] = (cfg["epsilon_final"] / cfg["epsilon_inicial"]) ** (1 / 300)
     agentes = construir_agentes(cfg)

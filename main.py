@@ -78,6 +78,7 @@ def construir_artefatos(
     res_h,
     custo_base_sem: float,
     custo_base_heur: float,
+    cfg: dict = CONFIG,
 ) -> dict:
     """Recarrega um run e monta RES_R + todas as figuras/dados do dashboard.
 
@@ -85,7 +86,7 @@ def construir_artefatos(
     o dashboard troque de run em tempo de execução chamando esta função.
     `res_s`, `res_h` e as baselines de custo independem do run.
     """
-    res_r, hist = runs.resultados_rl(run_id, dias, tarifa)
+    res_r, hist = runs.resultados_rl(run_id, dias, tarifa, cfg)
 
     # ── Curvas de aprendizado (com baselines horizontais) ─────────
     fig_aprendizado = viz.plot_curvas_aprendizado(
@@ -150,11 +151,12 @@ def main(
     dados: dict | None = None,
 ) -> None:
     # ── 0. Config do experimento (arquivo TOML sobre os padrões) ───
-    # Aplicada no CONFIG compartilhado para valer em todo o pacote (física,
-    # agentes, avaliação). Sair do estado global é trabalho da etapa 6.
+    # A config é passada explicitamente a treino, avaliação e artefatos;
+    # o CONFIG do pacote é só leitura.
     dados = dict(dados or {})
+    cfg = dict(CONFIG)
     if config:
-        CONFIG.update(carregar_config(config))
+        cfg = carregar_config(config)
         # A linha de comando tem prioridade sobre a seção [dados] do arquivo.
         dados = {**carregar_secao_dados(config), **{k: v for k, v in dados.items() if v}}
         print(f"Config do experimento: {config}")
@@ -200,7 +202,7 @@ def main(
     # epsilon_decay reescalado ao horizonte real de treino: o valor do CONFIG
     # é calibrado para 100k; sem isto, mudar n_episodios deixaria ε≈0.5 no fim
     # (agentes semi-aleatórios). Mantém o mesmo n_episodios do CONFIG.
-    CFG_TREINO = ajustar_decay(CONFIG)
+    CFG_TREINO = ajustar_decay(cfg)
     AGENTES = construir_agentes(CFG_TREINO)
 
     if replot or run_id:
@@ -254,15 +256,15 @@ def main(
     # ── 3. Avaliação das baselines (independem do run) ────────────
     print(f"\nAvaliando em {len(DIAS)} dias, {PERIODO} (Sem Agente, Heurístico e RL)...")
     print("  (SoC propaga entre dias — continuidade real da bateria)")
-    RES_S = rodar_sem_agente_mes(DIAS, TARIFA)
-    RES_H = rodar_heuristico_mes(DIAS, TARIFA)
-    CS, RS, VS, RWS = resumo_mes(RES_S)
-    CH, RH, VH, RWH = resumo_mes(RES_H)
+    RES_S = rodar_sem_agente_mes(DIAS, TARIFA, cfg=cfg)
+    RES_H = rodar_heuristico_mes(DIAS, TARIFA, cfg=cfg)
+    CS, RS, VS, RWS = resumo_mes(RES_S, cfg)
+    CH, RH, VH, RWH = resumo_mes(RES_H, cfg)
 
     # ── 4. Artefatos do run atual (RES_R + figuras + dados) ───────
-    art = construir_artefatos(run_atual, DIAS, TARIFA, RES_S, RES_H, CS, CH)
+    art = construir_artefatos(run_atual, DIAS, TARIFA, RES_S, RES_H, CS, CH, cfg)
     RES_R = art["res_r"]
-    CR, RR, VR, RWR = resumo_mes(RES_R)
+    CR, RR, VR, RWR = resumo_mes(RES_R, cfg)
 
     print(f"\n{'AVALIAÇÃO — MÉDIA DIÁRIA (' + PERIODO + ')':^78}")
     print(f"{'═' * 78}")
@@ -307,7 +309,7 @@ def main(
     print("╠══════════════════════════════════════════════════════════════╣")
     print(f"║  Run                  : {run_atual:<37}║")
     print(f"║  Dias avaliados       : {len(DIAS):<5} ({PERIODO})".ljust(63) + "║")
-    print(f"║  Tamanho bateria      : {CONFIG['bateria_cap_kwh']} kWh                          ║")
+    print(f"║  Tamanho bateria      : {cfg['bateria_cap_kwh']} kWh                          ║")
     print("╠══════════════════════════════════════════════════════════════╣")
     print(f"║  Custo médio heurístico : R$ {CH:>6.2f} / dia                    ║")
     print(f"║  Custo médio RL         : R$ {CR:>6.2f} / dia                    ║")
@@ -343,7 +345,7 @@ def main(
 
     # Construtor usado pelo tkinter para reconstruir tudo ao trocar de run.
     def construtor(rid: str):
-        a = construir_artefatos(rid, DIAS, TARIFA, RES_S, RES_H, CS, CH)
+        a = construir_artefatos(rid, DIAS, TARIFA, RES_S, RES_H, CS, CH, cfg)
         return a["figuras"], a["dados_3"]
 
     print("\nAbrindo dashboard unificado... (feche a janela para encerrar)")

@@ -27,17 +27,15 @@ def srv(monkeypatch, dia_fake, tarifa_fake):
 
     server = importlib.import_module(_SERVER_MOD)
 
-    # Garante pesos no default pra cada teste (CONFIG eh global mutavel)
-    from smarty_energy.config import CONFIG
-
+    # Garante pesos no default pra cada teste (a config do servidor e mutavel)
     for k, v in server._DEFAULT_REWARD_WEIGHTS.items():
-        CONFIG[k] = v
+        server.CFG[k] = v
         server.iql.cfg[k] = v
     yield server
     # Teardown: restaura defaults para nao vazar pesos p/ testes fora deste
-    # arquivo (ex.: test_treino_converge treina com o CONFIG global).
+    # arquivo.
     for k, v in server._DEFAULT_REWARD_WEIGHTS.items():
-        CONFIG[k] = v
+        server.CFG[k] = v
         server.iql.cfg[k] = v
 
 
@@ -63,7 +61,8 @@ def test_reward_weights_valido_persiste(srv):
     novo = 99.0
     out = json.loads(srv.configure_reward_weights(w_custo=novo))
     assert out["status"] == "pesos atualizados"
-    assert CONFIG["w_custo"] == novo
+    assert srv.CFG["w_custo"] == novo
+    assert CONFIG["w_custo"] == 8.0  # ADR-0006: os padrões do pacote não mudam
     assert out["delta_vs_default"]["w_custo"] == round(novo - 8.0, 4)
     assert "Q-tables" in out["aviso"]
 

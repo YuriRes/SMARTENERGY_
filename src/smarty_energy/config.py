@@ -4,6 +4,7 @@ import copy
 import os
 from dataclasses import dataclass, fields
 from pathlib import Path
+from types import MappingProxyType
 
 import tomllib
 from dotenv import load_dotenv
@@ -173,7 +174,9 @@ class Config:
         return cls(**convertidos)
 
 
-CONFIG = Config().como_dict()
+# Padrões, só leitura: quem precisa de outra config faz uma cópia (``dict(CONFIG)``,
+# ``ajustar_decay``, ``carregar_config``) e a passa adiante. Ninguém altera o global.
+CONFIG = MappingProxyType(Config().como_dict())
 
 
 def carregar_config(caminho: str | Path) -> dict:
@@ -251,7 +254,7 @@ def ajustar_decay(cfg: dict = CONFIG, n_episodios: int = None) -> dict:
     Returns:
         Novo dict de config com `n_episodios` e `epsilon_decay` ajustados.
     """
-    novo = copy.deepcopy(cfg)
+    novo = copy.deepcopy(dict(cfg))
     n = max(1, int(n_episodios if n_episodios is not None else novo["n_episodios"]))
     novo["n_episodios"] = n
     eps_i, eps_f = novo["epsilon_inicial"], novo["epsilon_final"]

@@ -64,6 +64,7 @@ layers = [
     "mcp | mcp_server | dashboard | dashboard_web | benchmark",
     "runs | simulated_annealing | llm_policy | sistema | visualization",
     "training : evaluation",
+    "controladores",
     "agents | environment",
     "battery | financeiro | metrics | dados | divisoes | rastreio",
     "data_loader",

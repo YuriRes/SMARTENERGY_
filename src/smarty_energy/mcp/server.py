@@ -55,9 +55,12 @@ DIAS, TARIFA_24H = carregar_dados()
 DATASET_META = descrever_base(DIAS, TARIFA_24H)
 _log(f"  {len(DIAS)} dias carregados (fazenda {DATASET_META['id_fazenda']}).")
 
-iql = IQLSystem(ajustar_decay(CONFIG, N_EPISODIOS_SERVIDOR))
-heuristico = AgentesHeuristicos(CONFIG)
-sem_agente = SemAgente(CONFIG)
+# Config do servidor: cópia dos padrões, alterada só por configure_reward_weights e
+# load_experiment. O CONFIG do pacote é só leitura.
+CFG = dict(CONFIG)
+iql = IQLSystem(ajustar_decay(CFG, N_EPISODIOS_SERVIDOR))
+heuristico = AgentesHeuristicos(CFG)
+sem_agente = SemAgente(CFG)
 tracker = MetricsTracker()
 
 # Env "atual" usado por get_current_state e step_environment (dia 0 por default).
@@ -82,7 +85,7 @@ _rl_padrao_travado: bool = False
 _run_carregado: dict | None = None
 # Metadados do experimento (par de braços) carregado via load_experiment.
 _experimento_carregado: dict | None = None
-env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CONFIG)
+env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CFG)
 
 # ── Braços da comparação — chave do tracker -> rótulo exibido ──────────
 # Fonte única dos 4 sistemas comparados; o dashboard reusa estes rótulos.
@@ -145,7 +148,7 @@ def _congelar_politica(nome: str) -> dict:
 
 def _pesos_sao_default() -> bool:
     """True se nenhum peso do reward foi alterado (o LLM-juiz ainda não agiu)."""
-    return all(CONFIG[k] == _DEFAULT_REWARD_WEIGHTS[k] for k in _REWARD_WEIGHT_KEYS)
+    return all(CFG[k] == _DEFAULT_REWARD_WEIGHTS[k] for k in _REWARD_WEIGHT_KEYS)
 
 
 # ------------------------------------------------------------------ #
@@ -271,7 +274,7 @@ def configure_reward_weights(
             return json.dumps(
                 {
                     "status": "nenhum peso fornecido",
-                    "pesos_atuais": {k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS},
+                    "pesos_atuais": {k: CFG[k] for k in _REWARD_WEIGHT_KEYS},
                     "defaults": _DEFAULT_REWARD_WEIGHTS,
                 },
                 indent=2,
@@ -287,27 +290,27 @@ def configure_reward_weights(
                 indent=2,
             )
 
-        CONFIG.update(novos)
-        # O IQL trabalha sobre uma cópia do CONFIG (com o decay ajustado ao
+        CFG.update(novos)
+        # O IQL trabalha sobre outra cópia (com o decay ajustado ao
         # horizonte do servidor), então precisa receber os pesos novos também —
         # é o cfg que ele passa ao env em treino e avaliação.
         iql.cfg.update(novos)
         # Recria env global para refletir mudanças em step_environment.
-        # Treino/avaliação criam env próprio por dia e já usam o CONFIG novo.
+        # Treino/avaliação criam env próprio por dia e já usam o CFG novo.
         global env
-        env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CONFIG)
+        env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CFG)
 
         delta_vs_default = {
-            k: round(CONFIG[k] - _DEFAULT_REWARD_WEIGHTS[k], 4)
+            k: round(CFG[k] - _DEFAULT_REWARD_WEIGHTS[k], 4)
             for k in _REWARD_WEIGHT_KEYS
-            if abs(CONFIG[k] - _DEFAULT_REWARD_WEIGHTS[k]) > 1e-9
+            if abs(CFG[k] - _DEFAULT_REWARD_WEIGHTS[k]) > 1e-9
         }
 
         return json.dumps(
             {
                 "status": "pesos atualizados",
                 "alterados_nesta_chamada": novos,
-                "pesos_atuais": {k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS},
+                "pesos_atuais": {k: CFG[k] for k in _REWARD_WEIGHT_KEYS},
                 "delta_vs_default": delta_vs_default,
                 "aviso": (
                     "Q-tables atuais foram aprendidas com pesos diferentes. "
@@ -373,7 +376,7 @@ def train_rl_e_mcp(n_episodios: int = 0) -> str:
         _experimento_carregado = None
 
         # 1) RL padrão — IQL independente, treino próprio, congelado e travado.
-        rl = IQLSystem(ajustar_decay(CONFIG, n))
+        rl = IQLSystem(ajustar_decay(CFG, n))
         rl.treinar(DIAS, TARIFA_24H, FazendaEnergyEnv, log=_log)
         _snapshots["rl_padrao"] = {
             nome: {s: q.copy() for s, q in ag.q_table.items()} for nome, ag in rl.agentes.items()
@@ -498,7 +501,7 @@ def compare_strategies(
             escolher_padrao,
             DIAS,
             TARIFA_24H,
-            cfg=CONFIG,
+            cfg=CFG,
             env_cls=FazendaEnergyEnv,
             n_dias=n_dias,
             tracker=tracker,
@@ -611,7 +614,7 @@ def run_episode(
         snap = _snapshots.get(policy) if usar_snapshot else None
 
         tracker.limpar("iql_trace")
-        e = FazendaEnergyEnv(DIAS[idx], TARIFA_24H, CONFIG)
+        e = FazendaEnergyEnv(DIAS[idx], TARIFA_24H, CFG)
         soc_prev = _soc_trace_snapshot if usar_snapshot else _soc_trace
         soc_ini = soc_prev if (continuar_soc and soc_prev is not None) else iql.soc_propagado
         est = e.reset(soc_inicial=soc_ini)
@@ -812,7 +815,7 @@ def export_all_data() -> str:
                 "gerado_em": datetime.now(timezone.utc).isoformat(),
                 "dataset": DATASET_META,
                 "config": {
-                    k: (sorted(v) if isinstance(v, frozenset) else v) for k, v in CONFIG.items()
+                    k: (sorted(v) if isinstance(v, frozenset) else v) for k, v in CFG.items()
                 },
                 "tetos_kw": TETOS_KW,
                 "bomba_horas_on": sorted(BOMBA_HORAS_ON),
@@ -911,7 +914,7 @@ def switch_dataset(dataset_dir: str, id_fazenda: str = "", mes: int = 1) -> str:
         }
 
         # Reset completo do estado de análise — nova fazenda, novo problema.
-        iql = IQLSystem(ajustar_decay(CONFIG, N_EPISODIOS_SERVIDOR))
+        iql = IQLSystem(ajustar_decay(CFG, N_EPISODIOS_SERVIDOR))
         _snapshots.clear()
         _rl_padrao_travado = False
         _run_carregado = None
@@ -929,7 +932,7 @@ def switch_dataset(dataset_dir: str, id_fazenda: str = "", mes: int = 1) -> str:
             "sem_agente",
         ):
             tracker.limpar(chave)
-        env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CONFIG)
+        env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CFG)
 
         return json.dumps(
             {
@@ -952,7 +955,7 @@ def select_day(dia_idx: int) -> str:
         if not (0 <= dia_idx < len(DIAS)):
             return json.dumps({"erro": f"dia_idx fora de [0, {len(DIAS) - 1}]"}, indent=2)
         _dia_atual_idx = dia_idx
-        env = FazendaEnergyEnv(DIAS[dia_idx], TARIFA_24H, CONFIG)
+        env = FazendaEnergyEnv(DIAS[dia_idx], TARIFA_24H, CFG)
         return json.dumps(
             {
                 "status": "dia selecionado",
@@ -1000,7 +1003,7 @@ def reset_environment(reset_agents: bool = False, dia_idx: int | None = None) ->
             if not (0 <= dia_idx < len(DIAS)):
                 return json.dumps({"erro": f"dia_idx fora de [0, {len(DIAS) - 1}]"}, indent=2)
             _dia_atual_idx = dia_idx
-        env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CONFIG)
+        env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CFG)
         env.reset(soc_inicial=iql.soc_propagado)
         _soc_trace = None
         _soc_trace_snapshot = None
@@ -1228,8 +1231,8 @@ def get_financeiro_state() -> str:
                 "estresse_atual": round(float(est["stress"]), 2),
                 "tarifa_atual_rs_kwh": round(float(est["tarifa"]), 4),
                 "em_pico_tarifa": est["em_pico_tarifa"],
-                "credito_inicial_kwh": CONFIG["credito_inicial_kwh"],
-                "tarifa_estresse_limiar_rs_kwh": CONFIG["tarifa_estresse_limiar"],
+                "credito_inicial_kwh": CFG["credito_inicial_kwh"],
+                "tarifa_estresse_limiar_rs_kwh": CFG["tarifa_estresse_limiar"],
             },
             indent=2,
         )
@@ -1285,7 +1288,7 @@ def carregar_rl_padrao(dir_path: str = "", run_id: str = "") -> str:
     """
     global _rl_padrao_travado
     try:
-        agentes = construir_agentes(CONFIG)
+        agentes = construir_agentes(CFG)
         if dir_path:
             from pathlib import Path
 
@@ -1384,7 +1387,7 @@ def save_experiment(label: str = "") -> str:
             snap,
             label=label,
             hist=iql.ultimo_hist,
-            pesos_reward={k: CONFIG[k] for k in _REWARD_WEIGHT_KEYS},
+            pesos_reward={k: CFG[k] for k in _REWARD_WEIGHT_KEYS},
             fonte_dados=DATASET_META.get("fonte"),
             soc_propagado=iql.soc_propagado,
             rl_padrao_travado=_rl_padrao_travado,
@@ -1430,9 +1433,9 @@ def load_experiment(exp_id: str = "") -> str:
 
         pesos = meta.get("pesos_reward") or {}
         if pesos:
-            CONFIG.update(pesos)
+            CFG.update(pesos)
             iql.cfg.update(pesos)
-            env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CONFIG)
+            env = FazendaEnergyEnv(DIAS[_dia_atual_idx], TARIFA_24H, CFG)
 
         if meta.get("soc_propagado_pct") is not None:
             iql.soc_propagado = float(meta["soc_propagado_pct"])
@@ -1659,9 +1662,9 @@ def health_report() -> str:
             )
 
         pesos_modificados = {
-            k: {"atual": CONFIG[k], "default": _DEFAULT_REWARD_WEIGHTS[k]}
+            k: {"atual": CFG[k], "default": _DEFAULT_REWARD_WEIGHTS[k]}
             for k in _REWARD_WEIGHT_KEYS
-            if abs(CONFIG[k] - _DEFAULT_REWARD_WEIGHTS[k]) > 1e-9
+            if abs(CFG[k] - _DEFAULT_REWARD_WEIGHTS[k]) > 1e-9
         }
         if pesos_modificados:
             alertas.append(
@@ -1696,7 +1699,7 @@ def health_report() -> str:
 @mcp.tool()
 def describe_schema() -> str:
     """Esquema completo: estado, ações, restrições HARD, reward, tarifa, tracker_keys."""
-    return json.dumps(montar_esquema(DATASET_META), indent=2)
+    return json.dumps(montar_esquema(DATASET_META, CFG), indent=2)
 
 
 # ------------------------------------------------------------------ #

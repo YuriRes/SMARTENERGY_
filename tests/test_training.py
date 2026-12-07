@@ -6,8 +6,6 @@ Cobre:
   T2.3  Convergência: a curva de treino estabiliza (critério objetivo).
 """
 
-import copy
-
 import numpy as np
 import pytest
 
@@ -84,7 +82,7 @@ def historico_treino(dados_reais):
     """
     dias, tarifa = dados_reais
     np.random.seed(42)
-    cfg = copy.deepcopy(CONFIG)
+    cfg = dict(CONFIG)
     cfg["n_episodios"] = 3000
     cfg["epsilon_decay"] = (cfg["epsilon_final"] / cfg["epsilon_inicial"]) ** (1 / 3000)
     return treinar(dias, tarifa, construir_agentes(cfg), cfg)

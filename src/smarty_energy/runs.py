@@ -240,10 +240,11 @@ def resultados_rl(run_id: str, dias, tarifa, cfg=None) -> tuple[list, dict]:
     from .config import CONFIG
     from .evaluation import rodar_rl_mes
 
-    agentes = construir_agentes(cfg or CONFIG)
+    cfg = cfg or CONFIG
+    agentes = construir_agentes(cfg)
     hist = carregar_run(run_id, agentes)
     # SoC propaga entre dias — mesma continuidade real do treino.
-    res_r = rodar_rl_mes(dias, tarifa, agentes)
+    res_r = rodar_rl_mes(dias, tarifa, agentes, cfg=cfg)
     return res_r, hist
 
 

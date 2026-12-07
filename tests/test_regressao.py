@@ -9,7 +9,6 @@ ações; ver ADR-0001).
 Referências geradas em 07/12/2026 sobre o commit da fundação, base FEMS FAZ-002.
 """
 
-import copy
 import json
 import sys
 from pathlib import Path
@@ -74,7 +73,7 @@ def test_regressao_treino_curto(base_jan):
     """300 episódios em 7 dias, seed 42: o treino e a política greedy não mudam."""
     dias, tarifa = base_jan
     np.random.seed(42)
-    cfg = copy.deepcopy(CONFIG)
+    cfg = dict(CONFIG)
     cfg["n_episodios"] = 300
     cfg["epsilon_decay"] = (cfg["epsilon_final"] / cfg["epsilon_inicial"]) ** (1 / 300)
     agentes = construir_agentes(cfg)

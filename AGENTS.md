@@ -15,7 +15,7 @@ dados. Visão completa: `docs/visao.md`. **Regras completas: `docs/decisoes/0001
 
 | Caminho | O que é |
 |---|---|
-| `src/smarty_energy/` | Núcleo: `environment.py` (simulador), `battery.py`, `financeiro.py`, `agents.py`, `sistema.py`, `training.py`, `evaluation.py`, `metrics.py`, `config.py`, `dados.py` (fontes), `divisoes.py` (treino/validação/teste), `data_loader.py`, `runs.py`, `simulated_annealing.py` |
+| `src/smarty_energy/` | Núcleo: `environment.py` (simulador), `battery.py`, `financeiro.py`, `agents.py`, `controladores.py` (contrato e registro), `sistema.py`, `training.py`, `evaluation.py`, `metrics.py`, `config.py`, `dados.py` (fontes), `divisoes.py` (treino/validação/teste), `data_loader.py`, `runs.py`, `simulated_annealing.py` |
 | `src/smarty_energy/mcp/` | Servidor MCP (`server.py`), LLM-juiz (`judge_core.py`), dashboard Streamlit. Regras locais em `mcp/AGENTS.md` |
 | `src/fems/` | Núcleo do FEMS copiado **intacto** (ADR-0002). Não editar; ver `ORIGEM.md` |
 | `scripts/protocolo/` | Protocolo da Tabela II; `agregar.py` monta a tabela |

@@ -767,9 +767,9 @@ def recozer(
 
     modo = SA["INICIALIZACAO"]
     if modo == "heuristico":
-        plano = plano_do_historico(rodar_heuristico(dados_dia, tarifa_24h, soc_inicial))
+        plano = plano_do_historico(rodar_heuristico(dados_dia, tarifa_24h, soc_inicial, cfg))
     elif modo == "sem_agente":
-        plano = plano_do_historico(rodar_sem_agente(dados_dia, tarifa_24h, soc_inicial))
+        plano = plano_do_historico(rodar_sem_agente(dados_dia, tarifa_24h, soc_inicial, cfg))
     elif modo == "aleatorio":
         plano = plano_aleatorio(rng)
     else:
