@@ -2,7 +2,7 @@
 
 > Dono: Pedro. Branch: `etapa-10/plano-dashboard` (empilhado sobre a etapa 6). Só planejamento.
 > **Estado:** plano revisado e aprovado pelo Pedro (07/12/2026). Nada foi implementado.
-> Pendente: confirmar a decisão D13 (cópia do fems-ui) com o André.
+> D13 (cópia do fems-ui) confirmada: autorizado copiar e integrar ao dashboard (Pedro, 07/12/2026).
 > **Decidido por:** Pedro, em três rodadas de perguntas (07/12/2026).
 
 ## 1. Objetivo
@@ -56,7 +56,7 @@ completo dos três. O novo dashboard não perde nenhuma função dele:
 | D10 | **Sem login.** Cada pessoa roda a sua instância, local ou na Spark por túnel. Runs de trabalho ficam na pasta local (`outputs/runs/`, fora do git). Runs que valem guardar são arquivados no próprio repositório, só com as partes leves (§4.1). |
 | D11 | **LLMs:** qualquer endpoint compatível com a API da OpenAI (como o vLLM da Spark), além de Anthropic e Gemini. O modelo é escolhido na tela e as chaves ficam no `.env`. |
 | D12 | **Páginas fáceis de alterar e adicionar** (ver §5). |
-| D13 | **Front nasce de uma cópia do fems-ui** (commit `be83a8f`) em `web/`, com `web/ORIGEM.md` (origem, commit, autor, o que foi alterado), como fizemos com `src/fems/`. Vêm a stack, o design system e os componentes; as telas de fazendas e catálogo são adaptadas para a nossa API. O repo do André segue independente. A confirmar com o André. |
+| D13 | **Front nasce de uma cópia do fems-ui** (commit `be83a8f`) em `web/`, com `web/ORIGEM.md` (origem, commit, autor, o que foi alterado), como fizemos com `src/fems/`. Vêm a stack, o design system e os componentes; as telas de fazendas e catálogo são adaptadas para a nossa API. O repo do André segue independente. Cópia e integração autorizadas (confirmado pelo Pedro, 07/12/2026). |
 | D14 | **Fila de jobs própria e simples** (§4). |
 | D15 | **Runs arquivados no GitHub**, só as partes leves (§4.1). |
 | D16 | **O `mcp/dashboard` (Streamlit) é a referência de funcionalidade** (§2). |
@@ -184,5 +184,4 @@ Login e multiusuário, deploy em nuvem, uso por produtores, aplicar código sem 
 
 ## 11. Em aberto
 
-- Confirmar D13 com o André (cópia do fems-ui para `web/`).
 - Futuro: outras fontes de runs além da local e da arquivada (só no `RepositorioDeRuns`).
