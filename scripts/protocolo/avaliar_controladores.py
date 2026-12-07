@@ -15,6 +15,8 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from comum import SAIDA_DIR, carregar_split, metricas
 
+from smarty_energy.rastreio import coletar_rastreio
+
 SEEDS = [11, 29, 47, 61, 83]
 N_EP = 20_000
 
@@ -99,6 +101,9 @@ def main():
                 "n_treino": len(treino),
                 "n_teste": len(teste),
                 "melhor_episodio": {str(s): b for s, _, b, _ in rl},
+                "rastreio": coletar_rastreio(
+                    treino + teste, tarifa, fonte_dados="FEMS FAZ-002 2025, protocolo Tabela II"
+                ),
                 "base": base,
                 "regras": regras,
                 "agentes": {str(s): d for s, _, _, d in rl},
