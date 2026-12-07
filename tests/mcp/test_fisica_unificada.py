@@ -138,7 +138,7 @@ def test_compare_strategies_bate_com_o_pipeline(srv):
     )
 
     for nome, valores_pipeline in pipeline.items():
-        for chave, v_pipeline in zip(chaves, valores_pipeline):
+        for chave, v_pipeline in zip(chaves, valores_pipeline, strict=False):
             v_mcp = mcp[nome][chave]
             assert v_mcp == pytest.approx(v_pipeline, abs=1e-9), (
                 f"{nome}.{chave}: MCP {v_mcp} != pipeline {v_pipeline}"
@@ -161,7 +161,7 @@ def test_env_do_servidor_igual_ao_do_pacote(srv, dia_fake, tarifa_fake):
         srv.step_environment(*a)
 
     assert len(env_pkg.historico) == len(srv.env.historico) == 24
-    for h_pkg, h_srv in zip(env_pkg.historico, srv.env.historico):
+    for h_pkg, h_srv in zip(env_pkg.historico, srv.env.historico, strict=False):
         assert h_pkg["custo_r"] == pytest.approx(h_srv["custo_r"])
         assert h_pkg["reward"] == pytest.approx(h_srv["reward"])
         assert h_pkg["consumo_kw"] == pytest.approx(h_srv["consumo_kw"])

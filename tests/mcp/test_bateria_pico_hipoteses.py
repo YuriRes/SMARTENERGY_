@@ -336,5 +336,5 @@ def test_iql_atualiza_os_tres_agentes_com_o_mesmo_reward(cfg):
 
     iql.aprender_todos(estado, acoes, r=10.0, s2=proximo_estado, done=True)
 
-    for nome, acao in zip(("armazenamento", "consumo", "gerente"), acoes):
+    for nome, acao in zip(("armazenamento", "consumo", "gerente"), acoes, strict=False):
         assert iql.agentes[nome].q_table[estado][acao] == pytest.approx(5.0)

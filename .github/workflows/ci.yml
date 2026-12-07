@@ -22,11 +22,12 @@ jobs:
         run: python -m pytest tests -m "not slow" -q
 
   ruff:
-    # Só aviso até a etapa 2 (o código importado ainda não está formatado). ADR-0001.
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/ruff-action@v3
         with:
           args: check .
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: format --check .

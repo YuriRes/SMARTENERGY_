@@ -102,7 +102,7 @@ def test_importacao_exportacao_nao_simultaneas(execucoes):
 
 
 def test_rede_e_excedente_nao_negativos(execucoes):
-    for nome, i, _, hist in execucoes:
+    for _nome, _i, _, hist in execucoes:
         for h in hist:
             assert h["rede_kwh"] >= -EPS
             assert h["excedente"] >= -EPS

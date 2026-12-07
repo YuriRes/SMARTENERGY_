@@ -3,7 +3,6 @@
 Fixtures compartilhadas (`env`, `dia_fake`, `tarifa_fake`) vêm de conftest.py.
 """
 
-
 from smarty_energy.agents import AgenteQL, AgentesHeuristicos
 from smarty_energy.config import CONFIG, TETOS_KW
 

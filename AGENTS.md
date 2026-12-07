@@ -26,13 +26,14 @@ dados. Visão completa: `docs/visao.md`. **Regras completas: `docs/decisoes/0001
 ## Comandos
 
 ```bash
-pip install -r requirements.txt
-PYTHONPATH=src python -m pytest tests -m "not slow"   # testes rápidos (~30 s)
-ruff check .                                         # lint
+pip install -r requirements.txt && pip install -e .
+python -m pytest tests -m "not slow"                 # testes rápidos (~35 s)
+ruff check . && ruff format --check .                # obrigatórios no CI
 cd scripts/protocolo && PYTHONPATH=../../src python agregar.py   # Tabela II
 ```
 
-`pip install -e .` ainda não funciona (etapa 2).
+Testes de regressão (`tests/test_regressao.py`) acusam qualquer mudança de comportamento;
+se a mudança for intencional, `python scripts/atualizar_referencias.py` no mesmo PR, com o motivo.
 
 ## Regras que mais importam
 
@@ -50,5 +51,4 @@ cd scripts/protocolo && PYTHONPATH=../../src python agregar.py   # Tabela II
 
 ## Exceções temporárias
 
-- `ruff` roda só como aviso até a etapa 2 (o código importado tem ~210 avisos).
 - `test_treino_converge` é falha esperada (ADR-0003).
