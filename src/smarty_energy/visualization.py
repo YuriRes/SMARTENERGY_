@@ -251,8 +251,10 @@ def plot_comparacao_dia(
     ax.set_title("Decisões dos Agentes RL por Hora")
     ax.set_xlim(0, 24)
     leg_arm = [
-        mpatches.Patch(color=c, label=l)
-        for c, l in zip(_CORES_ARM, ["Carregar", "Manter", "Desc. 25%", "Desc. 50%", "Desc. 100%"])
+        mpatches.Patch(color=c, label=rotulo)
+        for c, rotulo in zip(
+            _CORES_ARM, ["Carregar", "Manter", "Desc. 25%", "Desc. 50%", "Desc. 100%"], strict=False
+        )
     ]
     ax.legend(handles=leg_arm, loc="upper left", fontsize=7, title="Armaz.", title_fontsize=7)
 
@@ -349,7 +351,7 @@ def plot_uso_maquinas(dias: list[pd.DataFrame]) -> plt.Figure:
     n_dias = len(dias)
     datas_labels = [d["data"].iloc[0].strftime("%d") for d in dias]
 
-    for ax, (col, titulo, cmap) in zip(axes.flat, _MAQUINAS):
+    for ax, (col, titulo, cmap) in zip(axes.flat, _MAQUINAS, strict=False):
         matriz = np.array([d[col].values for d in dias])  # (n_dias, 24)
         im = ax.imshow(matriz, aspect="auto", cmap=cmap, interpolation="nearest")
 
@@ -777,7 +779,7 @@ def plot_explorar_dia(
         "#e74c3c" if pct_cons > 0 else "#27ae60"
     ]
     y_pos = [0.58, 0.44, 0.30]
-    for met, pct, cor, y in zip(metricas, pcts, cores_bar, y_pos):
+    for met, pct, cor, y in zip(metricas, pcts, cores_bar, y_pos, strict=False):
         bar_w = min(abs(pct) / 100 * 0.4, 0.4)
         x0 = 0.5 if pct >= 0 else 0.5 - bar_w
         ax.add_patch(
@@ -942,7 +944,7 @@ def plot_comparativo_3vias(
     cores = [_COR_S, _COR_H, _COR_R]
     totais_c = [custo_s.sum(), custo_h.sum(), custo_r.sum()]
     bars = ax.bar(estrategias, totais_c, color=cores, alpha=0.9)
-    for b, v in zip(bars, totais_c):
+    for b, v in zip(bars, totais_c, strict=False):
         delt_base = ((v - totais_c[0]) / totais_c[0] * 100) if totais_c[0] > 0 else 0
         rot = f"R$ {v:.0f}" + (f"\n({delt_base:+.1f}%)" if v != totais_c[0] else "")
         ax.text(
@@ -1221,7 +1223,7 @@ def plot_maquina_detalhada(
     )
     ax_box.set_xticks([1, 2, 3])
     ax_box.set_xticklabels(["Sem Agente", "Heurístico", "RL"])
-    for patch, c in zip(bp["boxes"], [_COR_S, _COR_H, _COR_R]):
+    for patch, c in zip(bp["boxes"], [_COR_S, _COR_H, _COR_R], strict=False):
         patch.set_facecolor(c)
         patch.set_alpha(0.6)
     ax_box.set_title("Distribuição de kWh diário")
@@ -1492,15 +1494,10 @@ def plot_visao_geral_operacional(
 
     fig.suptitle("Visão Geral Operacional — todas as máquinas", fontsize=13, fontweight="bold")
 
-    kpi_s = _kpis_maquinas(res_s)
-    kpi_h = _kpis_maquinas(res_h)
     kpi_r = _kpis_maquinas(res_r)
-    cst_s_maq = _custo_por_maquina(res_s)
-    cst_h_maq = _custo_por_maquina(res_h)
     cst_r_maq = _custo_por_maquina(res_r)
     real_h_maq = _custo_real_por_maquina(res_h)
     real_r_maq = _custo_real_por_maquina(res_r)
-    cst_s = _custos_estrategia(res_s)
     cst_h = _custos_estrategia(res_h)
     cst_r = _custos_estrategia(res_r)
 
@@ -1515,7 +1512,7 @@ def plot_visao_geral_operacional(
         "Δ$ real vs Heur",
     ]
     linhas = []
-    for cols, label, _ in _MAQ_KPI:
+    for _cols, label, _ in _MAQ_KPI:
         r = kpi_r[label]
         c_r = cst_r_maq[label]
         real_r = real_r_maq[label]
@@ -1574,7 +1571,7 @@ def plot_visao_geral_operacional(
     # Cores: soma=cinza, economia=verde, fatura=destaque azul
     n_linhas = len(linhas)
     cores_tot = ["#ecf0f1", "#d5f5e3", "#d6eaf8"]
-    for k, cor in zip(range(n_linhas - 2, n_linhas + 1), cores_tot):
+    for k, cor in zip(range(n_linhas - 2, n_linhas + 1), cores_tot, strict=False):
         for j in range(len(headers)):
             tabela[(k, j)].set_facecolor(cor)
             tabela[(k, j)].set_text_props(fontweight="bold")
@@ -1590,7 +1587,7 @@ def plot_visao_geral_operacional(
     real_s_maq = _custo_real_por_maquina(res_s)
     real_maq_por_est = [real_s_maq, real_h_maq, real_r_maq]
     bottoms = np.zeros(3)
-    for cols, label, cor in _MAQ_KPI:
+    for _cols, label, cor in _MAQ_KPI:
         vals = np.array([m[label] for m in real_maq_por_est])
         ax_bar.bar(labels_est, vals, bottom=bottoms, label=label, color=cor, alpha=0.85)
         bottoms += vals

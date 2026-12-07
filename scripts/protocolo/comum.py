@@ -38,8 +38,8 @@ def carregar_split():
 
     dias, tarifa = _carregar_fems(str(ROOT / "dados" / "fems_faz_002"), mes=0, id_fazenda="FAZ-002")
     mes = [pd.Timestamp(d["data"].iloc[0]).month for d in dias]
-    treino = [d for d, m in zip(dias, mes) if m not in MESES_TESTE]
-    teste = [d for d, m in zip(dias, mes) if m in MESES_TESTE]
+    treino = [d for d, m in zip(dias, mes, strict=False) if m not in MESES_TESTE]
+    teste = [d for d, m in zip(dias, mes, strict=False) if m in MESES_TESTE]
     assert len(teste) == 92, f"esperava 92 dias de teste, veio {len(teste)}"
     return treino, teste, tarifa
 

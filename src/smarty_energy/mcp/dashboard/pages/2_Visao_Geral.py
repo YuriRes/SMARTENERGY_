@@ -165,7 +165,7 @@ if comparacao:
     barras.append(("RL + LLM MCP", c_llm))
 
     cols = st.columns(len(barras))
-    for col, (nome, custo) in zip(cols, barras):
+    for col, (nome, custo) in zip(cols, barras, strict=False):
         col.metric(
             nome,
             f"R${custo:.2f}/dia",

@@ -161,7 +161,7 @@ def verificar_compatibilidade(run_id: str, agentes: dict, cfg: dict | None = Non
     for nome, ag in agentes.items():
         for chave in ag.q_table:
             if len(chave) != len(BUCKETS_ESTADO) or any(
-                not (0 <= v < b) for v, b in zip(chave, BUCKETS_ESTADO)
+                not (0 <= v < b) for v, b in zip(chave, BUCKETS_ESTADO, strict=False)
             ):
                 raise ValueError(
                     f"Run '{run_id}' incompatível: a Q-table '{nome}' tem a chave "

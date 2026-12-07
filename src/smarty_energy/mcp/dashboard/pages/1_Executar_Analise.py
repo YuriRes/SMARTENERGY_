@@ -72,6 +72,7 @@ for coluna, rotulo, concluida in zip(
     etapas,
     ("Treino", "Avaliação", "Comparação", "Investigação"),
     (status["treinado"], status["avaliado"], status["comparado"], status["comparado"]),
+    strict=False,
 ):
     coluna.metric(rotulo, "Concluída" if concluida else "Pendente")
 

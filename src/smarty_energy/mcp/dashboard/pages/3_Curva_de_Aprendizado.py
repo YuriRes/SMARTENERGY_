@@ -177,7 +177,7 @@ st.caption(
 
 AGENTES = ["armazenamento", "consumo", "gerente"]
 cols = st.columns(3)
-for col, nome in zip(cols, AGENTES):
+for col, nome in zip(cols, AGENTES, strict=False):
     try:
         serie = get_td_error_series(nome)
     except MCPServerError as e:

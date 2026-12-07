@@ -75,7 +75,7 @@ def wilcoxon_pareado(a: list[float], b: list[float]) -> dict:
         dict com W (estatística), z, p_valor (bicaudal), n_efetivo,
         e r (tamanho de efeito = |z|/sqrt(n)).
     """
-    difs = [x - y for x, y in zip(a, b) if (x - y) != 0.0]
+    difs = [x - y for x, y in zip(a, b, strict=False) if (x - y) != 0.0]
     n = len(difs)
     if n == 0:
         return {"W": 0.0, "z": 0.0, "p_valor": 1.0, "n_efetivo": 0, "r": 0.0}
@@ -93,8 +93,8 @@ def wilcoxon_pareado(a: list[float], b: list[float]) -> dict:
             postos[ordenado[k]] = posto_medio
         i = j + 1
 
-    w_mais = sum(p for p, d in zip(postos, difs) if d > 0)
-    w_menos = sum(p for p, d in zip(postos, difs) if d < 0)
+    w_mais = sum(p for p, d in zip(postos, difs, strict=False) if d > 0)
+    w_menos = sum(p for p, d in zip(postos, difs, strict=False) if d < 0)
     W = min(w_mais, w_menos)
 
     mu = n * (n + 1) / 4.0
@@ -256,9 +256,9 @@ def _tupla_resumo(t: tuple[float, float, float, float]) -> dict:
 def _media_resumos(resumos: list[tuple]) -> dict:
     """Média ± desvio das métricas do braço LLM entre repetições."""
     chaves = ["custo_r", "rede_kwh", "violacoes_soc", "reward"]
-    cols = list(zip(*resumos))
+    cols = list(zip(*resumos, strict=False))
     out = {}
-    for k, col in zip(chaves, cols):
+    for k, col in zip(chaves, cols, strict=False):
         m = sum(col) / len(col)
         dp = math.sqrt(sum((x - m) ** 2 for x in col) / len(col)) if len(col) > 1 else 0.0
         out[k] = m

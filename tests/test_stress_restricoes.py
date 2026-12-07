@@ -184,21 +184,21 @@ def test_geracao_respeita_limites_de_inversor_e_eolico(execucoes_adversariais):
 
 
 def test_soc_dentro_dos_limites(execucoes_adversariais):
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         for h in hist:
             assert 0.0 <= h["soc"] <= 100.0
 
 
 def test_pcc_respeita_limite(execucoes_adversariais):
     pcc = CONFIG["pcc_max_kw"]
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         for h in hist:
             assert h["importacao"] <= pcc + EPS
             assert h["exportacao"] <= pcc + EPS
 
 
 def test_bomba_segue_cronograma_fixo(execucoes_adversariais):
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         for h in hist:
             agendada = h["hora"] in BOMBA_HORAS_ON
             ligada = h["captacao_kw_consumido"] > EPS
@@ -207,7 +207,7 @@ def test_bomba_segue_cronograma_fixo(execucoes_adversariais):
 
 def test_pivo_zero_ou_oito_horas_consecutivas(execucoes_adversariais):
     alvo = CONFIG["pivo_horas_alvo"]
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         horas_on = [h["hora"] for h in hist if h["pivo_kw_consumido"] > EPS]
         if not horas_on:
             continue
@@ -217,14 +217,14 @@ def test_pivo_zero_ou_oito_horas_consecutivas(execucoes_adversariais):
 
 def test_meta_secador_atingida(execucoes_adversariais):
     meta = CONFIG["secador_meta_kwh"]
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         total_sec = sum(h["secador_kw_consumido"] for h in hist)
         assert total_sec >= meta - 1e-3
 
 
 def test_throughput_diario_limitado(execucoes_adversariais):
     lim = CONFIG["bat_throughput_max_kwh"]
-    for nome_dia, nome_tar, seed, hist in execucoes_adversariais:
+    for _nome_dia, _nome_tar, _seed, hist in execucoes_adversariais:
         total = sum(h["bat_carga"] + h["bat_descarga"] for h in hist)
         assert total <= lim + 1e-3
 
@@ -254,7 +254,7 @@ def test_treino_incremental_nao_trava_epsilon_no_piso(dia_fake, tarifa_fake):
     # 2a leva ("treinar mais") — reaproveita as Q-tables, não reseta nada.
     iql.n_episodios = n_ep
     iql.treinar(dias, tarifa_fake, FazendaEnergyEnv)
-    eps_series_2a_leva = [ag.epsilon for ag in [iql.agentes["armazenamento"]]]
+    eps_series_2a_leva = [ag.epsilon for ag in [iql.agentes["armazenamento"]]]  # noqa: F841 (sem assert; ver pendências da etapa 2)
 
     # Se a 2a leva também terminasse presa no piso DESDE O INÍCIO, o epsilon
     # inicial dela já seria ~epsilon_final (não epsilon_inicial). É esse

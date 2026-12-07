@@ -142,7 +142,6 @@ class FazendaEnergyEnv:
         est = self._estado()
         r = self.dados.iloc[self.hora]
         cfg = self.cfg
-        cap = cfg["bateria_cap_kwh"]
 
         # ── Gerente: define teto ──────────────────────────────────
         teto = TETOS_KW[a_ger]
@@ -246,7 +245,6 @@ class FazendaEnergyEnv:
         consumo_desejado = fixo + (0 if c_pivo else pivo_nom) + (0 if c_bomba else cap_nom) + p_sec
         consumo = max(piso_nao_cortavel, min(consumo_desejado, teto))
         teto_excedido = consumo_desejado >= teto * 0.99
-        corte_producao = c_bomba or c_pivo or c_sec
 
         # kWh nominais cortados nesta hora (produção perdida)
         kwh_cortado = (pivo_nom if c_pivo else 0.0) + (cap_nom if c_bomba else 0.0)

@@ -276,14 +276,13 @@ def _fig_explorar_dia(
 
 def _tabela_kpis(res_r, res_h) -> list[dict]:
     kpi_r = _kpis_maquinas(res_r)
-    kpi_h = _kpis_maquinas(res_h)
     cst_r_maq = _custo_por_maquina(res_r)
     real_r_maq = _custo_real_por_maquina(res_r)
     real_h_maq = _custo_real_por_maquina(res_h)
     cst_r = _custos_estrategia(res_r)
     cst_h = _custos_estrategia(res_h)
     linhas = []
-    for cols, label, _ in _MAQ_KPI:
+    for _cols, label, _ in _MAQ_KPI:
         r = kpi_r[label]
         c_r = cst_r_maq[label]
         real_r = real_r_maq[label]
@@ -349,9 +348,6 @@ def _fig_visao_geral(dias, res_s, res_h, res_r) -> go.Figure:
     real_s_maq = _custo_real_por_maquina(res_s)
     real_h_maq = _custo_real_por_maquina(res_h)
     real_r_maq = _custo_real_por_maquina(res_r)
-    cst_s = _custos_estrategia(res_s)
-    cst_h = _custos_estrategia(res_h)
-    cst_r = _custos_estrategia(res_r)
 
     fig = make_subplots(
         rows=2,
@@ -372,7 +368,7 @@ def _fig_visao_geral(dias, res_s, res_h, res_r) -> go.Figure:
     # real de cada estratégia, evidenciando onde o RL economiza de fato.
     estr = ["Sem Agente", "Heurístico", "RL"]
     real_maq_por_est = [real_s_maq, real_h_maq, real_r_maq]
-    for cols, label, cor in _MAQ_KPI:
+    for _cols, label, cor in _MAQ_KPI:
         fig.add_trace(
             go.Bar(
                 name=label,
@@ -837,7 +833,9 @@ def _content_explorar(labels_d):
                     html.Label("Dia:", style={"marginRight": "8px"}),
                     dcc.Dropdown(
                         id="dd-dia",
-                        options=[{"label": l, "value": i} for i, l in enumerate(labels_d)],
+                        options=[
+                            {"label": rotulo, "value": i} for i, rotulo in enumerate(labels_d)
+                        ],
                         value=0,
                         clearable=False,
                         style={"width": "180px", "display": "inline-block"},

@@ -442,8 +442,8 @@ def _op_reverter_bloco(plano, rng, dom) -> list[tuple]:
     ini = rng.randrange(N_HORAS)
     horas = [(ini + i) % N_HORAS for i in range(k)]
     antigos = [plano[h][d] for h in horas]
-    desfazer = [(h, d, v) for h, v in zip(horas, antigos)]
-    for h, v in zip(horas, reversed(antigos)):
+    desfazer = [(h, d, v) for h, v in zip(horas, antigos, strict=False)]
+    for h, v in zip(horas, reversed(antigos), strict=False):
         plano[h][d] = v
     return desfazer
 
