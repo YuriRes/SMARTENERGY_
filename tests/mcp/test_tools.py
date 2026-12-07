@@ -24,10 +24,12 @@ def srv(monkeypatch, dia_fake, tarifa_fake):
     monkeypatch.setattr(data_loader, "carregar_dados", fake_carregar)
     sys.modules.pop(_SERVER_MOD, None)
     import importlib
+
     server = importlib.import_module(_SERVER_MOD)
 
     # Garante pesos no default pra cada teste (CONFIG eh global mutavel)
     from smarty_energy.config import CONFIG
+
     for k, v in server._DEFAULT_REWARD_WEIGHTS.items():
         CONFIG[k] = v
         server.iql.cfg[k] = v
@@ -40,6 +42,7 @@ def srv(monkeypatch, dia_fake, tarifa_fake):
 
 
 # --- configure_reward_weights ----------------------------------------------
+
 
 def test_reward_weights_chamada_vazia_retorna_estado(srv):
     out = json.loads(srv.configure_reward_weights())
@@ -56,6 +59,7 @@ def test_reward_weights_valor_negativo_erra(srv):
 
 def test_reward_weights_valido_persiste(srv):
     from smarty_energy.config import CONFIG
+
     novo = 99.0
     out = json.loads(srv.configure_reward_weights(w_custo=novo))
     assert out["status"] == "pesos atualizados"
@@ -90,6 +94,7 @@ def test_load_qtables_marca_politica_viva_como_treinada(srv, monkeypatch):
 
 # --- health_report: detecta pesos modificados ------------------------------
 
+
 def test_get_analysis_status_representa_etapas(srv):
     inicial = json.loads(srv.get_analysis_status())
     assert inicial["proxima_etapa"] == "treinar"
@@ -121,6 +126,7 @@ def test_get_analysis_status_representa_etapas(srv):
     assert not apos_novo_treino["comparado"]
     assert apos_novo_treino["proxima_etapa"] == "comparar"
 
+
 def test_health_report_sem_pesos_modificados_nao_dispara_alerta(srv):
     out = json.loads(srv.health_report())
     assert out.get("pesos_reward_modificados") is None
@@ -137,6 +143,7 @@ def test_health_report_com_pesos_modificados_dispara_alerta(srv):
 
 
 # --- compare_strategies popula 3 trackers ----------------------------------
+
 
 def test_compare_strategies_popula_quatro_trackers(srv):
     # Treina minimamente pra dar inicializacao plausivel ao IQL
@@ -179,6 +186,7 @@ def test_run_episode_greedy_usa_qtables_para_decisoes_horarias(srv):
 
 # --- configure_agents -------------------------------------------------------
 
+
 def test_configure_agents_valida_ranges(srv):
     out = json.loads(srv.configure_agents(alpha=1.5))
     assert "erro" in out
@@ -197,6 +205,7 @@ def test_configure_agents_aceita_validos(srv):
 
 # --- equipamentos + export --------------------------------------------------
 
+
 def test_rl_padrao_sempre_presente(srv):
     srv.configure_agents(n_episodios=2)
     srv.train_agents()
@@ -208,8 +217,9 @@ def test_rl_padrao_sempre_presente(srv):
     assert len(srv.tracker.passos["rl_padrao"]) == 2 * 24
     assert "reducao_llm_vs_rl_padrao_pct" in out
     # Sem o LLM-juiz agir, RL padrão == RL + LLM MCP.
-    assert abs(out["RL_padrao"]["custo_medio_dia_rs"]
-               - out["RL_LLM_MCP"]["custo_medio_dia_rs"]) < 1e-6
+    assert (
+        abs(out["RL_padrao"]["custo_medio_dia_rs"] - out["RL_LLM_MCP"]["custo_medio_dia_rs"]) < 1e-6
+    )
 
     # health_report reflete o braço RL padrão.
     hr = json.loads(srv.health_report())
@@ -224,8 +234,7 @@ def test_equipment_tools_apos_compare(srv):
     for chave in ("rl_llm_mcp", "rl_padrao", "heuristico", "sem_agente"):
         stats = json.loads(srv.get_equipment_stats(chave))
         assert "equipamentos" in stats, f"stats de {chave} sem equipamentos"
-        assert set(stats["equipamentos"]) == {"pivo", "captacao", "secador",
-                                               "sede", "silo"}
+        assert set(stats["equipamentos"]) == {"pivo", "captacao", "secador", "sede", "silo"}
         hourly = json.loads(srv.get_equipment_hourly(chave))
         assert "aviso" not in hourly
         assert "0" in hourly and "23" in hourly
@@ -245,7 +254,9 @@ def test_battery_dispatch_tool_apos_compare(srv):
 
     assert "aviso" not in out
     assert set(out["bloqueios_descarga"]) == {
-        "sem_deficit", "soc_minimo", "throughput_esgotado",
+        "sem_deficit",
+        "soc_minimo",
+        "throughput_esgotado",
     }
     assert out["pedidos_descarga"] >= out["descargas_efetivas"]
     assert 0.0 <= out["pct_descarga_no_pico"] <= 100.0

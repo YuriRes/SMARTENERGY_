@@ -20,7 +20,7 @@ Restrições verificadas:
 import numpy as np
 import pytest
 
-from smarty_energy.config import CONFIG, TETOS_KW, BOMBA_HORAS_ON, N_ACOES_ARMAZENAMENTO
+from smarty_energy.config import BOMBA_HORAS_ON, CONFIG, N_ACOES_ARMAZENAMENTO, TETOS_KW
 from smarty_energy.environment import FazendaEnergyEnv
 from smarty_energy.evaluation import rodar_heuristico
 
@@ -28,6 +28,7 @@ EPS = 1e-6
 
 
 # ── Políticas de execução ─────────────────────────────────────────────
+
 
 def _rodar_manter(dia, tarifa):
     env = FazendaEnergyEnv(dia, tarifa, CONFIG)
@@ -51,8 +52,8 @@ def _rodar_aleatorio(dia, tarifa):
 
 _POLITICAS = {
     "heuristico": rodar_heuristico,
-    "aleatorio" : _rodar_aleatorio,
-    "manter"    : _rodar_manter,
+    "aleatorio": _rodar_aleatorio,
+    "manter": _rodar_manter,
 }
 
 
@@ -74,6 +75,7 @@ def _ids(execucoes):
 
 # ── R-SOC ─────────────────────────────────────────────────────────────
 
+
 def test_soc_dentro_dos_limites(execucoes):
     for nome, i, _, hist in execucoes:
         for h in hist:
@@ -81,6 +83,7 @@ def test_soc_dentro_dos_limites(execucoes):
 
 
 # ── R-PCC ─────────────────────────────────────────────────────────────
+
 
 def test_pcc_respeita_limite(execucoes):
     pcc = CONFIG["pcc_max_kw"]
@@ -93,8 +96,9 @@ def test_pcc_respeita_limite(execucoes):
 def test_importacao_exportacao_nao_simultaneas(execucoes):
     for nome, i, _, hist in execucoes:
         for h in hist:
-            assert not (h["importacao"] > EPS and h["exportacao"] > EPS), \
+            assert not (h["importacao"] > EPS and h["exportacao"] > EPS), (
                 f"Import e export simultâneos em {nome} dia {i} hora {h['hora']}"
+            )
 
 
 def test_rede_e_excedente_nao_negativos(execucoes):
@@ -106,12 +110,14 @@ def test_rede_e_excedente_nao_negativos(execucoes):
 
 # ── R-BALANCO (fechamento energético das fontes) ──────────────────────
 
+
 def test_fontes_somam_o_consumo(execucoes):
     for nome, i, _, hist in execucoes:
         for h in hist:
             fontes = h["fonte_geracao_kwh"] + h["fonte_bateria_kwh"] + h["fonte_rede_kwh"]
-            assert fontes == pytest.approx(h["consumo_kw"], abs=1e-6), \
+            assert fontes == pytest.approx(h["consumo_kw"], abs=1e-6), (
                 f"Fontes não fecham com o consumo em {nome} dia {i} hora {h['hora']}"
+            )
 
 
 def test_balanco_energetico_completo(execucoes):
@@ -131,10 +137,11 @@ def test_balanco_energetico_completo(execucoes):
             if h["pcc_violado"]:
                 continue
             entra = h["geracao_kw"] + h["importacao"] + h["bat_descarga"] * eta_d
-            sai   = h["consumo_kw"] + h["bat_carga"] / eta_c + h["exportacao"]
-            assert entra == pytest.approx(sai, abs=1e-6), \
-                (f"Balanço não fecha em {nome} dia {i} hora {h['hora']}: "
-                 f"entra={entra:.6f} sai={sai:.6f}")
+            sai = h["consumo_kw"] + h["bat_carga"] / eta_c + h["exportacao"]
+            assert entra == pytest.approx(sai, abs=1e-6), (
+                f"Balanço não fecha em {nome} dia {i} hora {h['hora']}: "
+                f"entra={entra:.6f} sai={sai:.6f}"
+            )
 
 
 def test_transicao_soc_conserva_energia(execucoes):
@@ -152,13 +159,15 @@ def test_transicao_soc_conserva_energia(execucoes):
         for h in hist:
             esperado = prev + (h["bat_carga"] - h["bat_descarga"]) / cap * 100.0
             esperado = max(0.0, min(100.0, esperado))
-            assert h["soc"] == pytest.approx(esperado, abs=1e-6), \
-                (f"SoC não conserva em {nome} dia {i} hora {h['hora']}: "
-                 f"soc={h['soc']:.6f} esperado={esperado:.6f}")
+            assert h["soc"] == pytest.approx(esperado, abs=1e-6), (
+                f"SoC não conserva em {nome} dia {i} hora {h['hora']}: "
+                f"soc={h['soc']:.6f} esperado={esperado:.6f}"
+            )
             prev = h["soc"]
 
 
 # ── R-TETO ────────────────────────────────────────────────────────────
+
 
 def test_consumo_respeita_teto(execucoes):
     """`consumo_kw` fica no menor teto possível: `max(piso_nao_cortavel, teto_gerente)`.
@@ -172,11 +181,13 @@ def test_consumo_respeita_teto(execucoes):
         for h in hist:
             teto = TETOS_KW[h["a_ger"]]
             piso = max(teto, h["piso_nao_cortavel"])
-            assert h["consumo_kw"] <= piso + EPS, \
+            assert h["consumo_kw"] <= piso + EPS, (
                 f"Consumo acima do teto/piso físico em {nome} dia {i} hora {h['hora']}"
+            )
 
 
 # ── R-THROUGHPUT ──────────────────────────────────────────────────────
+
 
 def test_throughput_diario_limitado(execucoes):
     lim = CONFIG["bat_throughput_max_kwh"]
@@ -187,16 +198,19 @@ def test_throughput_diario_limitado(execucoes):
 
 # ── R-BOMBA ───────────────────────────────────────────────────────────
 
+
 def test_bomba_segue_cronograma_fixo(execucoes):
     for nome, i, _, hist in execucoes:
         for h in hist:
             agendada = h["hora"] in BOMBA_HORAS_ON
             ligada = h["captacao_kw_consumido"] > EPS
-            assert ligada == agendada, \
+            assert ligada == agendada, (
                 f"Bomba fora do cronograma em {nome} dia {i} hora {h['hora']}"
+            )
 
 
 # ── R-PIVO ────────────────────────────────────────────────────────────
+
 
 def test_pivo_zero_ou_oito_horas_consecutivas(execucoes):
     alvo = CONFIG["pivo_horas_alvo"]
@@ -204,34 +218,38 @@ def test_pivo_zero_ou_oito_horas_consecutivas(execucoes):
         horas_on = [h["hora"] for h in hist if h["pivo_kw_consumido"] > EPS]
         if not horas_on:
             continue  # pivô nunca ativado é permitido
-        assert len(horas_on) == alvo, \
+        assert len(horas_on) == alvo, (
             f"Pivô ligou {len(horas_on)}h (esperado 0 ou {alvo}) em {nome} dia {i}"
+        )
         # Consecutivas: primeira..última sem buracos
-        assert horas_on == list(range(horas_on[0], horas_on[0] + alvo)), \
+        assert horas_on == list(range(horas_on[0], horas_on[0] + alvo)), (
             f"Pivô não consecutivo em {nome} dia {i}: {horas_on}"
+        )
 
 
 def test_pivo_ativado_ao_menos_uma_vez_no_heuristico(execucoes):
     alvo = CONFIG["pivo_horas_alvo"]
     dias_heur = [(i, hist) for (nome, i, _, hist) in execucoes if nome == "heuristico"]
     ativou_algum = any(
-        sum(1 for h in hist if h["pivo_kw_consumido"] > EPS) == alvo
-        for _, hist in dias_heur
+        sum(1 for h in hist if h["pivo_kw_consumido"] > EPS) == alvo for _, hist in dias_heur
     )
     assert ativou_algum, "Heurística nunca completou as 8h de irrigação em nenhum dia"
 
 
 # ── R-SECADOR ─────────────────────────────────────────────────────────
 
+
 def test_meta_secador_atingida(execucoes):
     meta = CONFIG["secador_meta_kwh"]
     for nome, i, _, hist in execucoes:
         total_sec = sum(h["secador_kw_consumido"] for h in hist)
-        assert total_sec >= meta - 1e-3, \
+        assert total_sec >= meta - 1e-3, (
             f"Meta do secador não atingida ({total_sec:.2f} < {meta}) em {nome} dia {i}"
+        )
 
 
 # ── R-SEDE ────────────────────────────────────────────────────────────
+
 
 def test_sede_dentro_do_desvio_maximo(execucoes):
     desvio = CONFIG["sede_desvio_max"]
@@ -239,5 +257,6 @@ def test_sede_dentro_do_desvio_maximo(execucoes):
         for h in hist:
             ideal = float(dia.iloc[h["hora"]]["sede_kw"])
             lo, hi = ideal * (1 - desvio) - EPS, ideal * (1 + desvio) + EPS
-            assert lo <= h["sede_kw_consumido"] <= hi, \
+            assert lo <= h["sede_kw_consumido"] <= hi, (
                 f"Sede fora de ±{desvio:.0%} em {nome} dia {i} hora {h['hora']}"
+            )

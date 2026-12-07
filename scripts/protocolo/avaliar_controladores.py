@@ -7,12 +7,12 @@ O tempo de decisão mede só a escolha das ações, sem a simulação do ambient
 Uso:  python scripts/protocolo/avaliar_controladores.py
 Saída: outputs/protocolo/controladores.json
 """
+
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-
 from comum import SAIDA_DIR, carregar_split, metricas
 
 SEEDS = [11, 29, 47, 61, 83]
@@ -22,6 +22,7 @@ N_EP = 20_000
 def rodar(dias, tarifa, decidir):
     from smarty_energy.config import CONFIG
     from smarty_energy.environment import FazendaEnergyEnv
+
     soc, out = CONFIG["soc_inicial_pct"], []
     for dia in dias:
         env = FazendaEnergyEnv(dia, tarifa, CONFIG)
@@ -41,17 +42,20 @@ def rodar(dias, tarifa, decidir):
 
 def dec_base():
     from smarty_energy.agents import SemAgente
+
     ag = SemAgente()
     return lambda env, est: ag.agir(est)
 
 
 def dec_regras():
     from smarty_energy.agents import AgentesHeuristicos
+
     h = AgentesHeuristicos()
 
     def d(env, est):
         s = h.stress_financeiro(est)
         return h.armazenamento(est), h.consumo(est, s), h.gerente(est, s)
+
     return d
 
 
@@ -69,7 +73,10 @@ def worker(seed):
 
     def d(env, est):
         s = env.discretizar(est)
-        return tuple(ag[n].agir(s, explorando=False) for n in ("armazenamento", "consumo", "gerente"))
+        return tuple(
+            ag[n].agir(s, explorando=False) for n in ("armazenamento", "consumo", "gerente")
+        )
+
     return seed, time.time() - t0, int(hist["best_ep"]), rodar(teste, tarifa, d)
 
 
@@ -84,11 +91,21 @@ def main():
         print(f"seed {seed}: treino {ts:.0f}s, melhor episódio {best}", flush=True)
     SAIDA_DIR.mkdir(parents=True, exist_ok=True)
     saida = SAIDA_DIR / "controladores.json"
-    saida.write_text(json.dumps({
-        "seeds": SEEDS, "n_ep": N_EP, "n_treino": len(treino), "n_teste": len(teste),
-        "melhor_episodio": {str(s): b for s, _, b, _ in rl},
-        "base": base, "regras": regras, "agentes": {str(s): d for s, _, _, d in rl},
-    }), encoding="utf-8")
+    saida.write_text(
+        json.dumps(
+            {
+                "seeds": SEEDS,
+                "n_ep": N_EP,
+                "n_treino": len(treino),
+                "n_teste": len(teste),
+                "melhor_episodio": {str(s): b for s, _, b, _ in rl},
+                "base": base,
+                "regras": regras,
+                "agentes": {str(s): d for s, _, _, d in rl},
+            }
+        ),
+        encoding="utf-8",
+    )
     print("salvo:", saida, flush=True)
 
 

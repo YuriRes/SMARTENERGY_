@@ -23,6 +23,7 @@ Uso:
 import argparse
 import sys
 import warnings
+
 warnings.filterwarnings("ignore")
 
 # Garante saída UTF-8 no console (Windows costuma usar cp1252, o que quebra
@@ -34,29 +35,29 @@ except (AttributeError, ValueError):
 
 # Garante que o pacote src/smarty_energy é encontrado mesmo sem instalação
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 import numpy as np
 
-from smarty_energy.config import CONFIG, DATA_PATH, ajustar_decay
-from smarty_energy.data_loader import carregar_dados
+from smarty_energy import runs
+from smarty_energy import visualization as viz
 from smarty_energy.agents import construir_agentes
-from smarty_energy.training import treinar
+from smarty_energy.config import CONFIG, DATA_PATH, ajustar_decay
+from smarty_energy.dashboard import abrir_dashboard
+from smarty_energy.data_loader import carregar_dados
 from smarty_energy.evaluation import (
-    rodar_sem_agente_mes,
-    rodar_heuristico_mes,
-    resumo_mes,
     delta_pct,
     identificar_cenarios,
+    resumo_mes,
+    rodar_heuristico_mes,
+    rodar_sem_agente_mes,
 )
-from smarty_energy import visualization as viz
-from smarty_energy import runs
-from smarty_energy.dashboard import abrir_dashboard
-
+from smarty_energy.training import treinar
 
 _NOMES_CENARIOS = {
-    "nublado"     : "Nublado",
-    "ensolarado"  : "Ensolarado",
+    "nublado": "Nublado",
+    "ensolarado": "Ensolarado",
     "alto_consumo": "Alto Consumo",
 }
 
@@ -80,19 +81,22 @@ def construir_artefatos(
 
     # ── Curvas de aprendizado (com baselines horizontais) ─────────
     fig_aprendizado = viz.plot_curvas_aprendizado(
-        hist["rewards"], hist["custos"],
+        hist["rewards"],
+        hist["custos"],
         eps_hist=hist.get("epsilons"),
         custo_baseline_sem=custo_base_sem,
         custo_baseline_heur=custo_base_heur,
     )
 
     # ── Dia de maior diferença de custo (Heur − RL) ───────────────
-    difs = [sum(res_h[i][h]["custo_r"] for h in range(24)) -
-            sum(res_r[i][h]["custo_r"] for h in range(24))
-            for i in range(len(dias))]
+    difs = [
+        sum(res_h[i][h]["custo_r"] for h in range(24))
+        - sum(res_r[i][h]["custo_r"] for h in range(24))
+        for i in range(len(dias))
+    ]
     idx_melhor = int(np.argmax(difs))
-    data_str   = dias[idx_melhor]["data"].iloc[0].strftime("%d/%m/%Y")
-    fig_dia    = viz.plot_comparacao_dia(res_h[idx_melhor], res_r[idx_melhor], data_str)
+    data_str = dias[idx_melhor]["data"].iloc[0].strftime("%d/%m/%Y")
+    fig_dia = viz.plot_comparacao_dia(res_h[idx_melhor], res_r[idx_melhor], data_str)
 
     # ── Cenários (reaproveita res_h/res_r já calculados) ──────────
     cenarios_idx = identificar_cenarios(dias)
@@ -106,25 +110,25 @@ def construir_artefatos(
     fig_cenarios = viz.plot_cenarios(dias, resultados_cenarios)
 
     # ── Visualizações operacionais ────────────────────────────────
-    fig_maquinas   = viz.plot_uso_maquinas(dias)
-    fig_mensal     = viz.plot_visao_mensal(dias, res_h, res_r)
+    fig_maquinas = viz.plot_uso_maquinas(dias)
+    fig_mensal = viz.plot_visao_mensal(dias, res_h, res_r)
     fig_comp_3vias = viz.plot_comparativo_3vias(dias, res_s, res_h, res_r)
 
     figuras = {
-        "Aprendizado"       : fig_aprendizado,
-        "Dia Destaque"      : fig_dia,
-        "Cenários"          : fig_cenarios,
-        "Uso das Máquinas"  : fig_maquinas,
-        "Visão Mensal"      : fig_mensal,
+        "Aprendizado": fig_aprendizado,
+        "Dia Destaque": fig_dia,
+        "Cenários": fig_cenarios,
+        "Uso das Máquinas": fig_maquinas,
+        "Visão Mensal": fig_mensal,
         "Comparativo 3-vias": fig_comp_3vias,
     }
     dados_3 = {"dias": dias, "res_s": res_s, "res_h": res_h, "res_r": res_r}
     return {
-        "figuras"            : figuras,
-        "dados_3"            : dados_3,
-        "res_r"              : res_r,
-        "hist"               : hist,
-        "idx_melhor"         : idx_melhor,
+        "figuras": figuras,
+        "dados_3": dados_3,
+        "res_r": res_r,
+        "hist": hist,
+        "idx_melhor": idx_melhor,
         "resultados_cenarios": resultados_cenarios,
     }
 
@@ -135,9 +139,10 @@ def main(replot: bool = False, web: bool = False, run_id: str | None = None) -> 
     DIAS, TARIFA = carregar_dados()
     print(f"  {len(DIAS)} dias carregados (Janeiro 2025 — Fazenda Buritis)")
 
-    sol_med  = np.mean([d["solar_kw"].mean() for d in DIAS])
-    cons_med = np.mean([(d["pivo_kw"] + d["captacao_kw"] + d["sede_kw"] + d["silo_kw"]).mean()
-                        for d in DIAS])
+    sol_med = np.mean([d["solar_kw"].mean() for d in DIAS])
+    cons_med = np.mean(
+        [(d["pivo_kw"] + d["captacao_kw"] + d["sede_kw"] + d["silo_kw"]).mean() for d in DIAS]
+    )
     print(f"  Geração solar média : {sol_med:.2f} kW/h")
     print(f"  Consumo total médio : {cons_med:.2f} kW/h")
 
@@ -159,11 +164,15 @@ def main(replot: bool = False, web: bool = False, run_id: str | None = None) -> 
             return
         print(f"\n[--replot] Pulando treinamento. Run selecionado: {run_atual}")
     else:
-        print(f"\nIniciando treinamento ({CFG_TREINO['n_episodios']} episódios × 24 timesteps)...\n")
+        print(
+            f"\nIniciando treinamento ({CFG_TREINO['n_episodios']} episódios × 24 timesteps)...\n"
+        )
         hist = treinar(DIAS, TARIFA, AGENTES, CFG_TREINO)
         print("\nTreinamento concluído!")
         for ag in AGENTES.values():
-            print(f"  {ag.nome:<16} | {ag.n_estados:>3} estados | {ag.n_updates:>6} updates | ε={ag.epsilon:.3f}")
+            print(
+                f"  {ag.nome:<16} | {ag.n_estados:>3} estados | {ag.n_updates:>6} updates | ε={ag.epsilon:.3f}"
+            )
         run_atual = runs.salvar_run(AGENTES, hist, fonte_dados=DATA_PATH.name)
         print(f"  Run salvo em: {runs.caminho_run(run_atual)}")
 
@@ -176,38 +185,46 @@ def main(replot: bool = False, web: bool = False, run_id: str | None = None) -> 
     CH, RH, VH, RWH = resumo_mes(RES_H)
 
     # ── 4. Artefatos do run atual (RES_R + figuras + dados) ───────
-    art   = construir_artefatos(run_atual, DIAS, TARIFA, RES_S, RES_H, CS, CH)
+    art = construir_artefatos(run_atual, DIAS, TARIFA, RES_S, RES_H, CS, CH)
     RES_R = art["res_r"]
     CR, RR, VR, RWR = resumo_mes(RES_R)
 
     print(f"\n{'AVALIAÇÃO — MÉDIA DIÁRIA (Janeiro 2025)':^78}")
-    print(f"{'═'*78}")
+    print(f"{'═' * 78}")
     print(f"  {'Métrica':<26} {'Sem Agente':>12} {'Heurístico':>12} {'RL':>10} {'Δ RL vs Sem':>12}")
-    print(f"  {'─'*72}")
+    print(f"  {'─' * 72}")
     print(f"  {'Custo (R$/dia)':<26} {CS:>12.2f} {CH:>12.2f} {CR:>10.2f} {delta_pct(CS, CR):>12}")
-    print(f"  {'kWh da rede / dia':<26} {RS:>12.2f} {RH:>12.2f} {RR:>10.2f} {delta_pct(RS, RR):>12}")
+    print(
+        f"  {'kWh da rede / dia':<26} {RS:>12.2f} {RH:>12.2f} {RR:>10.2f} {delta_pct(RS, RR):>12}"
+    )
     print(f"  {'Violações SOC / dia':<26} {VS:>12.2f} {VH:>12.2f} {VR:>10.2f}")
-    print(f"  {'Reward médio / dia':<26} {RWS:>12.2f} {RWH:>12.2f} {RWR:>10.2f} {delta_pct(RWS, RWR):>12}")
-    print(f"{'═'*78}")
+    print(
+        f"  {'Reward médio / dia':<26} {RWS:>12.2f} {RWH:>12.2f} {RWR:>10.2f} {delta_pct(RWS, RWR):>12}"
+    )
+    print(f"{'═' * 78}")
 
     # ── 5. Tabela de cenários ─────────────────────────────────────
     ger_dia = [d["solar_kw"].sum() + d["eolico_kw"].sum() for d in DIAS]
     print(f"\n{'ANÁLISE DE CENÁRIOS':^68}")
-    print(f"{'═'*68}")
-    print(f"  {'Cenário':<18} {'Dia':>5} {'Geração':>10} {'Custo Heur.':>12} {'Custo RL':>10} {'Δ%':>7}")
-    print(f"  {'─'*64}")
+    print(f"{'═' * 68}")
+    print(
+        f"  {'Cenário':<18} {'Dia':>5} {'Geração':>10} {'Custo Heur.':>12} {'Custo RL':>10} {'Δ%':>7}"
+    )
+    print(f"  {'─' * 64}")
     for nome, (_, _, c_h, c_r, idx) in art["resultados_cenarios"].items():
         data_s = DIAS[idx]["data"].iloc[0].strftime("%d/%m")
-        delt   = ((c_r - c_h) / c_h * 100) if c_h > 0 else 0
-        print(f"  {nome:<18} {data_s:>5} {ger_dia[idx]:>9.1f} kWh {c_h:>10.2f} R$ {c_r:>8.2f} R$ {delt:>+6.1f} %")
-    print(f"{'═'*68}")
+        delt = ((c_r - c_h) / c_h * 100) if c_h > 0 else 0
+        print(
+            f"  {nome:<18} {data_s:>5} {ger_dia[idx]:>9.1f} kWh {c_h:>10.2f} R$ {c_r:>8.2f} R$ {delt:>+6.1f} %"
+        )
+    print(f"{'═' * 68}")
 
     # ── 6. Relatório final ────────────────────────────────────────
-    d_custo = ((CR - CH) / CH * 100)    if CH   != 0 else 0
-    d_rede  = ((RR - RH) / RH * 100)    if RH   != 0 else 0
-    d_rew   = ((RWR - RWH) / abs(RWH) * 100) if RWH != 0 else 0
+    d_custo = ((CR - CH) / CH * 100) if CH != 0 else 0
+    d_rede = ((RR - RH) / RH * 100) if RH != 0 else 0
+    d_rew = ((RWR - RWH) / abs(RWH) * 100) if RWH != 0 else 0
     sinal_c = "ECONOMIA" if d_custo < 0 else "AUMENTO"
-    sinal_r = "MELHORA"  if d_rew   > 0 else "PIORA"
+    sinal_r = "MELHORA" if d_rew > 0 else "PIORA"
 
     print()
     print("╔══════════════════════════════════════════════════════════════╗")
@@ -236,10 +253,16 @@ def main(replot: bool = False, web: bool = False, run_id: str | None = None) -> 
 
     if web:
         from smarty_energy.dashboard_web import abrir_dashboard_web
+
         print("\nAbrindo dashboard web em localhost... (Ctrl+C para encerrar)")
         abrir_dashboard_web(
-            DIAS, RES_S, RES_H, TARIFA,
-            run_inicial=run_atual, runs_disp=runs_disp, res_r_inicial=RES_R,
+            DIAS,
+            RES_S,
+            RES_H,
+            TARIFA,
+            run_inicial=run_atual,
+            runs_disp=runs_disp,
+            res_r_inicial=RES_R,
         )
         return
 
@@ -277,7 +300,7 @@ if __name__ == "__main__":
         "--web",
         action="store_true",
         help="Abre o dashboard web (Dash/Plotly) em localhost:8050 em vez do "
-             "dashboard tkinter. Pode ser combinado com --replot/--run.",
+        "dashboard tkinter. Pode ser combinado com --replot/--run.",
     )
     args = parser.parse_args()
     main(replot=args.replot, web=args.web, run_id=args.run)

@@ -41,8 +41,7 @@ def _resumo(valores: list[float]) -> dict:
     }
 
 
-def executar_seed(seed: int, dias, tarifa, n_episodios: int,
-                  bonus_descarga_pico: float) -> dict:
+def executar_seed(seed: int, dias, tarifa, n_episodios: int, bonus_descarga_pico: float) -> dict:
     np.random.seed(seed)
     cfg = ajustar_decay(CONFIG, n_episodios)
     cfg["bonus_descarga_pico"] = bonus_descarga_pico
@@ -101,8 +100,7 @@ def main() -> None:
     dias, tarifa = carregar_dados()
     resultados = []
     for seed in args.seeds:
-        resultado = executar_seed(seed, dias, tarifa, args.episodios,
-                      args.bonus_descarga_pico)
+        resultado = executar_seed(seed, dias, tarifa, args.episodios, args.bonus_descarga_pico)
         resultados.append(resultado)
         print(
             f"seed={seed}  custo=R${resultado['custo_medio_dia_rs']:.2f}/dia  "
@@ -111,8 +109,11 @@ def main() -> None:
         )
 
     metricas = (
-        "custo_medio_dia_rs", "rede_media_dia_kwh", "descarga_pico_kwh",
-        "descarga_fora_pico_kwh", "pct_descarga_no_pico",
+        "custo_medio_dia_rs",
+        "rede_media_dia_kwh",
+        "descarga_pico_kwh",
+        "descarga_fora_pico_kwh",
+        "pct_descarga_no_pico",
         "taxa_descarga_efetiva_pct",
     )
     payload = {

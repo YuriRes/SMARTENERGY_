@@ -25,8 +25,7 @@ _SRC = Path(__file__).resolve().parents[3]
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from smarty_energy.mcp.dashboard.state import MCPServerError, ensure_state, conectar_mcp
-from smarty_energy.mcp.dashboard.mcp_client import MCP_SERVER_URL
+from smarty_energy.mcp.dashboard.state import MCPServerError, conectar_mcp, ensure_state
 
 st.set_page_config(
     page_title="SmartEnergy IQL — Dashboard",
@@ -48,8 +47,11 @@ st.sidebar.info(
 st.sidebar.divider()
 
 st.sidebar.subheader("Conexão")
-if st.sidebar.button("Conectar ao servidor", use_container_width=True,
-                      type="primary" if not st.session_state.mcp_conectado else "secondary"):
+if st.sidebar.button(
+    "Conectar ao servidor",
+    use_container_width=True,
+    type="primary" if not st.session_state.mcp_conectado else "secondary",
+):
     try:
         meta = conectar_mcp()
         st.sidebar.success(f"{meta['n_dias']} dias carregados ({meta['id_fazenda']})")
@@ -58,8 +60,9 @@ if st.sidebar.button("Conectar ao servidor", use_container_width=True,
 
 if st.session_state.mcp_conectado:
     m = st.session_state.meta
-    st.sidebar.caption(f"Fazenda **{m['id_fazenda']}** — "
-                        f"{m['n_dias']} dias ({m['data_inicio']} → {m['data_fim']})")
+    st.sidebar.caption(
+        f"Fazenda **{m['id_fazenda']}** — {m['n_dias']} dias ({m['data_inicio']} → {m['data_fim']})"
+    )
 
 st.sidebar.divider()
 st.sidebar.caption(
@@ -92,8 +95,7 @@ else:
     m = st.session_state.meta
     st.header("Resumo da execução")
     st.caption(
-        f"Dataset conectado: fazenda {m['id_fazenda']}, de {m['data_inicio']} "
-        f"a {m['data_fim']}."
+        f"Dataset conectado: fazenda {m['id_fazenda']}, de {m['data_inicio']} a {m['data_fim']}."
     )
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Fazenda", m["id_fazenda"])
@@ -111,11 +113,21 @@ else:
     elif not st.session_state.comparado:
         st.warning("Próximo passo: volte a **Executar análise** e compare as estratégias.")
     else:
-        st.success("Fluxo concluído. Comece pela página **Visão geral** para interpretar os resultados.")
+        st.success(
+            "Fluxo concluído. Comece pela página **Visão geral** para interpretar os resultados."
+        )
 
     st.markdown("### Próximas tarefas")
     destinos = st.columns(4)
-    destinos[0].markdown("**Visão geral**\n\nO resultado completo em um único lugar: qualidade do treino, custo, violações e comparação.")
-    destinos[1].markdown("**Curva de aprendizado**\n\nMostra se o agente aprendeu e se o treino se estabilizou.")
-    destinos[2].markdown("**Trace diário**\n\nPermite acompanhar as decisões hora a hora em um dia específico.")
-    destinos[3].markdown("**Equipamentos**\n\nExplica quais máquinas consomem energia e como as estratégias diferem.")
+    destinos[0].markdown(
+        "**Visão geral**\n\nO resultado completo em um único lugar: qualidade do treino, custo, violações e comparação."
+    )
+    destinos[1].markdown(
+        "**Curva de aprendizado**\n\nMostra se o agente aprendeu e se o treino se estabilizou."
+    )
+    destinos[2].markdown(
+        "**Trace diário**\n\nPermite acompanhar as decisões hora a hora em um dia específico."
+    )
+    destinos[3].markdown(
+        "**Equipamentos**\n\nExplica quais máquinas consomem energia e como as estratégias diferem."
+    )

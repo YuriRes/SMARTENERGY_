@@ -3,6 +3,7 @@
 Dados: FEMS FAZ-002, ano de 2025. Treino = jan–set (273 dias); teste = out–dez (92 dias).
 Saída: PROTOCOLO_SAIDA_DIR (padrão outputs/protocolo).
 """
+
 import os
 import sys
 from pathlib import Path
@@ -18,8 +19,13 @@ from smarty_energy.config import CONFIG
 from smarty_energy.metrics import metricas_dia
 
 MESES_TESTE = (10, 11, 12)
-MAQUINAS = ("pivo_kw_consumido", "captacao_kw_consumido", "sede_kw_consumido",
-            "silo_kw_consumido", "secador_kw_consumido")
+MAQUINAS = (
+    "pivo_kw_consumido",
+    "captacao_kw_consumido",
+    "sede_kw_consumido",
+    "silo_kw_consumido",
+    "secador_kw_consumido",
+)
 
 
 def nome_arquivo(s: str) -> str:
@@ -29,6 +35,7 @@ def nome_arquivo(s: str) -> str:
 def carregar_split():
     """(treino, teste, tarifa) do FEMS FAZ-002 em 2025; teste = out–dez (92 dias)."""
     from smarty_energy.data_loader import _carregar_fems
+
     dias, tarifa = _carregar_fems(str(ROOT / "dados" / "fems_faz_002"), mes=0, id_fazenda="FAZ-002")
     mes = [pd.Timestamp(d["data"].iloc[0]).month for d in dias]
     treino = [d for d, m in zip(dias, mes) if m not in MESES_TESTE]
@@ -43,7 +50,8 @@ def metricas(hist, tarifa, t_decisao_s):
     nao_suprida = sum(max(0.0, sum(h[k] for k in MAQUINAS) - h["consumo_kw"]) for h in hist)
     return {
         "custo": m["custo_total_r"],
-        "irrigacao_ok": sum(1 for h in hist if h["pivo_kw_consumido"] > 1e-6) >= CONFIG["pivo_horas_alvo"],
+        "irrigacao_ok": sum(1 for h in hist if h["pivo_kw_consumido"] > 1e-6)
+        >= CONFIG["pivo_horas_alvo"],
         "import_ponta": sum(h["importacao"] for h in hist if tarifa[h["hora"]] > 0.9),
         "exportacao": m["energia_exportada"],
         "autoconsumo_pct": 100 * m["autoconsumo"],

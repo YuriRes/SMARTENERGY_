@@ -22,8 +22,8 @@ _ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT / "src"))
 
 from smarty_energy import data_loader
-from smarty_energy.config import CONFIG, N_ACOES_ARMAZENAMENTO, ajustar_decay
 from smarty_energy.agents import AgenteQL
+from smarty_energy.config import CONFIG, N_ACOES_ARMAZENAMENTO, ajustar_decay
 from smarty_energy.training import treinar
 
 # Semente global para reprodutibilidade dos testes.
@@ -49,15 +49,19 @@ def _isola_outputs(tmp_path_factory):
     patches = []
 
     import smarty_energy.training as training_mod
+
     if hasattr(training_mod, "OUTPUT_DIR"):
         patches.append((training_mod, "OUTPUT_DIR", training_mod.OUTPUT_DIR))
         training_mod.OUTPUT_DIR = tmp
 
     try:
         import smarty_energy.runs as runs_mod
-        for attr, val in (("RUNS_DIR", tmp / "runs"),
-                          ("_LATEST", tmp / "runs" / "latest.txt"),
-                          ("_MODELS_LEGADO", tmp / "models")):
+
+        for attr, val in (
+            ("RUNS_DIR", tmp / "runs"),
+            ("_LATEST", tmp / "runs" / "latest.txt"),
+            ("_MODELS_LEGADO", tmp / "models"),
+        ):
             if hasattr(runs_mod, attr):
                 patches.append((runs_mod, attr, getattr(runs_mod, attr)))
                 setattr(runs_mod, attr, val)
@@ -71,6 +75,7 @@ def _isola_outputs(tmp_path_factory):
 
 
 # ── Dados reais ───────────────────────────────────────────────────────
+
 
 @pytest.fixture(scope="session")
 def dados_reais():
@@ -102,6 +107,7 @@ def tarifa_real(dados_reais):
 
 # ── Dados sintéticos (unidade) ────────────────────────────────────────
 
+
 @pytest.fixture
 def tarifa_fake() -> np.ndarray:
     """Tarifa constante de R$0,70 com pico de R$1,10 das 18h às 20h."""
@@ -113,26 +119,30 @@ def tarifa_fake() -> np.ndarray:
 @pytest.fixture
 def dia_fake() -> pd.DataFrame:
     """Dia sintético com geração e consumo constantes (inclui secador)."""
-    return pd.DataFrame({
-        "hora"       : range(24),
-        "solar_kw"   : [10.0] * 24,
-        "eolico_kw"  : [2.0]  * 24,
-        "pivo_kw"    : [5.0]  * 24,
-        "captacao_kw": [3.0]  * 24,
-        "sede_kw"    : [1.0]  * 24,
-        "secador_kw" : [1.5]  * 24,
-        "silo_kw"    : [0.5]  * 24,
-        "data"       : pd.Timestamp("2025-01-01"),
-    })
+    return pd.DataFrame(
+        {
+            "hora": range(24),
+            "solar_kw": [10.0] * 24,
+            "eolico_kw": [2.0] * 24,
+            "pivo_kw": [5.0] * 24,
+            "captacao_kw": [3.0] * 24,
+            "sede_kw": [1.0] * 24,
+            "secador_kw": [1.5] * 24,
+            "silo_kw": [0.5] * 24,
+            "data": pd.Timestamp("2025-01-01"),
+        }
+    )
 
 
 @pytest.fixture
 def env(dia_fake, tarifa_fake):
     from smarty_energy.environment import FazendaEnergyEnv
+
     return FazendaEnergyEnv(dia_fake, tarifa_fake, CONFIG)
 
 
 # ── Treino configurável para integração ───────────────────────────────
+
 
 def n_episodios_teste() -> int:
     """Número de episódios do treino de teste.
@@ -167,8 +177,8 @@ def treinar_agentes(dias, tarifa, n_ep: int, seed: int = SEED) -> dict:
     cfg = config_teste(n_ep)
     agentes = {
         "armazenamento": AgenteQL(N_ACOES_ARMAZENAMENTO, "Armazenamento", cfg),
-        "consumo"      : AgenteQL(8, "Consumo",        cfg),
-        "gerente"      : AgenteQL(3, "Gerente",        cfg),
+        "consumo": AgenteQL(8, "Consumo", cfg),
+        "gerente": AgenteQL(3, "Gerente", cfg),
     }
     treinar(dias, tarifa, agentes, cfg)
     return agentes

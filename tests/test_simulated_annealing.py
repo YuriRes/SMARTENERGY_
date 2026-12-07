@@ -1,4 +1,5 @@
 """Testes do recozimento simulado (referência offline da Tabela II)."""
+
 import random
 
 import pytest

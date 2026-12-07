@@ -31,8 +31,7 @@ from smarty_energy.mcp.dashboard.state import (
 )
 
 FEMS_API_URL = os.getenv("FEMS_API_URL", "http://localhost:8010")
-FEMS_REPO = Path(os.getenv("FEMS_REPO",
-                           str(_SRC.parent.parent / "Smart_Energy_Data" / "fems")))
+FEMS_REPO = Path(os.getenv("FEMS_REPO", str(_SRC.parent.parent / "Smart_Energy_Data" / "fems")))
 
 st.title("Fazendas FEMS")
 st.caption(
@@ -76,10 +75,19 @@ st.header("1. Fazendas cadastradas no FEMS")
 if api_ok:
     if fazendas:
         st.dataframe(
-            [{"id": f["id"], "nome": f["nome"], "porte": f["tipo"],
-              "irrigação": f["tem_irrigacao"], "solar": f["id_solar"],
-              "eólica": f["id_eolica"], "ano": f["ano"], "seed": f["seed"]}
-             for f in fazendas],
+            [
+                {
+                    "id": f["id"],
+                    "nome": f["nome"],
+                    "porte": f["tipo"],
+                    "irrigação": f["tem_irrigacao"],
+                    "solar": f["id_solar"],
+                    "eólica": f["id_eolica"],
+                    "ano": f["ano"],
+                    "seed": f["seed"],
+                }
+                for f in fazendas
+            ],
             use_container_width=True,
         )
     else:
@@ -105,15 +113,20 @@ if api_ok:
                     st.error("Preencha ID e nome.")
                 else:
                     payload = {
-                        "id": fid.strip(), "nome": nome.strip(),
-                        "tamanho_ha": int(tamanho), "tipo": porte,
-                        "tem_escritorio": sede_completa, "tem_cozinha": sede_completa,
-                        "tem_quarto": sede_completa, "tem_irrigacao": tem_irrigacao,
+                        "id": fid.strip(),
+                        "nome": nome.strip(),
+                        "tamanho_ha": int(tamanho),
+                        "tipo": porte,
+                        "tem_escritorio": sede_completa,
+                        "tem_cozinha": sede_completa,
+                        "tem_quarto": sede_completa,
+                        "tem_irrigacao": tem_irrigacao,
                         "id_solar": f"SOL-{_SUFIXO[porte]}",
                         "id_eolica": f"EOL-{_SUFIXO[porte]}",
                         "id_bateria": "BAT-001",
                         "tarifa": "AZUL_HOROSSAZONAL",
-                        "seed": int(seed), "ano": int(ano),
+                        "seed": int(seed),
+                        "ano": int(ano),
                     }
                     try:
                         _api_post("/v1/fazendas", payload)
@@ -138,11 +151,19 @@ if api_ok and fazendas:
 
     if st.button("Gerar dataset", type="primary"):
         uv = shutil.which("uv") or str(Path.home() / ".local" / "bin" / "uv")
-        cmd = [uv, "run", "python", "scripts/gerar_dataset.py",
-               "--fazenda-id", fid_gerar, "--output", str(out_dir), "--completo"]
+        cmd = [
+            uv,
+            "run",
+            "python",
+            "scripts/gerar_dataset.py",
+            "--fazenda-id",
+            fid_gerar,
+            "--output",
+            str(out_dir),
+            "--completo",
+        ]
         with st.spinner(f"Gerando dataset de {fid_gerar} (8.760 h)..."):
-            proc = subprocess.run(cmd, cwd=FEMS_REPO, capture_output=True,
-                                  text=True, timeout=600)
+            proc = subprocess.run(cmd, cwd=FEMS_REPO, capture_output=True, text=True, timeout=600)
         if proc.returncode == 0:
             st.success(f"Dataset gerado em {out_dir}")
             st.code(proc.stdout[-800:] or "(sem saída)")
@@ -165,8 +186,7 @@ st.caption(
 _candidatos: list[Path] = []
 _out = FEMS_REPO / "out"
 if _out.is_dir():
-    _candidatos += [d for d in sorted(_out.iterdir())
-                    if (d / "consumo.parquet").exists()]
+    _candidatos += [d for d in sorted(_out.iterdir()) if (d / "consumo.parquet").exists()]
 _versionado = _SRC.parent / "dados" / "fems_faz_002"
 if (_versionado / "consumo.parquet").exists():
     _candidatos.append(_versionado)
@@ -177,15 +197,15 @@ else:
     escolha_ds = st.selectbox("Dataset", [str(d) for d in _candidatos])
     c1, c2, c3 = st.columns([2, 1, 1])
     id_no_dataset = c1.text_input(
-        "ID da fazenda no dataset", value="",
+        "ID da fazenda no dataset",
+        value="",
         placeholder="vazio = FAZ-002 (default do config)",
         help="O id_fazenda gravado dentro dos parquets (o ID usado ao criar).",
     )
     mes = c2.number_input("Mês (0 = ano inteiro)", 0, 12, 1)
     if c3.button("Ativar fazenda", type="primary", use_container_width=True):
         try:
-            res = switch_dataset(escolha_ds, id_fazenda=id_no_dataset.strip(),
-                                 mes=int(mes))
+            res = switch_dataset(escolha_ds, id_fazenda=id_no_dataset.strip(), mes=int(mes))
             if "erro" in res:
                 st.error(res["erro"])
             else:

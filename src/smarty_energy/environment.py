@@ -26,14 +26,18 @@ Restrições implementadas:
   R5. Dinâmica da bateria: η carga/descarga, SoC, throughput diário
 """
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 
-from .config import (
-    ACAO_CARREGAR_REDE, CONFIG, TETOS_KW, BOMBA_HORAS_ON, FRACOES_DESCARGA,
-)
 from .agents import AgenteFinanceiro
 from .battery import BatteryFlow, BatteryModel
+from .config import (
+    ACAO_CARREGAR_REDE,
+    BOMBA_HORAS_ON,
+    CONFIG,
+    FRACOES_DESCARGA,
+    TETOS_KW,
+)
 
 # Dimensões da discretização do estado — FONTE ÚNICA (ver docstring do módulo).
 # (bucket_hora, bucket_soc, bucket_solar, bucket_stress, meta_sec, bucket_bomba)
@@ -49,46 +53,45 @@ STATE_ENCODING_VERSION = 2
 
 
 class FazendaEnergyEnv:
-
     def __init__(self, dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, cfg: dict = CONFIG):
-        self.dados  = dados_dia.reset_index(drop=True)
+        self.dados = dados_dia.reset_index(drop=True)
         self.tarifa = tarifa_24h
-        self.cfg    = cfg
-        self.fin    = AgenteFinanceiro(cfg)
+        self.cfg = cfg
+        self.fin = AgenteFinanceiro(cfg)
         self.battery = BatteryModel(cfg)
         self.reset()
 
     def reset(self, soc_inicial: float | None = None) -> dict:
         """Reinicia o ambiente para um novo dia."""
-        self.hora      = 0
+        self.hora = 0
         self.battery.reset(soc_inicial)
-        self.soc       = self.battery.soc_pct
-        self.historico  = []
+        self.soc = self.battery.soc_pct
+        self.historico = []
         self.bat_throughput_dia = self.battery.throughput_kwh
-        
+
         # Estado das restrições — contadores e travas (HARD)
-        self.pivo_lock         = 0      # R-PIVO: horas ON travadas restantes (lock de 8h)
+        self.pivo_lock = 0  # R-PIVO: horas ON travadas restantes (lock de 8h)
         self.pivo_ativado_hoje = False  # R-PIVO: apenas 1 ativação de 8h por dia
-        self.bomba_total_h     = 0      # R-BOMBA: contador para auditoria (schedule fixo)
-        self.secador_kwh_ac = 0.0   # Energia acumulada no secador
+        self.bomba_total_h = 0  # R-BOMBA: contador para auditoria (schedule fixo)
+        self.secador_kwh_ac = 0.0  # Energia acumulada no secador
         self.pico_importacao_dia = 0.0  # máximo de importação até agora (p/ w_pico_demanda)
-        
+
         return self._estado()
 
     def _estado(self) -> dict:
         r = self.dados.iloc[self.hora]
         return {
-            "hora"     : self.hora,
-            "soc"      : self.soc,
-            "solar_kw" : float(r["solar_kw"]),
+            "hora": self.hora,
+            "soc": self.soc,
+            "solar_kw": float(r["solar_kw"]),
             "eolico_kw": float(r["eolico_kw"]),
-            "tarifa"   : self.tarifa[self.hora],
-            "stress"   : self.fin.calcular_estresse(self.tarifa[self.hora], 0.0), # Simplificado
-            "sec_ac"   : self.secador_kwh_ac,
-            "bomba_h"  : self.bomba_total_h,
+            "tarifa": self.tarifa[self.hora],
+            "stress": self.fin.calcular_estresse(self.tarifa[self.hora], 0.0),  # Simplificado
+            "sec_ac": self.secador_kwh_ac,
+            "bomba_h": self.bomba_total_h,
             # Descritivos — não entram na discretização, mas alimentam o
             # prompt do LLM (llm_policy) e as tools do servidor MCP.
-            "em_pico_tarifa"    : bool(self.tarifa[self.hora] > 0.9),
+            "em_pico_tarifa": bool(self.tarifa[self.hora] > 0.9),
             "saldo_creditos_kwh": float(self.fin.saldo_creditos),
         }
 
@@ -112,7 +115,7 @@ class FazendaEnergyEnv:
             h = 5  # pico final
         else:
             h = 6  # pós-pico
-        s = min(int(est["soc"] / 10), 9)   # 10 buckets: [0,10) [10,20) ... [90,100]
+        s = min(int(est["soc"] / 10), 9)  # 10 buckets: [0,10) [10,20) ... [90,100]
         g = 0 if est["solar_kw"] < 5 else (1 if est["solar_kw"] < 15 else 2)
         # Novo: Stress em 3 buckets
         str_val = est["stress"]
@@ -137,7 +140,7 @@ class FazendaEnergyEnv:
             completo, o mesmo dict apendado em `self.historico`.
         """
         est = self._estado()
-        r   = self.dados.iloc[self.hora]
+        r = self.dados.iloc[self.hora]
         cfg = self.cfg
         cap = cfg["bateria_cap_kwh"]
 
@@ -145,20 +148,20 @@ class FazendaEnergyEnv:
         teto = TETOS_KW[a_ger]
 
         # ── R3: Geração com limites de inversor/nominal ───────────
-        solar_kw  = min(float(r["solar_kw"]),  cfg["inversor_fv_max_kw"])
+        solar_kw = min(float(r["solar_kw"]), cfg["inversor_fv_max_kw"])
         eolico_kw = min(float(r["eolico_kw"]), cfg["eolico_nominal_kw"])
-        geracao   = solar_kw + eolico_kw
+        geracao = solar_kw + eolico_kw
 
         # ── Consumo após cortes e restrições ──────────────────────
-        fixo     = float(r["sede_kw"]) + float(r["silo_kw"])
+        fixo = float(r["sede_kw"]) + float(r["silo_kw"])
         pivo_nom = float(r["pivo_kw"])
-        cap_nom  = float(r["captacao_kw"])
-        
+        cap_nom = float(r["captacao_kw"])
+
         # Mapeamento de ações do consumo (0-7 para os 3 dispositivos)
         # bit 0: pivo, bit 1: bomba, bit 2: secador
         c_pivo = (a_cons & 1) > 0
         c_bomba = (a_cons & 2) > 0
-        c_sec   = (a_cons & 4) > 0
+        c_sec = (a_cons & 4) > 0
         stress_lvl = est["stress"]
 
         # Penalidades Operacionais (acumula violações suaves residuais)
@@ -172,11 +175,11 @@ class FazendaEnergyEnv:
         sede_ideal = float(r["sede_kw"])
         # Eco-mode: reduz 20% quando estresse alto (≥70 dispara em pico tarifário).
         sede_eco_ativo = stress_lvl >= 70
-        sede_real  = sede_ideal * 0.8 if sede_eco_ativo else sede_ideal
-        sede_lo    = sede_ideal * (1.0 - cfg["sede_desvio_max"])
-        sede_hi    = sede_ideal * (1.0 + cfg["sede_desvio_max"])
-        sede_real  = max(sede_lo, min(sede_hi, sede_real))
-        fixo       = sede_real + float(r["silo_kw"])
+        sede_real = sede_ideal * 0.8 if sede_eco_ativo else sede_ideal
+        sede_lo = sede_ideal * (1.0 - cfg["sede_desvio_max"])
+        sede_hi = sede_ideal * (1.0 + cfg["sede_desvio_max"])
+        sede_real = max(sede_lo, min(sede_hi, sede_real))
+        fixo = sede_real + float(r["silo_kw"])
 
         # ╔═════════════════════════════════════════════════════════╗
         # ║ R-PIVO — 8h consecutivas + exatamente 1 ativação/dia    ║
@@ -184,9 +187,9 @@ class FazendaEnergyEnv:
         # ║ iniciar até a última janela viável, um rescue força ON: ║
         # ║ a irrigação diária é obrigatória (como a meta do secador)║
         # ╚═════════════════════════════════════════════════════════╝
-        horas_alvo    = cfg["pivo_horas_alvo"]
-        cabe_janela   = self.hora + horas_alvo <= 24    # ainda cabem 8h a partir de agora
-        ultima_janela = self.hora + horas_alvo == 24    # última hora possível para iniciar
+        horas_alvo = cfg["pivo_horas_alvo"]
+        cabe_janela = self.hora + horas_alvo <= 24  # ainda cabem 8h a partir de agora
+        ultima_janela = self.hora + horas_alvo == 24  # última hora possível para iniciar
         pivo_em_lock = self.pivo_lock > 0
         if pivo_em_lock:
             c_pivo = False
@@ -198,7 +201,7 @@ class FazendaEnergyEnv:
             self.pivo_ativado_hoje = True
             pivo_em_lock = True
         else:
-            c_pivo = True                           # já ativou hoje, agente cortou, ou não cabe
+            c_pivo = True  # já ativou hoje, agente cortou, ou não cabe
         if pivo_em_lock:
             pivo_nom = max(pivo_nom, cfg["pivo_nominal_kw"])
 
@@ -221,9 +224,9 @@ class FazendaEnergyEnv:
         # ║ (secador_meta_kwh) é sempre superada pelo próprio       ║
         # ║ cronograma da base, então não há rescue a fazer.        ║
         # ╚═════════════════════════════════════════════════════════╝
-        c_sec     = False
-        p_sec_pot = float(r.get("secador_kw", 0.0))    # potência agendada na hora
-        p_sec     = p_sec_pot
+        c_sec = False
+        p_sec_pot = float(r.get("secador_kw", 0.0))  # potência agendada na hora
+        p_sec = p_sec_pot
         self.secador_kwh_ac += p_sec
 
         # Piso físico: soma de tudo que NÃO é cortável nesta hora — fixo
@@ -237,19 +240,16 @@ class FazendaEnergyEnv:
         piso_nao_cortavel = (
             fixo
             + (pivo_nom if pivo_em_lock else 0.0)
-            + (cap_nom  if not c_bomba  else 0.0)
+            + (cap_nom if not c_bomba else 0.0)
             + p_sec_pot
         )
         consumo_desejado = fixo + (0 if c_pivo else pivo_nom) + (0 if c_bomba else cap_nom) + p_sec
-        consumo       = max(piso_nao_cortavel, min(consumo_desejado, teto))
+        consumo = max(piso_nao_cortavel, min(consumo_desejado, teto))
         teto_excedido = consumo_desejado >= teto * 0.99
         corte_producao = c_bomba or c_pivo or c_sec
 
         # kWh nominais cortados nesta hora (produção perdida)
-        kwh_cortado = (
-            (pivo_nom  if c_pivo  else 0.0)
-            + (cap_nom if c_bomba else 0.0)
-        )
+        kwh_cortado = (pivo_nom if c_pivo else 0.0) + (cap_nom if c_bomba else 0.0)
 
         # ── R5: Bateria com η carga/descarga + throughput diário ──
         fracao_descarga_solicitada = FRACOES_DESCARGA.get(a_arm)
@@ -264,29 +264,19 @@ class FazendaEnergyEnv:
         carga_solar = None
         carga_rede = None
         if a_arm in (0, ACAO_CARREGAR_REDE):
-            carga_solar = self.battery.charge(
-                max(0.0, geracao - consumo), "solar"
-            )
+            carga_solar = self.battery.charge(max(0.0, geracao - consumo), "solar")
         if a_arm == ACAO_CARREGAR_REDE:
             eta_total = cfg["eficiencia_carga"] * cfg["eficiencia_descarga"]
-            tarifa_elegivel = est["tarifa"] < (
-                cfg["tarifa_referencia_arbitragem"] * eta_total
-            )
+            tarifa_elegivel = est["tarifa"] < (cfg["tarifa_referencia_arbitragem"] * eta_total)
             if tarifa_elegivel:
-                carga_rede = self.battery.charge(
-                    cfg["potencia_max_carga_rede_kw"], "rede"
-                )
+                carga_rede = self.battery.charge(cfg["potencia_max_carga_rede_kw"], "rede")
             else:
                 carga_rede = BatteryFlow(source="rede", blocked_reason="tarifa_alta")
 
         descarga = None
         if a_arm in FRACOES_DESCARGA:
-            descarga = self.battery.discharge(
-                max(0.0, consumo - geracao), FRACOES_DESCARGA[a_arm]
-            )
-        bat_carga = sum(
-            fluxo.stored_kwh for fluxo in (carga_solar, carga_rede) if fluxo
-        )
+            descarga = self.battery.discharge(max(0.0, consumo - geracao), FRACOES_DESCARGA[a_arm])
+        bat_carga = sum(fluxo.stored_kwh for fluxo in (carga_solar, carga_rede) if fluxo)
         bat_descarga = descarga.input_kwh if descarga else 0.0
         motivo_descarga_bloqueada = descarga.blocked_reason if descarga else None
         self.bat_throughput_dia = self.battery.throughput_kwh
@@ -297,14 +287,14 @@ class FazendaEnergyEnv:
         # Energia útil entregue pela bateria à carga (lado AC)
         descarga_util = bat_descarga * cfg["eficiencia_descarga"]
         # Energia consumida da geração para carregar (lado AC)
-        carga_consumida = sum(
-            fluxo.input_kwh for fluxo in (carga_solar, carga_rede) if fluxo
-        )
+        carga_consumida = sum(fluxo.input_kwh for fluxo in (carga_solar, carga_rede) if fluxo)
         carga_rede_ac = carga_rede.input_kwh if carga_rede else 0.0
         fluxo_bateria = (
-            "carregando" if bat_carga > 0.0 else
-            "descarregando" if bat_descarga > 0.0 else
-            "sem_movimento"
+            "carregando"
+            if bat_carga > 0.0
+            else "descarregando"
+            if bat_descarga > 0.0
+            else "sem_movimento"
         )
 
         # Balanço: o que sobra/falta após geração atender consumo e bateria
@@ -319,34 +309,34 @@ class FazendaEnergyEnv:
             exportacao = 0.0
 
         # ── R2: Limite PCC ────────────────────────────────────────
-        pcc_max      = cfg["pcc_max_kw"]
-        pcc_violado  = importacao > pcc_max or exportacao > pcc_max
-        importacao   = min(importacao, pcc_max)
-        exportacao   = min(exportacao, pcc_max)
+        pcc_max = cfg["pcc_max_kw"]
+        pcc_violado = importacao > pcc_max or exportacao > pcc_max
+        importacao = min(importacao, pcc_max)
+        exportacao = min(exportacao, pcc_max)
 
         self.fin.atualizar_saldo(importacao, exportacao)
 
-        rede_kwh  = importacao
+        rede_kwh = importacao
         excedente = exportacao
-        custo     = rede_kwh * est["tarifa"]
+        custo = rede_kwh * est["tarifa"]
 
         # ── Decomposição da origem do consumo (kWh por hora) ──────
         # Geração própria direto, bateria e rede. Soma fecha com `consumo`.
-        ger_disp_carga    = max(0.0, geracao - carga_consumida)
+        ger_disp_carga = max(0.0, geracao - carga_consumida)
         fonte_geracao_kwh = min(consumo, ger_disp_carga)
-        restante_consumo  = consumo - fonte_geracao_kwh
+        restante_consumo = consumo - fonte_geracao_kwh
         fonte_bateria_kwh = min(restante_consumo, descarga_util)
-        fonte_rede_kwh    = max(0.0, consumo - fonte_geracao_kwh - fonte_bateria_kwh)
+        fonte_rede_kwh = max(0.0, consumo - fonte_geracao_kwh - fonte_bateria_kwh)
 
         # Consumo nominal por máquina (kWh na hora, antes do corte pelo teto)
-        pivo_kw_consumido     = 0.0 if c_pivo  else pivo_nom
+        pivo_kw_consumido = 0.0 if c_pivo else pivo_nom
         captacao_kw_consumido = 0.0 if c_bomba else cap_nom
-        secador_kw_consumido  = p_sec
-        sede_kw_consumido     = sede_real
-        silo_kw_consumido     = float(r["silo_kw"])
+        secador_kw_consumido = p_sec
+        sede_kw_consumido = sede_real
+        silo_kw_consumido = float(r["silo_kw"])
 
         self.hora += 1
-        done  = self.hora >= 24
+        done = self.hora >= 24
 
         # ── Final do dia: metas diárias ───────────────────────────
         pen_metas = 0.0
@@ -358,36 +348,35 @@ class FazendaEnergyEnv:
         # Pico tarifário (18-20h em tarifa azul → > 0.9 R$/kWh)
         em_pico_tarifa = est["tarifa"] > 0.9
         # Janela solar forte para irrigação/pivô
-        sol_forte      = solar_kw >= 15.0
+        sol_forte = solar_kw >= 15.0
         # Excedente disponível (após cargas fixas) — bom para secador
-        excedente_ger  = (geracao - fixo) >= 5.0
+        excedente_ger = (geracao - fixo) >= 5.0
 
-        pivo_ligado    = not c_pivo
-        bomba_ligada   = not c_bomba
+        pivo_ligado = not c_pivo
+        bomba_ligada = not c_bomba
         secador_ligado = not c_sec
 
         # Bomba não tem shaping: cronograma fixo já evita pico por design.
-        pen_pivo_pico       = cfg["pen_pivo_pico"]       if (pivo_ligado    and em_pico_tarifa) else 0.0
-        pen_secador_pico    = cfg["pen_secador_pico"]    if (secador_ligado and em_pico_tarifa) else 0.0
-        bonus_pivo_solar    = cfg["bonus_pivo_solar"]    if (pivo_ligado    and sol_forte)      else 0.0
-        bonus_sec_excedente = cfg["bonus_sec_excedente"] if (secador_ligado and excedente_ger)  else 0.0
+        pen_pivo_pico = cfg["pen_pivo_pico"] if (pivo_ligado and em_pico_tarifa) else 0.0
+        pen_secador_pico = cfg["pen_secador_pico"] if (secador_ligado and em_pico_tarifa) else 0.0
+        bonus_pivo_solar = cfg["bonus_pivo_solar"] if (pivo_ligado and sol_forte) else 0.0
+        bonus_sec_excedente = (
+            cfg["bonus_sec_excedente"] if (secador_ligado and excedente_ger) else 0.0
+        )
 
         # Bônus por carga solar (Incentivo para aproveitar o sol)
         bonus_carga_solar = 0.0
-        if a_arm == 0 and saldo >= 0: # 0 = CARREGAR e saldo positivo (excedente)
+        if a_arm == 0 and saldo >= 0:  # 0 = CARREGAR e saldo positivo (excedente)
             bonus_carga_solar = bat_carga * cfg["w_bonus_carga"]
         # Extra por carregar do sol no pico de geração (janela solar forte)
         carga_solar_kwh = carga_solar.stored_kwh if carga_solar else 0.0
         bonus_carga_pico_geracao = (
             carga_solar_kwh * cfg["bonus_carga_pico_geracao"] if sol_forte else 0.0
         )
-        bonus_descarga_pico = (
-            descarga_util * cfg["bonus_descarga_pico"] if em_pico_tarifa else 0.0
-        )
+        bonus_descarga_pico = descarga_util * cfg["bonus_descarga_pico"] if em_pico_tarifa else 0.0
         # Desincentivo a gastar bateria fora do pico tarifário (reserva p/ o pico)
         pen_descarga_fora_pico = (
-            descarga_util * cfg["pen_descarga_fora_pico"]
-            if not em_pico_tarifa else 0.0
+            descarga_util * cfg["pen_descarga_fora_pico"] if not em_pico_tarifa else 0.0
         )
         pen_reserva_pre_pico = 0.0
         if not em_pico_tarifa and (self.hora - 1) < 18 and bat_descarga > 0.0:
@@ -414,12 +403,12 @@ class FazendaEnergyEnv:
 
         # ── Reward cooperativo ────────────────────────────────────
         reward = (
-            - cfg["w_custo"]         * custo
-            - cfg["w_estresse"]      * (stress_lvl / 10.0)
-            - cfg["pen_soc"]         * float(soc_critico)
-            - cfg["pen_teto"]        * float(teto_excedido)
-            - cfg["pen_pcc"]         * float(pcc_violado)
-            - cfg["pen_producao"]    * kwh_cortado
+            -cfg["w_custo"] * custo
+            - cfg["w_estresse"] * (stress_lvl / 10.0)
+            - cfg["pen_soc"] * float(soc_critico)
+            - cfg["pen_teto"] * float(teto_excedido)
+            - cfg["pen_pcc"] * float(pcc_violado)
+            - cfg["pen_producao"] * kwh_cortado
             - pen_oper
             - pen_metas
             - pen_pivo_pico
@@ -435,7 +424,7 @@ class FazendaEnergyEnv:
             + bonus_carga_pico_geracao
             + bonus_descarga_pico
             + cfg["bonus_excedente"] * excedente * est["tarifa"]
-            + cfg["bonus_soc_ok"]    * float(30 < self.soc < 80)
+            + cfg["bonus_soc_ok"] * float(30 < self.soc < 80)
         )
 
         # Deslocamento constante da escala do reward (item 3). O episódio tem
@@ -452,14 +441,24 @@ class FazendaEnergyEnv:
         # métricas (metrics.py) leiam a MESMA estrutura, sem acessar
         # `env.historico` por fora.
         passo_info = {
-            "hora": self.hora - 1, "soc": self.soc,
-            "geracao_kw": geracao, "consumo_kw": consumo,
-            "solar_kw": solar_kw, "eolico_kw": eolico_kw,
-            "rede_kwh": rede_kwh, "excedente": excedente,
-            "importacao": importacao, "exportacao": exportacao,
-            "custo_r": custo, "tarifa": est["tarifa"], "reward": reward,
-            "a_arm": a_arm, "a_cons": a_cons, "a_ger": a_ger,
-            "bat_carga": bat_carga, "bat_descarga": bat_descarga,
+            "hora": self.hora - 1,
+            "soc": self.soc,
+            "geracao_kw": geracao,
+            "consumo_kw": consumo,
+            "solar_kw": solar_kw,
+            "eolico_kw": eolico_kw,
+            "rede_kwh": rede_kwh,
+            "excedente": excedente,
+            "importacao": importacao,
+            "exportacao": exportacao,
+            "custo_r": custo,
+            "tarifa": est["tarifa"],
+            "reward": reward,
+            "a_arm": a_arm,
+            "a_cons": a_cons,
+            "a_ger": a_ger,
+            "bat_carga": bat_carga,
+            "bat_descarga": bat_descarga,
             "carga_solar_ac": carga_solar.input_kwh if carga_solar else 0.0,
             "carga_rede_ac": carga_rede_ac,
             "importacao_carga_rede": carga_rede_ac,
@@ -482,27 +481,27 @@ class FazendaEnergyEnv:
             # Origem da energia consumida
             "fonte_geracao_kwh": fonte_geracao_kwh,
             "fonte_bateria_kwh": fonte_bateria_kwh,
-            "fonte_rede_kwh"   : fonte_rede_kwh,
+            "fonte_rede_kwh": fonte_rede_kwh,
             # Consumo realizado por máquina
-            "pivo_kw_consumido"    : pivo_kw_consumido,
+            "pivo_kw_consumido": pivo_kw_consumido,
             "captacao_kw_consumido": captacao_kw_consumido,
-            "sede_kw_consumido"    : sede_kw_consumido,
-            "silo_kw_consumido"    : silo_kw_consumido,
-            "secador_kw_consumido" : secador_kw_consumido,
+            "sede_kw_consumido": sede_kw_consumido,
+            "silo_kw_consumido": silo_kw_consumido,
+            "secador_kw_consumido": secador_kw_consumido,
             # Flags de contexto (para auditoria)
             "em_pico_tarifa": em_pico_tarifa,
-            "bomba_ligada"  : bomba_ligada,
+            "bomba_ligada": bomba_ligada,
             "bomba_agendada": self.hora - 1 in BOMBA_HORAS_ON,
-            "sede_eco"      : sede_eco_ativo,
-            "pivo_em_lock"  : pivo_em_lock,
-            "kwh_cortado"   : kwh_cortado,
+            "sede_eco": sede_eco_ativo,
+            "pivo_em_lock": pivo_em_lock,
+            "kwh_cortado": kwh_cortado,
             "piso_nao_cortavel": piso_nao_cortavel,
             # Estado financeiro e progresso de metas
-            "stress"            : stress_lvl,
+            "stress": stress_lvl,
             "saldo_creditos_kwh": float(self.fin.saldo_creditos),
-            "secador_kwh_ac"    : self.secador_kwh_ac,
+            "secador_kwh_ac": self.secador_kwh_ac,
         }
         self.historico.append(passo_info)
 
-        prox  = self._estado() if not done else est
+        prox = self._estado() if not done else est
         return prox, reward, done, passo_info

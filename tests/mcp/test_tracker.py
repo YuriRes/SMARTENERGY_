@@ -1,16 +1,29 @@
 """MetricsTracker."""
 
-def _info_passo(hora: int, soc: float = 50.0, pcc_violado: bool = False,
-                em_pico_tarifa: bool = False, custo_r: float = 1.0,
-                rede_kwh: float = 5.0, kwh_cortado: float = 0.0,
-                teto_excedido: bool = False) -> dict:
+
+def _info_passo(
+    hora: int,
+    soc: float = 50.0,
+    pcc_violado: bool = False,
+    em_pico_tarifa: bool = False,
+    custo_r: float = 1.0,
+    rede_kwh: float = 5.0,
+    kwh_cortado: float = 0.0,
+    teto_excedido: bool = False,
+) -> dict:
     return {
-        "hora": hora, "soc": soc, "pcc_violado": pcc_violado,
-        "em_pico_tarifa": em_pico_tarifa, "custo_r": custo_r,
-        "rede_kwh": rede_kwh, "kwh_cortado": kwh_cortado,
+        "hora": hora,
+        "soc": soc,
+        "pcc_violado": pcc_violado,
+        "em_pico_tarifa": em_pico_tarifa,
+        "custo_r": custo_r,
+        "rede_kwh": rede_kwh,
+        "kwh_cortado": kwh_cortado,
         "teto_excedido": teto_excedido,
-        "pivo_kw_consumido": 3.0, "captacao_kw_consumido": 15.0,
-        "secador_kw_consumido": 2.2, "sede_kw_consumido": 1.0,
+        "pivo_kw_consumido": 3.0,
+        "captacao_kw_consumido": 15.0,
+        "secador_kw_consumido": 2.2,
+        "sede_kw_consumido": 1.0,
         "silo_kw_consumido": 0.5,
     }
 
@@ -18,8 +31,9 @@ def _info_passo(hora: int, soc: float = 50.0, pcc_violado: bool = False,
 def test_registrar_passo_e_fechar_episodio(tracker):
     for h in range(24):
         tracker.registrar_passo(_info_passo(h), agente="a")
-    tracker.fechar_episodio(agente="a", reward_total=-100.0, custo_total=50.0,
-                             epsilon=0.5, cenario="REAL")
+    tracker.fechar_episodio(
+        agente="a", reward_total=-100.0, custo_total=50.0, epsilon=0.5, cenario="REAL"
+    )
     assert len(tracker.passos["a"]) == 24
     assert len(tracker.episodios["a"]) == 1
 
@@ -48,11 +62,9 @@ def test_hourly_violations_vazio(tracker):
 def test_peak_offpeak_separa_por_tarifa(tracker):
     # 2 passos pico + 3 passos fora-pico
     for _ in range(2):
-        tracker.registrar_passo(_info_passo(18, em_pico_tarifa=True, custo_r=5.0),
-                                 agente="a")
+        tracker.registrar_passo(_info_passo(18, em_pico_tarifa=True, custo_r=5.0), agente="a")
     for _ in range(3):
-        tracker.registrar_passo(_info_passo(12, em_pico_tarifa=False, custo_r=1.0),
-                                 agente="a")
+        tracker.registrar_passo(_info_passo(12, em_pico_tarifa=False, custo_r=1.0), agente="a")
     stats = tracker.get_peak_offpeak_stats("a")
     assert stats["pico"]["n_horas"] == 2
     assert stats["fora_pico"]["n_horas"] == 3
@@ -61,26 +73,46 @@ def test_peak_offpeak_separa_por_tarifa(tracker):
 
 
 def test_battery_dispatch_stats_separa_pico_e_motivos_de_bloqueio(tracker):
-    tracker.registrar_passo({
-        **_info_passo(18, em_pico_tarifa=True), "a_arm": 2,
-        "bat_descarga": 3.0, "bat_carga": 0.0,
-        "motivo_descarga_bloqueada": None,
-    }, agente="a")
-    tracker.registrar_passo({
-        **_info_passo(19, em_pico_tarifa=True), "a_arm": 2,
-        "bat_descarga": 0.0, "bat_carga": 0.0,
-        "motivo_descarga_bloqueada": "soc_minimo",
-    }, agente="a")
-    tracker.registrar_passo({
-        **_info_passo(12), "a_arm": 0,
-        "bat_descarga": 0.0, "bat_carga": 2.0,
-        "motivo_descarga_bloqueada": None,
-    }, agente="a")
-    tracker.registrar_passo({
-        **_info_passo(20, soc=40.0, em_pico_tarifa=True), "a_arm": 1,
-        "bat_descarga": 0.0, "bat_carga": 0.0,
-        "motivo_descarga_bloqueada": None,
-    }, agente="a")
+    tracker.registrar_passo(
+        {
+            **_info_passo(18, em_pico_tarifa=True),
+            "a_arm": 2,
+            "bat_descarga": 3.0,
+            "bat_carga": 0.0,
+            "motivo_descarga_bloqueada": None,
+        },
+        agente="a",
+    )
+    tracker.registrar_passo(
+        {
+            **_info_passo(19, em_pico_tarifa=True),
+            "a_arm": 2,
+            "bat_descarga": 0.0,
+            "bat_carga": 0.0,
+            "motivo_descarga_bloqueada": "soc_minimo",
+        },
+        agente="a",
+    )
+    tracker.registrar_passo(
+        {
+            **_info_passo(12),
+            "a_arm": 0,
+            "bat_descarga": 0.0,
+            "bat_carga": 2.0,
+            "motivo_descarga_bloqueada": None,
+        },
+        agente="a",
+    )
+    tracker.registrar_passo(
+        {
+            **_info_passo(20, soc=40.0, em_pico_tarifa=True),
+            "a_arm": 1,
+            "bat_descarga": 0.0,
+            "bat_carga": 0.0,
+            "motivo_descarga_bloqueada": None,
+        },
+        agente="a",
+    )
 
     stats = tracker.get_battery_dispatch_stats("a")
 
@@ -98,14 +130,25 @@ def test_battery_dispatch_stats_separa_pico_e_motivos_de_bloqueio(tracker):
 
 
 def test_battery_dispatch_stats_separa_origem_e_custo_da_carga(tracker):
-    tracker.registrar_passo({
-        **_info_passo(10), "tarifa": 0.70, "carga_solar_ac": 2.0,
-        "carga_rede_ac": 3.0, "bloqueio_carga_rede": None,
-    }, agente="a")
-    tracker.registrar_passo({
-        **_info_passo(18, em_pico_tarifa=True), "tarifa": 1.10,
-        "carga_rede_ac": 0.0, "bloqueio_carga_rede": "tarifa_alta",
-    }, agente="a")
+    tracker.registrar_passo(
+        {
+            **_info_passo(10),
+            "tarifa": 0.70,
+            "carga_solar_ac": 2.0,
+            "carga_rede_ac": 3.0,
+            "bloqueio_carga_rede": None,
+        },
+        agente="a",
+    )
+    tracker.registrar_passo(
+        {
+            **_info_passo(18, em_pico_tarifa=True),
+            "tarifa": 1.10,
+            "carga_rede_ac": 0.0,
+            "bloqueio_carga_rede": "tarifa_alta",
+        },
+        agente="a",
+    )
 
     stats = tracker.get_battery_dispatch_stats("a")
 
@@ -122,7 +165,7 @@ def test_equipment_hourly_agrega_medias(tracker):
 
     h = tracker.get_equipment_hourly("a")
     assert h[0]["n_observacoes"] == 2
-    assert abs(h[0]["pivo"] - 3.0) < 1e-9          # média de 2.0 e 4.0
+    assert abs(h[0]["pivo"] - 3.0) < 1e-9  # média de 2.0 e 4.0
     assert abs(h[5]["captacao"] - 15.0) < 1e-9
     assert 5 in h and 1 not in h
 
@@ -138,13 +181,12 @@ def test_equipment_stats_kpis(tracker):
     p3 = {**_info_passo(3), "pivo_kw_consumido": 0.0, "tarifa": 0.70}
     for p in (p1, p2, p3):
         tracker.registrar_passo(p, agente="a")
-    tracker.fechar_episodio(agente="a", reward_total=-1.0, custo_total=1.0,
-                             epsilon=0.1)
+    tracker.fechar_episodio(agente="a", reward_total=-1.0, custo_total=1.0, epsilon=0.1)
 
     stats = tracker.get_equipment_stats("a")
     pivo = stats["equipamentos"]["pivo"]
     assert stats["n_dias"] == 1
-    assert abs(pivo["kwh_total"] - 6.0) < 1e-9        # 3.0 + 3.0
+    assert abs(pivo["kwh_total"] - 6.0) < 1e-9  # 3.0 + 3.0
     assert pivo["horas_ligada_total"] == 2
     assert abs(pivo["kwh_em_pico"] - 3.0) < 1e-9
     assert abs(pivo["pct_kwh_em_pico"] - 50.0) < 1e-9
@@ -159,8 +201,9 @@ def test_equipment_stats_vazio(tracker):
 def test_get_eval_metrics_calcula_media(tracker):
     tracker.registrar_passo(_info_passo(0, custo_r=1.0, rede_kwh=10.0), agente="a")
     tracker.registrar_passo(_info_passo(1, custo_r=2.0, rede_kwh=20.0), agente="a")
-    tracker.fechar_episodio(agente="a", reward_total=-3.0, custo_total=3.0,
-                             epsilon=0.1, cenario="REAL")
+    tracker.fechar_episodio(
+        agente="a", reward_total=-3.0, custo_total=3.0, epsilon=0.1, cenario="REAL"
+    )
     m = tracker.get_eval_metrics("a")
     assert m["n_dias"] == 1
     assert abs(m["custo_medio_dia_rs"] - 3.0) < 1e-9

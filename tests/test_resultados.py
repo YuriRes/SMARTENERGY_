@@ -23,14 +23,14 @@ import os
 import numpy as np
 import pytest
 
+from smarty_energy.benchmark import comparar_metrica_pareada
 from smarty_energy.evaluation import (
-    rodar_sem_agente_mes,
+    resumo_mes,
     rodar_heuristico_mes,
     rodar_rl,
     rodar_rl_mes,
-    resumo_mes,
+    rodar_sem_agente_mes,
 )
-from smarty_energy.benchmark import comparar_metrica_pareada
 
 
 def _min_economia_pct() -> float:
@@ -71,9 +71,9 @@ def avaliacao(dados_reais, agentes_treinados, n_ep_teste):
     cr, rr, vr, rwr = resumo_mes(res_r)
 
     metr = {
-        "sem":  {"custo": cs, "rede": rs, "viol": vs, "reward": rws},
+        "sem": {"custo": cs, "rede": rs, "viol": vs, "reward": rws},
         "heur": {"custo": ch, "rede": rh, "viol": vh, "reward": rwh},
-        "rl":   {"custo": cr, "rede": rr, "viol": vr, "reward": rwr},
+        "rl": {"custo": cr, "rede": rr, "viol": vr, "reward": rwr},
     }
 
     econ_custo = (cs - cr) / cs * 100 if cs else 0.0
@@ -107,22 +107,21 @@ def test_rl_seguranca_operacional_soc(avaliacao):
     """
     viol = avaliacao["rl"]["viol"]
     limite = _max_viol_soc()
-    assert viol <= limite, \
-        f"RL teve {viol:.3f} violações de SoC/dia (limite {limite:.2f})"
+    assert viol <= limite, f"RL teve {viol:.3f} violações de SoC/dia (limite {limite:.2f})"
 
 
 def test_rl_economiza_vs_sem_agente(avaliacao):
     """RL deve custar menos do que operar sem gestão."""
     minimo = _min_economia_pct()
     econ = avaliacao["economia_custo_pct"]
-    assert econ >= minimo, \
-        f"Economia do RL ({econ:.1f}%) abaixo do mínimo exigido ({minimo:.1f}%)"
+    assert econ >= minimo, f"Economia do RL ({econ:.1f}%) abaixo do mínimo exigido ({minimo:.1f}%)"
 
 
 def test_rl_reduz_dependencia_da_rede(avaliacao):
     """RL deve importar menos energia da rede do que 'sem agente'."""
-    assert avaliacao["reducao_rede_pct"] >= 0.0, \
+    assert avaliacao["reducao_rede_pct"] >= 0.0, (
         f"RL não reduziu a dependência da rede ({avaliacao['reducao_rede_pct']:.1f}%)"
+    )
 
 
 def test_custo_rl_finito_e_positivo(avaliacao):
@@ -131,6 +130,7 @@ def test_custo_rl_finito_e_positivo(avaliacao):
 
 
 # ── T3.2 — Comparação estatística pareada (RL × baselines) ─────────────
+
 
 @pytest.fixture(scope="session")
 def historicos_por_config(dados_reais, agentes_treinados):
@@ -142,15 +142,17 @@ def historicos_por_config(dados_reais, agentes_treinados):
     return {
         "sem": rodar_sem_agente_mes(dias, tarifa),
         "heur": rodar_heuristico_mes(dias, tarifa),
-        "rl":  rodar_rl_mes(dias, tarifa, agentes_treinados),
+        "rl": rodar_rl_mes(dias, tarifa, agentes_treinados),
     }
 
 
 def _reportar(nome: str, w: dict) -> None:
-    print(f"\n  [{nome}] métrica={w['metrica']}  "
-          f"média_RL={w['media_a']:.2f}  média_base={w['media_b']:.2f}  "
-          f"Δ={w['delta_medio']:+.2f}  z={w['z']:.2f}  p={w['p_valor']:.4f}  "
-          f"r={w['r']:.3f}  (n={w['n_efetivo']})")
+    print(
+        f"\n  [{nome}] métrica={w['metrica']}  "
+        f"média_RL={w['media_a']:.2f}  média_base={w['media_b']:.2f}  "
+        f"Δ={w['delta_medio']:+.2f}  z={w['z']:.2f}  p={w['p_valor']:.4f}  "
+        f"r={w['r']:.3f}  (n={w['n_efetivo']})"
+    )
 
 
 def test_pareado_rl_vs_sem_agente_custo(historicos_por_config):
@@ -161,7 +163,8 @@ def test_pareado_rl_vs_sem_agente_custo(historicos_por_config):
     da estatística.
     """
     w = comparar_metrica_pareada(
-        historicos_por_config["rl"], historicos_por_config["sem"], "custo_total_r")
+        historicos_por_config["rl"], historicos_por_config["sem"], "custo_total_r"
+    )
     _reportar("RL vs C0", w)
     assert w["delta_medio"] <= 1e-6, "RL custou mais que 'sem agente' na média"
     assert 0.0 <= w["p_valor"] <= 1.0 and w["r"] >= 0.0
@@ -174,7 +177,8 @@ def test_pareado_rl_vs_heuristico_bem_formado(historicos_por_config):
     reportado para o Capítulo 5; aqui validamos a máquina de comparação.
     """
     w = comparar_metrica_pareada(
-        historicos_por_config["rl"], historicos_por_config["heur"], "custo_total_r")
+        historicos_por_config["rl"], historicos_por_config["heur"], "custo_total_r"
+    )
     _reportar("RL vs C1", w)
     assert w["n_efetivo"] >= 0
     assert 0.0 <= w["p_valor"] <= 1.0
@@ -184,7 +188,8 @@ def test_pareado_rl_vs_heuristico_bem_formado(historicos_por_config):
 def test_pareado_funciona_para_autossuficiencia(historicos_por_config):
     """A comparação pareada vale para qualquer métrica 4.1, não só custo."""
     w = comparar_metrica_pareada(
-        historicos_por_config["rl"], historicos_por_config["sem"], "autossuficiencia")
+        historicos_por_config["rl"], historicos_por_config["sem"], "autossuficiencia"
+    )
     _reportar("RL vs C0", w)
     assert w["metrica"] == "autossuficiencia"
     assert 0.0 <= w["p_valor"] <= 1.0
@@ -202,5 +207,4 @@ def test_reprodutibilidade_mesma_semente(dados_reais, treino_fn, seed_teste):
     c1 = resumo_mes([rodar_rl(d, tarifa, ag1) for d in dias])[0]
     c2 = resumo_mes([rodar_rl(d, tarifa, ag2) for d in dias])[0]
 
-    assert c1 == pytest.approx(c2, rel=1e-9), \
-        f"Treinos com mesma semente divergiram: {c1} != {c2}"
+    assert c1 == pytest.approx(c2, rel=1e-9), f"Treinos com mesma semente divergiram: {c1} != {c2}"

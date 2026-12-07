@@ -25,6 +25,7 @@ o throughput máximo (30 kWh = 1,25 ciclo) fica abaixo de `CICLOS_ALVO_MAX`, ent
 `excesso_ciclos` é 0; bomba e secador seguem cronograma fixo, então só o bit do pivô
 de `a_cons` tem efeito.
 """
+
 from __future__ import annotations
 
 import math
@@ -32,7 +33,6 @@ import random
 import time
 
 from smarty_energy.config import N_ACOES_ARMAZENAMENTO
-
 
 # ══════════════════════════════════════════════════════════════════════════
 #  BLOCO 1 — PESOS DA FUNÇÃO DE ENERGIA           ◄── REVISAR AQUI
@@ -54,12 +54,10 @@ PESOS_ENERGIA = {
     # Peso do custo de energia importada (R$/dia). É a âncora da escala:
     # deixe em 1.0 e calibre os demais em relação a ele.
     "w_custo": 1.0,
-
     # Pico de importação horária (kW). Proxy de demanda contratada: na tarifa
     # Azul o pico também é faturado, e achatá-lo é ganho real mesmo com o
     # mesmo kWh total. Suba para 1.0–2.0 se quiser priorizar peak shaving.
     "w_pico": 0.5,
-
     # Receita de exportação: Σ(exportacao × tarifa). Entra com sinal NEGATIVO
     # (é um bônus). 1.0 = compensação 1:1 com a tarifa cheia. Na prática a
     # injeção é remunerada abaixo da tarifa (TUSD Fio B) — 0.3–0.6 é mais
@@ -69,12 +67,10 @@ PESOS_ENERGIA = {
     # remunerada (custo_r = importação × tarifa). Peso zerado para que a
     # função de energia do SA não premie algo que o ambiente não paga.
     "w_exportacao": 0.0,
-
     # ── Segurança operacional (violações soft) ────────────────────────────
     # Horas com SoC abaixo de soc_min_pct (15 %). Máx. 24 → contribuição de
     # até 120. Alto de propósito: o plano nunca deve trocar segurança por R$.
     "w_soc_critico": 5.0,
-
     # Déficit de SoC no fim do dia, em pontos percentuais abaixo de
     # SOC_ALVO_FINAL. ESTE É O PESO MAIS IMPORTANTE DA FORMULAÇÃO.
     # Sem ele, o ótimo offline é trivial e desonesto: descarregar a bateria
@@ -84,15 +80,12 @@ PESOS_ENERGIA = {
     # comparar com um trapaceiro. Zere-o apenas para medir o limite inferior
     # "sem restrição terminal" (e diga isso no texto).
     "w_soc_final": 0.8,
-
     # Violação do limite do PCC (65,8 kW), por hora. O ambiente já satura a
     # potência, então isto pune o plano que *tentou* violar.
     "w_pcc": 8.0,
-
     # Horas em que o consumo bateu o teto do gerente. Bater o teto significa
     # demanda reprimida (o ambiente corta com min(consumo, teto)).
     "w_teto": 2.0,
-
     # ── Produção agrícola ─────────────────────────────────────────────────
     # kWh nominais não consumidos por corte de carga. É o preço de deixar de
     # produzir. Sem este termo o SA desliga tudo e "economiza" 100 %.
@@ -101,12 +94,10 @@ PESOS_ENERGIA = {
     # portanto ainda permissivo. Suba para ~1.0 para tratar produção como
     # quase inviolável.
     "w_corte": 0.3,
-
     # Déficit da meta diária do secador (kWh abaixo de secador_meta_kwh).
     # O ambiente tem resgate automático, então isto é defensivo — mas é o
     # que impede o SA de explorar alguma brecha do resgate.
     "w_meta_secador": 10.0,
-
     # Horas faltantes do ciclo diário de irrigação (pivô).
     #
     # ⚠ FECHA UMA BRECHA REAL DO AMBIENTE — leia antes de mexer.
@@ -130,7 +121,6 @@ PESOS_ENERGIA = {
     # Só é cobrado em dias cuja base traz irrigação programada.
     # Zere para reproduzir a permissividade do ambiente (e reportar o efeito).
     "w_meta_pivo": 8.0,
-
     # ── Degradação do ativo ───────────────────────────────────────────────
     # Ciclos equivalentes acima de CICLOS_ALVO_MAX. Sem isso o SA cicla a
     # bateria ao máximo permitido todo dia para arbitrar centavos, o que
@@ -142,7 +132,7 @@ PESOS_ENERGIA = {
 # Alvo de SoC ao final do dia (%). Default = soc_inicial do config (50 %),
 # ou seja: o plano deve devolver a bateria como a encontrou. É a condição
 # que torna o plano diário sustentável e a comparação com o RL honesta.
-SOC_ALVO_FINAL = None   # None → usa CONFIG["soc_alvo_final_pct"] (50 %)
+SOC_ALVO_FINAL = None  # None → usa CONFIG["soc_alvo_final_pct"] (50 %)
 
 # Ciclos equivalentes diários tolerados sem penalidade.
 # O ambiente já limita o throughput a bat_throughput_max_kwh (48 kWh = 2
@@ -159,22 +149,19 @@ SA = {
     # ── Orçamento de busca ────────────────────────────────────────────────
     # Avaliações por dia = N_NIVEIS × L_CADEIA. Cada avaliação simula 24 h
     # (~0,2 ms). 400 × 60 = 24 mil avaliações/dia ≈ 7 s/dia ≈ 3,5 min no mês.
-    "N_NIVEIS": 400,      # nº de patamares de temperatura
-    "L_CADEIA": 60,       # iterações por patamar (comprimento da cadeia de Markov)
-
+    "N_NIVEIS": 400,  # nº de patamares de temperatura
+    "L_CADEIA": 60,  # iterações por patamar (comprimento da cadeia de Markov)
     # ── Temperatura inicial ───────────────────────────────────────────────
     # Automático: T0 = −ΔE̅_subida / ln(CHI_INICIAL), medido em
     # N_AMOSTRAS_T0 movimentos aleatórios a partir da solução inicial.
     "T0_AUTOMATICO": True,
-    "CHI_INICIAL": 0.80,      # taxa de aceitação alvo no primeiro patamar
+    "CHI_INICIAL": 0.80,  # taxa de aceitação alvo no primeiro patamar
     "N_AMOSTRAS_T0": 400,
-    "T0_MANUAL": 25.0,        # usado só se T0_AUTOMATICO = False
-
+    "T0_MANUAL": 25.0,  # usado só se T0_AUTOMATICO = False
     # ── Temperatura final ─────────────────────────────────────────────────
     # Fração de T0 em que a busca é considerada congelada. Usada pelos
     # esquemas com alvo (exponencial_alvo, linear) e como critério de parada.
     "TF_FRACAO_T0": 1e-3,
-
     # ── Esquema de resfriamento ───────────────────────────────────────────
     # "geometrica" | "exponencial_alvo" | "linear" | "cauchy" |
     # "logaritmica" | "adaptativa"      (ver ESQUEMAS_RESFRIAMENTO)
@@ -195,43 +182,37 @@ SA = {
     # recozimento clássico, sem reaquecimento), use "exponencial_alvo" — ficou
     # 0,7 % atrás em energia e é o segundo melhor.
     "ESQUEMA": "adaptativa",
-    "ALPHA_GEOMETRICA": 0.97,   # razão da PG; vale em "geometrica" e "adaptativa"
-
+    "ALPHA_GEOMETRICA": 0.97,  # razão da PG; vale em "geometrica" e "adaptativa"
     # ── Reaquecimento (só no esquema "adaptativa") ────────────────────────
-    "PACIENCIA_REAQUECIMENTO": 40,   # patamares sem melhora antes de reaquecer
-    "FATOR_REAQUECIMENTO": 3.0,      # T ← T × fator (e volta para a melhor solução)
+    "PACIENCIA_REAQUECIMENTO": 40,  # patamares sem melhora antes de reaquecer
+    "FATOR_REAQUECIMENTO": 3.0,  # T ← T × fator (e volta para a melhor solução)
     # Teto de reaquecimentos. Sem ele a busca nunca congela: cada estagnação
     # puxa a temperatura de volta para cima e o fim da curva fica tão quente
     # quanto o começo — foi o que aconteceu na primeira versão deste arquivo.
     # Com o teto, o último trecho sempre esfria monotonicamente.
     "MAX_REAQUECIMENTOS": 3,
-
     # ── Parada antecipada ─────────────────────────────────────────────────
     # Encerra se passar tantos patamares sem melhorar a melhor energia.
     # None desliga (roda o orçamento inteiro). Mantenha bem acima de
     # PACIENCIA_REAQUECIMENTO, senão a busca morre antes de reaquecer.
     "PACIENCIA_PARADA": 120,
-
     # ── Intensificação ────────────────────────────────────────────────────
     # Volta a solução corrente para a melhor conhecida a cada N patamares
     # sem melhora (0 desliga). Diferente do reaquecimento: só reposiciona,
     # não mexe na temperatura.
     "RETORNO_AO_MELHOR": 40,
-
     # ── Perturbação ───────────────────────────────────────────────────────
     # Nº de operadores aplicados por movimento. Com adaptativa=True, o
     # movimento é largo quando quente e fica pontual quando frio — o SA
     # explora no começo e refina no fim.
     "PERTURBACAO_ADAPTATIVA": True,
-    "MUTACOES_MAX": 4,      # nº máximo de operadores por movimento (quente)
-    "BLOCO_MAX_HORAS": 6,   # comprimento máx. dos operadores de bloco
+    "MUTACOES_MAX": 4,  # nº máximo de operadores por movimento (quente)
+    "BLOCO_MAX_HORAS": 6,  # comprimento máx. dos operadores de bloco
     "DESLOCAMENTO_MAX": 4,  # deslocamento circular máx., em horas
-
     # ── Multi-start ───────────────────────────────────────────────────────
     # Repetições independentes por dia; fica a melhor. >1 reduz a variância
     # entre execuções, ao custo linear de tempo.
     "N_REINICIOS": 2,
-
     # ── Solução inicial ───────────────────────────────────────────────────
     # "heuristico" — parte do plano do C1 (garante SA ≤ C1 por construção,
     #                pois o melhor é sempre memorizado). Recomendado.
@@ -239,18 +220,15 @@ SA = {
     #                sozinha, sem herdar conhecimento de domínio).
     # "sem_agente" — parte do C0 (manter / não cortar / teto liberal).
     "INICIALIZACAO": "heuristico",
-
     # ── Espaço de ações ───────────────────────────────────────────────────
     # True remove o bit inerte da bomba de a_cons (ver docstring).
     "REDUZIR_ESPACO_CONSUMO": True,
-
     # ── Desempenho ────────────────────────────────────────────────────────
     # Pré-converte o dia para dicts, evitando o overhead do pandas no laço
     # (23× mais rápido; ver DiaRapido). A equivalência é conferida na
     # partida por `verificar_adaptador`. Desligue com --sem-atalho se
     # desconfiar do resultado — a busca é idêntica, só mais lenta.
     "USAR_ADAPTADOR": True,
-
     # ── Reprodutibilidade ─────────────────────────────────────────────────
     "SEMENTE": 42,
 }
@@ -259,12 +237,12 @@ SA = {
 # Os três primeiros são temporais e carregam a maior parte do ganho:
 # neste problema o dinheiro está em *quando* se consome, não em quanto.
 PESOS_VIZINHANCA = {
-    "pontual":        30,   # 1 hora, 1 dimensão, novo valor
-    "bloco":          20,   # k horas consecutivas, 1 dimensão, mesmo valor
-    "deslocar":       18,   # desloca a série de 1 dimensão em ±d horas (circular)
-    "trocar":         18,   # troca os valores de 1 dimensão entre 2 horas
-    "reverter_bloco":  8,   # inverte a ordem de um bloco de horas
-    "hora_completa":   6,   # sorteia as 3 dimensões de 1 hora
+    "pontual": 30,  # 1 hora, 1 dimensão, novo valor
+    "bloco": 20,  # k horas consecutivas, 1 dimensão, mesmo valor
+    "deslocar": 18,  # desloca a série de 1 dimensão em ±d horas (circular)
+    "trocar": 18,  # troca os valores de 1 dimensão entre 2 horas
+    "reverter_bloco": 8,  # inverte a ordem de um bloco de horas
+    "hora_completa": 6,  # sorteia as 3 dimensões de 1 hora
 }
 
 
@@ -279,6 +257,7 @@ PESOS_VIZINHANCA = {
 # `adaptativa` não aparece aqui: ela usa "geometrica" como base e é tratada
 # no laço principal, onde tem acesso ao histórico de estagnação.
 
+
 def _resfr_geometrica(t0: float, tf: float, k: int, n: int, alpha: float) -> float:
     """PG clássica de Kirkpatrick: T_k = T0 · α^k.
 
@@ -286,7 +265,7 @@ def _resfr_geometrica(t0: float, tf: float, k: int, n: int, alpha: float) -> flo
     se você mudar o orçamento, T_final muda junto. Use quando quiser
     controlar a *taxa* de resfriamento, não o ponto de chegada.
     """
-    return t0 * (alpha ** k)
+    return t0 * (alpha**k)
 
 
 def _resfr_exponencial_alvo(t0: float, tf: float, k: int, n: int, alpha: float) -> float:
@@ -334,12 +313,12 @@ def _resfr_logaritmica(t0: float, tf: float, k: int, n: int, alpha: float) -> fl
 
 
 ESQUEMAS_RESFRIAMENTO = {
-    "geometrica":       _resfr_geometrica,
+    "geometrica": _resfr_geometrica,
     "exponencial_alvo": _resfr_exponencial_alvo,
-    "linear":           _resfr_linear,
-    "cauchy":           _resfr_cauchy,
-    "logaritmica":      _resfr_logaritmica,
-    "adaptativa":       _resfr_geometrica,   # base + reaquecimento no laço
+    "linear": _resfr_linear,
+    "cauchy": _resfr_cauchy,
+    "logaritmica": _resfr_logaritmica,
+    "adaptativa": _resfr_geometrica,  # base + reaquecimento no laço
 }
 
 
@@ -358,7 +337,7 @@ DIM_ARM, DIM_CONS, DIM_GER = 0, 1, 2
 _ACOES_ARM = tuple(range(N_ACOES_ARMAZENAMENTO))
 _ACOES_GER = (0, 1, 2)
 _ACOES_CONS_COMPLETO = (0, 1, 2, 3, 4, 5, 6, 7)
-_ACOES_CONS_REDUZIDO = (0, 1)   # bits 1 (bomba) e 2 (secador) removidos: são inertes
+_ACOES_CONS_REDUZIDO = (0, 1)  # bits 1 (bomba) e 2 (secador) removidos: são inertes
 
 
 def valores_por_dimensao() -> tuple[tuple[int, ...], ...]:
@@ -393,8 +372,7 @@ def plano_do_historico(historico: list[dict]) -> list[list[int]]:
     Usado para o warm start: roda o C1 (ou o C0) uma vez e lê as ações que
     ele escolheu, transformando uma política em ponto de partida da busca.
     """
-    return projetar([[int(h["a_arm"]), int(h["a_cons"]), int(h["a_ger"])]
-                     for h in historico])
+    return projetar([[int(h["a_arm"]), int(h["a_cons"]), int(h["a_ger"])] for h in historico])
 
 
 # ── Operadores de vizinhança ──────────────────────────────────────────────
@@ -402,6 +380,7 @@ def plano_do_historico(historico: list[dict]) -> list[list[int]]:
 # anterior) para permitir desfazer o movimento sem copiar a matriz inteira.
 # Copiar 72 inteiros por iteração seria barato, mas o desfazer deixa o laço
 # alocação-zero, o que importa quando são milhões de avaliações.
+
 
 def _op_pontual(plano, rng, dom) -> list[tuple]:
     h = rng.randrange(N_HORAS)
@@ -478,12 +457,12 @@ def _op_hora_completa(plano, rng, dom) -> list[tuple]:
 
 
 _OPERADORES = {
-    "pontual":        _op_pontual,
-    "bloco":          _op_bloco,
-    "deslocar":       _op_deslocar,
-    "trocar":         _op_trocar,
+    "pontual": _op_pontual,
+    "bloco": _op_bloco,
+    "deslocar": _op_deslocar,
+    "trocar": _op_trocar,
     "reverter_bloco": _op_reverter_bloco,
-    "hora_completa":  _op_hora_completa,
+    "hora_completa": _op_hora_completa,
 }
 
 
@@ -527,8 +506,10 @@ def desfazer(plano, log: list[tuple]) -> None:
 # históricos bit a bit idênticos. `verificar_adaptador()` confere essa
 # equivalência em tempo de execução — não é otimização na fé.
 
+
 class _LinhasIndexadas:
     """Emula `df.iloc` para acesso posicional por hora."""
+
     __slots__ = ("_linhas",)
 
     def __init__(self, linhas):
@@ -540,14 +521,17 @@ class _LinhasIndexadas:
 
 class DiaRapido:
     """Visão somente-leitura de um dia, com a interface que o env consome."""
+
     __slots__ = ("iloc", "_df")
 
     def __init__(self, df):
         self._df = df
-        self.iloc = _LinhasIndexadas([
-            {k: (float(v) if k != "data" else v) for k, v in linha.items()}
-            for linha in df.to_dict("records")
-        ])
+        self.iloc = _LinhasIndexadas(
+            [
+                {k: (float(v) if k != "data" else v) for k, v in linha.items()}
+                for linha in df.to_dict("records")
+            ]
+        )
 
     def reset_index(self, drop=True):
         return self
@@ -576,8 +560,7 @@ def verificar_adaptador(dados_dia, tarifa_24h, cfg, rng) -> None:
         for chave, v1 in h1[i].items():
             v2 = h2[i][chave]
             iguais = (abs(v1 - v2) < 1e-12) if isinstance(v1, float) else (v1 == v2)
-            assert iguais, (f"DiaRapido divergiu em h={i} campo={chave!r}: "
-                            f"{v1!r} != {v2!r}")
+            assert iguais, f"DiaRapido divergiu em h={i} campo={chave!r}: {v1!r} != {v2!r}"
     assert abs(soc1 - soc2) < 1e-12, "DiaRapido divergiu no SoC final"
     assert abs(sec1 - sec2) < 1e-12, "DiaRapido divergiu na meta do secador"
 
@@ -637,13 +620,15 @@ def componentes_energia(historico, env, cfg, ctx: dict | None = None) -> dict:
     # `teto_excedido` não é gravado no histórico; recomposto a partir do
     # consumo realizado e do teto que o gerente escolheu naquela hora
     # (mesma condição de environment.py: consumo >= teto × 0,99).
-    n_teto = sum(1 for h in historico
-                 if h["consumo_kw"] >= TETOS_KW[h["a_ger"]] * 0.99)
+    n_teto = sum(1 for h in historico if h["consumo_kw"] >= TETOS_KW[h["a_ger"]] * 0.99)
 
     kwh_cortado = sum(h["kwh_cortado"] for h in historico)
 
-    alvo = (SOC_ALVO_FINAL if SOC_ALVO_FINAL is not None
-            else cfg.get("soc_alvo_final_pct", cfg["soc_inicial_pct"]))
+    alvo = (
+        SOC_ALVO_FINAL
+        if SOC_ALVO_FINAL is not None
+        else cfg.get("soc_alvo_final_pct", cfg["soc_inicial_pct"])
+    )
     deficit_soc_final = max(0.0, alvo - env.soc)
 
     deficit_secador = max(0.0, cfg["secador_meta_kwh"] - env.secador_kwh_ac)
@@ -652,8 +637,9 @@ def componentes_energia(historico, env, cfg, ctx: dict | None = None) -> dict:
     # cobrado se a base programou irrigação naquele dia — caso contrário
     # exigir 8 h seria inventar demanda que não existe.
     horas_pivo = sum(1 for h in historico if h["pivo_kw_consumido"] > 0.0)
-    deficit_pivo_h = (max(0, cfg["pivo_horas_alvo"] - horas_pivo)
-                      if ctx.get("pivo_programado", False) else 0)
+    deficit_pivo_h = (
+        max(0, cfg["pivo_horas_alvo"] - horas_pivo) if ctx.get("pivo_programado", False) else 0
+    )
 
     cap = cfg["bateria_cap_kwh"]
     throughput = sum(h["bat_carga"] + h["bat_descarga"] for h in historico)
@@ -682,30 +668,30 @@ def energia(comp: dict) -> float:
     """Combina os componentes com PESOS_ENERGIA. Menor é melhor."""
     w = PESOS_ENERGIA
     return (
-        w["w_custo"]         * comp["custo"]
-        + w["w_pico"]          * comp["pico"]
-        + w["w_soc_critico"]   * comp["n_soc_critico"]
-        + w["w_soc_final"]     * comp["deficit_soc_final"]
-        + w["w_pcc"]           * comp["n_pcc"]
-        + w["w_teto"]          * comp["n_teto"]
-        + w["w_corte"]         * comp["kwh_cortado"]
-        + w["w_meta_secador"]  * comp["deficit_secador"]
-        + w["w_meta_pivo"]     * comp["deficit_pivo_h"]
-        + w["w_ciclos"]        * comp["excesso_ciclos"]
-        - w["w_exportacao"]    * comp["receita_export"]
+        w["w_custo"] * comp["custo"]
+        + w["w_pico"] * comp["pico"]
+        + w["w_soc_critico"] * comp["n_soc_critico"]
+        + w["w_soc_final"] * comp["deficit_soc_final"]
+        + w["w_pcc"] * comp["n_pcc"]
+        + w["w_teto"] * comp["n_teto"]
+        + w["w_corte"] * comp["kwh_cortado"]
+        + w["w_meta_secador"] * comp["deficit_secador"]
+        + w["w_meta_pivo"] * comp["deficit_pivo_h"]
+        + w["w_ciclos"] * comp["excesso_ciclos"]
+        - w["w_exportacao"] * comp["receita_export"]
     )
 
 
 def energia_do_plano(dados_dia, tarifa_24h, plano, cfg, ctx=None) -> float:
     """Avaliação completa: simula o dia e devolve a energia escalar."""
-    historico, env = rodar_plano(dados_dia, tarifa_24h, plano, cfg,
-                                 (ctx or {}).get("soc_inicial"))
+    historico, env = rodar_plano(dados_dia, tarifa_24h, plano, cfg, (ctx or {}).get("soc_inicial"))
     return energia(componentes_energia(historico, env, cfg, ctx))
 
 
 # ══════════════════════════════════════════════════════════════════════════
 #  BLOCO 6 — NÚCLEO DO RECOZIMENTO SIMULADO
 # ══════════════════════════════════════════════════════════════════════════
+
 
 def calibrar_t0(dados_dia, tarifa_24h, plano_base, cfg, rng, dom, ctx) -> float:
     """Temperatura inicial pela taxa de aceitação alvo (Ben-Ameur, 2004).
@@ -739,8 +725,16 @@ def calibrar_t0(dados_dia, tarifa_24h, plano_base, cfg, rng, dom, ctx) -> float:
     return max(1e-9, -media / math.log(chi))
 
 
-def recozer(dados_dia, tarifa_24h, cfg, rng, *, traco: list | None = None,
-            id_dia: int = 0, soc_inicial: float | None = None) -> dict:
+def recozer(
+    dados_dia,
+    tarifa_24h,
+    cfg,
+    rng,
+    *,
+    traco: list | None = None,
+    id_dia: int = 0,
+    soc_inicial: float | None = None,
+) -> dict:
     """Recozimento simulado para UM dia. Devolve o melhor plano encontrado.
 
     Estrutura do laço (Metropolis com patamares):
@@ -766,7 +760,7 @@ def recozer(dados_dia, tarifa_24h, cfg, rng, *, traco: list | None = None,
     if SA["USAR_ADAPTADOR"] and not isinstance(dados_dia, DiaRapido):
         dados_dia = DiaRapido(dados_dia)
     ctx = contexto_dia(dados_dia)
-    ctx["soc_inicial"] = soc_inicial   # ADAPTAÇÃO: SOC herdado do dia anterior
+    ctx["soc_inicial"] = soc_inicial  # ADAPTAÇÃO: SOC herdado do dia anterior
 
     # ── Solução inicial ───────────────────────────────────────────────────
     from smarty_energy.evaluation import rodar_heuristico, rodar_sem_agente
@@ -782,15 +776,18 @@ def recozer(dados_dia, tarifa_24h, cfg, rng, *, traco: list | None = None,
         raise ValueError(f"INICIALIZACAO desconhecida: {modo!r}")
 
     # ── Temperaturas ──────────────────────────────────────────────────────
-    t0 = (calibrar_t0(dados_dia, tarifa_24h, plano, cfg, rng, dom, ctx)
-          if SA["T0_AUTOMATICO"] else SA["T0_MANUAL"])
+    t0 = (
+        calibrar_t0(dados_dia, tarifa_24h, plano, cfg, rng, dom, ctx)
+        if SA["T0_AUTOMATICO"]
+        else SA["T0_MANUAL"]
+    )
     tf = t0 * SA["TF_FRACAO_T0"]
     n_niveis = SA["N_NIVEIS"]
     l_cadeia = SA["L_CADEIA"]
     esquema = SA["ESQUEMA"]
     func_t = ESQUEMAS_RESFRIAMENTO[esquema]
     alpha = SA["ALPHA_GEOMETRICA"]
-    adaptativa = (esquema == "adaptativa")
+    adaptativa = esquema == "adaptativa"
 
     e_atual = energia_do_plano(dados_dia, tarifa_24h, plano, cfg, ctx)
     melhor_plano = [linha[:] for linha in plano]
@@ -799,9 +796,9 @@ def recozer(dados_dia, tarifa_24h, cfg, rng, *, traco: list | None = None,
     niveis_sem_melhora = 0
     n_reaquecimentos = 0
     n_avaliacoes = 0
-    taxas = []          # aceitação total por patamar (inclui movimentos neutros)
-    taxas_subida = []   # aceitação só dos movimentos de subida — o diagnóstico
-    neutros = []        # fração de movimentos com ΔE = 0 (platôs do espaço)
+    taxas = []  # aceitação total por patamar (inclui movimentos neutros)
+    taxas_subida = []  # aceitação só dos movimentos de subida — o diagnóstico
+    neutros = []  # fração de movimentos com ΔE = 0 (platôs do espaço)
     # No esquema adaptativo a temperatura é uma variável de estado (decai por
     # α a cada patamar e é multiplicada no reaquecimento), em vez de função
     # fechada de k — é o que permite reaquecer e voltar a esfriar a partir
@@ -825,12 +822,12 @@ def recozer(dados_dia, tarifa_24h, cfg, rng, *, traco: list | None = None,
             n_mov = 1
 
         aceitos = 0
-        n_subida = 0          # movimentos com ΔE > 0 propostos neste patamar
-        n_subida_ok = 0       # ...e aceitos pelo critério de Metropolis
-        n_neutro = 0          # ΔE == 0 (platôs do espaço de ações)
+        n_subida = 0  # movimentos com ΔE > 0 propostos neste patamar
+        n_subida_ok = 0  # ...e aceitos pelo critério de Metropolis
+        n_neutro = 0  # ΔE == 0 (platôs do espaço de ações)
         for _ in range(l_cadeia):
             log = perturbar(plano, rng, dom, n_mov)
-            if not log:                       # operador degenerado (troca h1==h2)
+            if not log:  # operador degenerado (troca h1==h2)
                 continue
             e_novo = energia_do_plano(dados_dia, tarifa_24h, plano, cfg, ctx)
             n_avaliacoes += 1
@@ -855,7 +852,7 @@ def recozer(dados_dia, tarifa_24h, cfg, rng, *, traco: list | None = None,
                 if e_atual < melhor_e - 1e-12:
                     melhor_e = e_atual
                     melhor_plano = [linha[:] for linha in plano]
-                    niveis_sem_melhora = -1   # vira 0 no incremento do fim do nível
+                    niveis_sem_melhora = -1  # vira 0 no incremento do fim do nível
             else:
                 desfazer(plano, log)
 
@@ -872,22 +869,30 @@ def recozer(dados_dia, tarifa_24h, cfg, rng, *, traco: list | None = None,
         niveis_sem_melhora += 1
 
         if traco is not None:
-            traco.append({
-                "dia": id_dia, "nivel": k, "temperatura": temp,
-                "energia_atual": e_atual, "melhor_energia": melhor_e,
-                "taxa_aceitacao": taxa, "taxa_subida": taxa_subida,
-                "fracao_neutros": n_neutro / max(1, l_cadeia),
-                "n_movimentos": n_mov,
-            })
+            traco.append(
+                {
+                    "dia": id_dia,
+                    "nivel": k,
+                    "temperatura": temp,
+                    "energia_atual": e_atual,
+                    "melhor_energia": melhor_e,
+                    "taxa_aceitacao": taxa,
+                    "taxa_subida": taxa_subida,
+                    "fracao_neutros": n_neutro / max(1, l_cadeia),
+                    "n_movimentos": n_mov,
+                }
+            )
 
         # ── Reaquecimento (só no esquema adaptativa) ──────────────────────
         # Sobe a temperatura corrente e volta para a melhor solução; a partir
         # do próximo patamar o decaimento geométrico recomeça daí. O teto em
         # T0 impede que reaquecimentos sucessivos façam a busca escapar para
         # cima e nunca mais congelar.
-        if (adaptativa
-                and niveis_sem_melhora >= SA["PACIENCIA_REAQUECIMENTO"]
-                and n_reaquecimentos < SA["MAX_REAQUECIMENTOS"]):
+        if (
+            adaptativa
+            and niveis_sem_melhora >= SA["PACIENCIA_REAQUECIMENTO"]
+            and n_reaquecimentos < SA["MAX_REAQUECIMENTOS"]
+        ):
             temp_estado = min(t0, temp_estado * SA["FATOR_REAQUECIMENTO"])
             plano = [linha[:] for linha in melhor_plano]
             e_atual = melhor_e
@@ -913,7 +918,9 @@ def recozer(dados_dia, tarifa_24h, cfg, rng, *, traco: list | None = None,
         "componentes": componentes_energia(historico, env, cfg, ctx),
         "historico": historico,
         "diagnostico": {
-            "t0": t0, "tf": tf, "esquema": esquema,
+            "t0": t0,
+            "tf": tf,
+            "esquema": esquema,
             "niveis_executados": len(taxas),
             "n_avaliacoes": n_avaliacoes,
             "n_reaquecimentos": n_reaquecimentos,
@@ -940,9 +947,16 @@ def _quarto(xs, qual: str):
     return xs[:k] if qual == "ini" else xs[-k:]
 
 
-def otimizar_dias(dias, tarifa_24h, cfg, *, propagar_soc: bool = True,
-                  soc_inicial: float | None = None, primeiro_indice: int = 0,
-                  verbose: bool = True) -> list[dict]:
+def otimizar_dias(
+    dias,
+    tarifa_24h,
+    cfg,
+    *,
+    propagar_soc: bool = True,
+    soc_inicial: float | None = None,
+    primeiro_indice: int = 0,
+    verbose: bool = True,
+) -> list[dict]:
     """Roda o SA em cada dia, em ordem, com multi-start por dia.
 
     ADAPTAÇÃO: com `propagar_soc=True` (protocolo da Tabela II) o dia d começa
@@ -961,8 +975,7 @@ def otimizar_dias(dias, tarifa_24h, cfg, *, propagar_soc: bool = True,
         t0 = time.perf_counter()
         melhor = None
         for _ in range(max(1, SA["N_REINICIOS"])):
-            res = recozer(dia, tarifa_24h, cfg, rng, id_dia=primeiro_indice + i,
-                          soc_inicial=soc)
+            res = recozer(dia, tarifa_24h, cfg, rng, id_dia=primeiro_indice + i, soc_inicial=soc)
             if melhor is None or res["energia"] < melhor["energia"]:
                 melhor = res
         melhor["soc_inicial"] = soc if soc is not None else cfg["soc_inicial_pct"]
@@ -973,10 +986,13 @@ def otimizar_dias(dias, tarifa_24h, cfg, *, propagar_soc: bool = True,
         if verbose:
             c, d = melhor["componentes"], melhor["diagnostico"]
             data = dia["data"].iloc[0].strftime("%d/%m")
-            print(f"  dia {i+1:>2}/{len(dias)} ({data})  E={melhor['energia']:>8.2f}  "
-                  f"R${c['custo']:>7.2f}  SoC {melhor['soc_inicial']:>5.1f}→{c['soc_final']:>5.1f}%  "
-                  f"subida {d['subida_primeiro_quarto']*100:>4.0f}%→{d['subida_ultimo_quarto']*100:>4.1f}%  "
-                  f"{melhor['t_otimizacao_s']:.1f}s", flush=True)
+            print(
+                f"  dia {i + 1:>2}/{len(dias)} ({data})  E={melhor['energia']:>8.2f}  "
+                f"R${c['custo']:>7.2f}  SoC {melhor['soc_inicial']:>5.1f}→{c['soc_final']:>5.1f}%  "
+                f"subida {d['subida_primeiro_quarto'] * 100:>4.0f}%→{d['subida_ultimo_quarto'] * 100:>4.1f}%  "
+                f"{melhor['t_otimizacao_s']:.1f}s",
+                flush=True,
+            )
     if verbose:
         print(f"\n  SA concluído em {time.perf_counter() - t_ini:.1f} s", flush=True)
     return resultados

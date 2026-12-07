@@ -26,7 +26,7 @@ Eixo 2 do benchmark (custo operacional). Respostas inválidas/erros acionam o
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .agents import AgentesHeuristicos
 from .config import CONFIG, N_ACOES_ARMAZENAMENTO
@@ -35,8 +35,8 @@ from .config import CONFIG, N_ACOES_ARMAZENAMENTO
 # Espaço de ações (fonte única da verdade — usada no schema das tools)
 # ──────────────────────────────────────────────────────────────
 ACOES_ARM = tuple(range(N_ACOES_ARMAZENAMENTO))
-ACOES_CONS = tuple(range(8))       # bits: 1=pivo 2=bomba 4=secador (0..7)
-ACOES_GER = (0, 1, 2)              # 0=conservador(20kW) 1=moderado(30kW) 2=liberal(40kW)
+ACOES_CONS = tuple(range(8))  # bits: 1=pivo 2=bomba 4=secador (0..7)
+ACOES_GER = (0, 1, 2)  # 0=conservador(20kW) 1=moderado(30kW) 2=liberal(40kW)
 
 
 @dataclass
@@ -47,6 +47,7 @@ class RespostaDecisor:
     (erro de rede, timeout, JSON malformado) — nesse caso ``erro`` descreve o
     motivo e a política aciona o fallback.
     """
+
     acoes: tuple[int, int, int] | None
     tokens_in: int = 0
     tokens_out: int = 0
@@ -57,6 +58,7 @@ class RespostaDecisor:
 @dataclass
 class EventoDecisao:
     """Métrica operacional de uma decisão (Eixo 2 do benchmark)."""
+
     hora: int
     latencia_ms: float
     tokens_in: int
@@ -72,7 +74,7 @@ def acoes_validas(acoes) -> bool:
         a_arm, a_cons, a_ger = acoes
     except (TypeError, ValueError):
         return False
-    return (a_arm in ACOES_ARM and a_cons in ACOES_CONS and a_ger in ACOES_GER)
+    return a_arm in ACOES_ARM and a_cons in ACOES_CONS and a_ger in ACOES_GER
 
 
 class PoliticaLLM:
@@ -85,8 +87,7 @@ class PoliticaLLM:
         cfg      : configuração do ambiente.
     """
 
-    def __init__(self, decisor, *, fallback: AgentesHeuristicos | None = None,
-                 cfg: dict = CONFIG):
+    def __init__(self, decisor, *, fallback: AgentesHeuristicos | None = None, cfg: dict = CONFIG):
         self.decisor = decisor
         self.fallback = fallback or AgentesHeuristicos()
         self.cfg = cfg
@@ -122,11 +123,17 @@ class PoliticaLLM:
             fallback = True
             motivo = resp.erro or f"acao_invalida:{resp.acoes!r}"
 
-        self.eventos.append(EventoDecisao(
-            hora=int(est["hora"]), latencia_ms=latencia_ms,
-            tokens_in=resp.tokens_in, tokens_out=resp.tokens_out,
-            fallback=fallback, motivo=motivo, acoes=acoes,
-        ))
+        self.eventos.append(
+            EventoDecisao(
+                hora=int(est["hora"]),
+                latencia_ms=latencia_ms,
+                tokens_in=resp.tokens_in,
+                tokens_out=resp.tokens_out,
+                fallback=fallback,
+                motivo=motivo,
+                acoes=acoes,
+            )
+        )
         return acoes
 
     # -- agregados para o relatório de trade-off --------------------------
@@ -138,14 +145,14 @@ class PoliticaLLM:
         lat = sorted(e.latencia_ms for e in ev)
         n = len(lat)
         return {
-            "n_decisoes"   : n,
+            "n_decisoes": n,
             "latencia_ms_mediana": lat[n // 2],
-            "latencia_ms_p95"    : lat[min(n - 1, int(0.95 * n))],
-            "latencia_ms_media"  : sum(lat) / n,
-            "tokens_in_total"    : sum(e.tokens_in for e in ev),
-            "tokens_out_total"   : sum(e.tokens_out for e in ev),
-            "n_fallback"         : sum(1 for e in ev if e.fallback),
-            "taxa_fallback"      : sum(1 for e in ev if e.fallback) / n,
+            "latencia_ms_p95": lat[min(n - 1, int(0.95 * n))],
+            "latencia_ms_media": sum(lat) / n,
+            "tokens_in_total": sum(e.tokens_in for e in ev),
+            "tokens_out_total": sum(e.tokens_out for e in ev),
+            "n_fallback": sum(1 for e in ev if e.fallback),
+            "taxa_fallback": sum(1 for e in ev if e.fallback) / n,
         }
 
     def reset_eventos(self) -> None:
@@ -156,14 +163,17 @@ class PoliticaLLM:
 # Decisores
 # ──────────────────────────────────────────────────────────────
 
+
 def decisor_stub(acoes: tuple[int, int, int] = (1, 0, 2)):
     """Decisor offline determinístico (testes/validação sem custo de API).
 
     Por padrão devolve a política "sem agente" (manter/nada/liberal). Útil para
     validar que o harness LLM é plugável sem nenhuma chamada de rede.
     """
+
     def _decidir(est: dict) -> RespostaDecisor:
         return RespostaDecisor(acoes=acoes, tokens_in=0, tokens_out=0)
+
     return _decidir
 
 
@@ -176,6 +186,7 @@ def decisor_heuristico_simulado():
         stress = h.stress_financeiro(est)
         acoes = (h.armazenamento(est), h.consumo(est, stress), h.gerente(est, stress))
         return RespostaDecisor(acoes=acoes)
+
     return _decidir
 
 
@@ -190,12 +201,21 @@ TOOL_DECIDIR = {
     "input_schema": {
         "type": "object",
         "properties": {
-            "a_arm": {"type": "integer", "enum": list(ACOES_ARM),
-                      "description": "Bateria: 0=solar, 1=manter, 2/3/4=descarregar 25/50/100%, 5=rede"},
-            "a_cons": {"type": "integer", "enum": list(ACOES_CONS),
-                       "description": "Cortes (soma de bits): 1=pivô, 2=bomba, 4=secador; 0=nenhum"},
-            "a_ger": {"type": "integer", "enum": list(ACOES_GER),
-                      "description": "Teto de consumo: 0=20kW, 1=30kW, 2=40kW"},
+            "a_arm": {
+                "type": "integer",
+                "enum": list(ACOES_ARM),
+                "description": "Bateria: 0=solar, 1=manter, 2/3/4=descarregar 25/50/100%, 5=rede",
+            },
+            "a_cons": {
+                "type": "integer",
+                "enum": list(ACOES_CONS),
+                "description": "Cortes (soma de bits): 1=pivô, 2=bomba, 4=secador; 0=nenhum",
+            },
+            "a_ger": {
+                "type": "integer",
+                "enum": list(ACOES_GER),
+                "description": "Teto de consumo: 0=20kW, 1=30kW, 2=40kW",
+            },
         },
         "required": ["a_arm", "a_cons", "a_ger"],
     },
@@ -271,15 +291,14 @@ def criar_decisor_anthropic(
 
         bloco = next((b for b in msg.content if getattr(b, "type", "") == "tool_use"), None)
         if bloco is None:
-            return RespostaDecisor(acoes=None, tokens_in=tin, tokens_out=tout,
-                                   erro="sem_tool_use")
+            return RespostaDecisor(acoes=None, tokens_in=tin, tokens_out=tout, erro="sem_tool_use")
         args = bloco.input or {}
         try:
             acoes = (int(args["a_arm"]), int(args["a_cons"]), int(args["a_ger"]))
         except (KeyError, TypeError, ValueError):
-            return RespostaDecisor(acoes=None, tokens_in=tin, tokens_out=tout,
-                                   erro=f"args_invalidos:{args!r}")
-        return RespostaDecisor(acoes=acoes, tokens_in=tin, tokens_out=tout,
-                               raw=str(args))
+            return RespostaDecisor(
+                acoes=None, tokens_in=tin, tokens_out=tout, erro=f"args_invalidos:{args!r}"
+            )
+        return RespostaDecisor(acoes=acoes, tokens_in=tin, tokens_out=tout, raw=str(args))
 
     return _decidir

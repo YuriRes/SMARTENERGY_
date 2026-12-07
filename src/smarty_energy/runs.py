@@ -30,6 +30,7 @@ _MODELS_LEGADO = OUTPUT_DIR / "models"
 # Identificação e caminhos
 # ──────────────────────────────────────────────────────────────
 
+
 def novo_run_id() -> str:
     """Gera um run_id por timestamp (ordenável lexicograficamente)."""
     return datetime.now().strftime("%Y-%m-%d_%H%M%S")
@@ -42,6 +43,7 @@ def caminho_run(run_id: str) -> Path:
 # ──────────────────────────────────────────────────────────────
 # Persistência
 # ──────────────────────────────────────────────────────────────
+
 
 def salvar_run(
     agentes: dict,
@@ -74,20 +76,20 @@ def salvar_run(
     from .environment import STATE_ENCODING_VERSION
 
     meta = {
-        "run_id"        : run_id,
-        "criado_em"     : datetime.now().isoformat(timespec="seconds"),
+        "run_id": run_id,
+        "criado_em": datetime.now().isoformat(timespec="seconds"),
         "state_encoding_version": STATE_ENCODING_VERSION,
-        "n_episodios"   : hist.get("n_episodios"),
-        "best_ep"       : hist.get("best_ep"),
+        "n_episodios": hist.get("n_episodios"),
+        "best_ep": hist.get("best_ep"),
         "best_custo_med": hist.get("best_custo_med"),
-        "custo_final"   : hist.get("custo_final"),
-        "reward_final"  : hist.get("reward_final"),
-        "duracao_s"     : hist.get("duracao_s"),
+        "custo_final": hist.get("custo_final"),
+        "reward_final": hist.get("reward_final"),
+        "duracao_s": hist.get("duracao_s"),
         "hiperparametros": hist.get("hiperparametros", {}),
         "config_completo": hist.get("config_completo", {}),
-        "fonte_dados"   : fonte_dados,
-        "label"         : "",       # rótulo manual (editável pelo dashboard)
-        "favorito"      : False,
+        "fonte_dados": fonte_dados,
+        "label": "",  # rótulo manual (editável pelo dashboard)
+        "favorito": False,
     }
     _escrever_meta(run_id, meta)
     definir_latest(run_id)
@@ -116,11 +118,22 @@ def carregar_run(run_id: str, agentes: dict) -> dict:
 # Parâmetros que mudam a dinâmica do ambiente — se divergirem, a política
 # antiga re-simulada não reflete os números do treino original.
 _PARAMS_FISICOS = (
-    "bateria_cap_kwh", "soc_min_pct", "soc_max_pct", "eficiencia_carga",
-    "eficiencia_descarga", "bat_throughput_max_kwh", "pcc_max_kw",
-    "inversor_fv_max_kw", "eolico_nominal_kw", "pivo_horas_alvo",
-    "pivo_nominal_kw", "bomba_cap_nominal_kw", "secador_meta_kwh",
-    "secador_max_kw", "sede_desvio_max", "tarifa_estresse_limiar",
+    "bateria_cap_kwh",
+    "soc_min_pct",
+    "soc_max_pct",
+    "eficiencia_carga",
+    "eficiencia_descarga",
+    "bat_throughput_max_kwh",
+    "pcc_max_kw",
+    "inversor_fv_max_kw",
+    "eolico_nominal_kw",
+    "pivo_horas_alvo",
+    "pivo_nominal_kw",
+    "bomba_cap_nominal_kw",
+    "secador_meta_kwh",
+    "secador_max_kw",
+    "sede_desvio_max",
+    "tarifa_estresse_limiar",
 )
 
 
@@ -147,8 +160,9 @@ def verificar_compatibilidade(run_id: str, agentes: dict, cfg: dict | None = Non
     # (1) Estrutura das chaves — dimensão e faixa de cada bucket.
     for nome, ag in agentes.items():
         for chave in ag.q_table:
-            if (len(chave) != len(BUCKETS_ESTADO)
-                    or any(not (0 <= v < b) for v, b in zip(chave, BUCKETS_ESTADO))):
+            if len(chave) != len(BUCKETS_ESTADO) or any(
+                not (0 <= v < b) for v, b in zip(chave, BUCKETS_ESTADO)
+            ):
                 raise ValueError(
                     f"Run '{run_id}' incompatível: a Q-table '{nome}' tem a chave "
                     f"{chave}, fora da discretização atual {BUCKETS_ESTADO}. "
@@ -159,7 +173,7 @@ def verificar_compatibilidade(run_id: str, agentes: dict, cfg: dict | None = Non
 
     # (2) Física registrada vs. CONFIG atual (advisory).
     cfg_atual = cfg or CONFIG
-    cfg_run = (meta.get("config_completo") or {})
+    cfg_run = meta.get("config_completo") or {}
     if not cfg_run:
         warnings.warn(
             f"Run '{run_id}' não registrou 'config_completo' (run legado); a "
@@ -181,7 +195,6 @@ def verificar_compatibilidade(run_id: str, agentes: dict, cfg: dict | None = Non
             "podem não refletir o treino original.",
             stacklevel=2,
         )
-
 
 
 def ler_historico(run_id: str) -> dict:
@@ -219,13 +232,13 @@ def resultados_rl(run_id: str, dias, tarifa, cfg=None) -> tuple[list, dict]:
 # Descoberta / listagem
 # ──────────────────────────────────────────────────────────────
 
+
 def listar_run_ids() -> list[str]:
     """Run_ids existentes, do mais recente para o mais antigo."""
     if not RUNS_DIR.exists():
         return []
     ids = [
-        p.name for p in RUNS_DIR.iterdir()
-        if p.is_dir() and (p / "training_history.pkl").exists()
+        p.name for p in RUNS_DIR.iterdir() if p.is_dir() and (p / "training_history.pkl").exists()
     ]
     return sorted(ids, reverse=True)
 
@@ -268,6 +281,7 @@ def definir_latest(run_id: str) -> None:
 # Migração do layout antigo (outputs/models/)
 # ──────────────────────────────────────────────────────────────
 
+
 def migrar_legado() -> str | None:
     """Importa o antigo ``outputs/models/`` como um run, se ainda não houver runs.
 
@@ -292,21 +306,24 @@ def migrar_legado() -> str | None:
             hist = pickle.load(f)
     except (pickle.PickleError, EOFError):
         hist = {}
-    _escrever_meta(run_id, {
-        "run_id"        : run_id,
-        "criado_em"     : ts.isoformat(timespec="seconds"),
-        "n_episodios"   : hist.get("n_episodios"),
-        "best_ep"       : hist.get("best_ep"),
-        "best_custo_med": hist.get("best_custo_med"),
-        "custo_final"   : hist.get("custo_final"),
-        "reward_final"  : hist.get("reward_final"),
-        "duracao_s"     : hist.get("duracao_s"),
-        "hiperparametros": hist.get("hiperparametros", {}),
-        "config_completo": hist.get("config_completo", {}),
-        "fonte_dados"   : "outputs/models (legado)",
-        "label"         : "legado",
-        "favorito"      : False,
-    })
+    _escrever_meta(
+        run_id,
+        {
+            "run_id": run_id,
+            "criado_em": ts.isoformat(timespec="seconds"),
+            "n_episodios": hist.get("n_episodios"),
+            "best_ep": hist.get("best_ep"),
+            "best_custo_med": hist.get("best_custo_med"),
+            "custo_final": hist.get("custo_final"),
+            "reward_final": hist.get("reward_final"),
+            "duracao_s": hist.get("duracao_s"),
+            "hiperparametros": hist.get("hiperparametros", {}),
+            "config_completo": hist.get("config_completo", {}),
+            "fonte_dados": "outputs/models (legado)",
+            "label": "legado",
+            "favorito": False,
+        },
+    )
     definir_latest(run_id)
     return run_id
 
@@ -314,6 +331,7 @@ def migrar_legado() -> str | None:
 # ──────────────────────────────────────────────────────────────
 # Gestão de runs (editar metadados / apagar)
 # ──────────────────────────────────────────────────────────────
+
 
 def atualizar_meta(run_id: str, **campos) -> dict:
     """Mescla `campos` no meta.json do run e devolve o meta atualizado."""
@@ -347,10 +365,7 @@ def deletar_run(run_id: str) -> str | None:
     if destino.exists():
         shutil.rmtree(destino)
 
-    era_latest = (
-        _LATEST.exists()
-        and _LATEST.read_text(encoding="utf-8").strip() == run_id
-    )
+    era_latest = _LATEST.exists() and _LATEST.read_text(encoding="utf-8").strip() == run_id
     restantes = listar_run_ids()
     if era_latest:
         if restantes:
@@ -363,6 +378,7 @@ def deletar_run(run_id: str) -> str | None:
 # ──────────────────────────────────────────────────────────────
 # Internos
 # ──────────────────────────────────────────────────────────────
+
 
 def _escrever_meta(run_id: str, meta: dict) -> None:
     f = caminho_run(run_id) / "meta.json"

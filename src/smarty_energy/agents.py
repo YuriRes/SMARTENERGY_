@@ -15,7 +15,10 @@ from pathlib import Path
 import numpy as np
 
 from .config import (
-    CONFIG, N_ACOES_ARMAZENAMENTO, N_ACOES_CONSUMO, N_ACOES_GERENTE,
+    CONFIG,
+    N_ACOES_ARMAZENAMENTO,
+    N_ACOES_CONSUMO,
+    N_ACOES_GERENTE,
 )
 
 
@@ -27,16 +30,16 @@ class AgenteQL:
     """
 
     def __init__(self, n_acoes: int, nome: str = "ql", cfg: dict = CONFIG):
-        self.n_acoes   = n_acoes
-        self.nome      = nome
-        self.cfg       = cfg
-        self.epsilon   = cfg["epsilon_inicial"]
-        self.alpha     = cfg["alpha"]
-        self.beta      = cfg.get("beta", 0.01)  # taxa de aprendizado pessimista (Hysteretic)
-        self.gamma     = cfg["gamma"]
-        self.eps_min   = cfg["epsilon_final"]
+        self.n_acoes = n_acoes
+        self.nome = nome
+        self.cfg = cfg
+        self.epsilon = cfg["epsilon_inicial"]
+        self.alpha = cfg["alpha"]
+        self.beta = cfg.get("beta", 0.01)  # taxa de aprendizado pessimista (Hysteretic)
+        self.gamma = cfg["gamma"]
+        self.eps_min = cfg["epsilon_final"]
         self.eps_decay = cfg["epsilon_decay"]
-        self.q_table   = defaultdict(lambda: np.zeros(n_acoes))
+        self.q_table = defaultdict(lambda: np.zeros(n_acoes))
         self.n_updates = 0
         # Janela rolante de TD-errors para diagnóstico de convergência
         # (lida por `td_error_recente` e pela tool MCP get_td_error_series).
@@ -56,14 +59,16 @@ class AgenteQL:
     def aprender(self, s: tuple, a: int, r: float, s2: tuple, done: bool) -> None:
         """Atualização Q-Learning: Q[s][a] += α(r + γ·max(Q[s']) - Q[s][a])."""
         q_atual = self.q_table[s][a]
-        q_alvo  = r if done else r + self.gamma * np.max(self.q_table[s2])
+        q_alvo = r if done else r + self.gamma * np.max(self.q_table[s2])
         td_error = q_alvo - q_atual
-        lr = self.alpha if td_error >= 0 else self.beta  # Hysteretic: otimista sobe rápido, pessimista desce devagar
+        lr = (
+            self.alpha if td_error >= 0 else self.beta
+        )  # Hysteretic: otimista sobe rápido, pessimista desce devagar
         self.q_table[s][a] += lr * td_error
         self.n_updates += 1
         self.td_errors.append(float(td_error))
         if len(self.td_errors) > self.td_errors_max_len:
-            del self.td_errors[:-self.td_errors_max_len]
+            del self.td_errors[: -self.td_errors_max_len]
 
     def decair_epsilon(self) -> None:
         """Reduz epsilon multiplicativamente (decaimento exponencial)."""
@@ -104,9 +109,16 @@ class AgenteQL:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "wb") as f:
-            pickle.dump({"q_table": dict(self.q_table), "epsilon": self.epsilon,
-                         "n_updates": self.n_updates, "nome": self.nome,
-                         "n_acoes": self.n_acoes}, f)
+            pickle.dump(
+                {
+                    "q_table": dict(self.q_table),
+                    "epsilon": self.epsilon,
+                    "n_updates": self.n_updates,
+                    "nome": self.nome,
+                    "n_acoes": self.n_acoes,
+                },
+                f,
+            )
 
     def load(self, path: str | Path) -> None:
         """Carrega uma Q-table salva anteriormente."""
@@ -122,9 +134,9 @@ class AgenteQL:
                 f"{self.n_acoes}. Espaço de ações incompatível — recarregar "
                 "produziria uma política inválida."
             )
-        self.n_acoes   = n_salvo if n_salvo is not None else self.n_acoes
-        self.q_table   = defaultdict(lambda: np.zeros(self.n_acoes), data["q_table"])
-        self.epsilon   = data.get("epsilon", self.epsilon)
+        self.n_acoes = n_salvo if n_salvo is not None else self.n_acoes
+        self.q_table = defaultdict(lambda: np.zeros(self.n_acoes), data["q_table"])
+        self.epsilon = data.get("epsilon", self.epsilon)
         self.n_updates = data.get("n_updates", 0)
 
 
@@ -139,8 +151,8 @@ def construir_agentes(cfg: dict = CONFIG) -> dict:
     """
     return {
         "armazenamento": AgenteQL(N_ACOES_ARMAZENAMENTO, "armazenamento", cfg),
-        "consumo"      : AgenteQL(N_ACOES_CONSUMO,       "consumo",       cfg),
-        "gerente"      : AgenteQL(N_ACOES_GERENTE,       "gerente",       cfg),
+        "consumo": AgenteQL(N_ACOES_CONSUMO, "consumo", cfg),
+        "gerente": AgenteQL(N_ACOES_GERENTE, "gerente", cfg),
     }
 
 
@@ -196,59 +208,73 @@ class AgentesHeuristicos:
 
     def armazenamento(self, est: dict) -> int:
         """Regra: carrega com sol, descarrega no pico tarifário."""
-        soc    = est["soc"]
-        solar  = est["solar_kw"]
+        soc = est["soc"]
+        solar = est["solar_kw"]
         tarifa = est["tarifa"]
         if soc > self.cfg["soc_max_pct"]:
-            return 1                      # cheio → manter
+            return 1  # cheio → manter
         if soc < self.cfg["soc_min_pct"] + 2:
-            return 1                      # crítico → não forçar descarga
+            return 1  # crítico → não forçar descarga
         if tarifa > 0.9:
-            return 4                      # pico tarifário → descarregar tudo
+            return 4  # pico tarifário → descarregar tudo
         if solar > 10 and soc < 80:
-            return 0                      # sol alto → carregar
+            return 0  # sol alto → carregar
         if solar > 3 and soc < 50:
             return 0
-        return 1                          # default: manter
+        return 1  # default: manter
 
     def consumo(self, est: dict, stress: float) -> int:
         """Regra: corta cargas pelo nível de estresse financeiro.
-        
+
         Mapeamento 0-7:
         bit 0: pivo, bit 1: bomba, bit 2: secador
         """
         if stress > 85:
-            return 7                      # corta tudo (4+2+1)
+            return 7  # corta tudo (4+2+1)
         if stress > 70:
-            return 3                      # corta pivô + bomba (2+1)
+            return 3  # corta pivô + bomba (2+1)
         if stress > 50:
-            return 2                      # corta bomba (2)
+            return 2  # corta bomba (2)
         if stress > 30:
-            return 1                      # corta pivô (1)
-        return 0                          # sem corte
+            return 1  # corta pivô (1)
+        return 0  # sem corte
 
     def gerente(self, est: dict, stress: float) -> int:
         """Regra: define teto de consumo pelo nível de estresse."""
         if stress > 70:
-            return 0                      # conservador (20 kW)
+            return 0  # conservador (20 kW)
         if stress > 35:
-            return 1                      # moderado    (30 kW)
-        return 2                          # liberal     (40 kW)
+            return 1  # moderado    (30 kW)
+        return 2  # liberal     (40 kW)
 
     def agir(self, est: dict) -> tuple[int, int, int]:
         """As três ações da hora, a partir do estresse financeiro do estado."""
         stress = self.stress_financeiro(est)
         return self.armazenamento(est), self.consumo(est, stress), self.gerente(est, stress)
 
-    def avaliar(self, dias, tarifa_24h, env_cls=None, *, n_dias: int = 30,
-                tracker=None, tracker_key: str = "heuristico",
-                propagar_soc: bool = True,
-                soc_inicial: float | None = None) -> dict:
+    def avaliar(
+        self,
+        dias,
+        tarifa_24h,
+        env_cls=None,
+        *,
+        n_dias: int = 30,
+        tracker=None,
+        tracker_key: str = "heuristico",
+        propagar_soc: bool = True,
+        soc_inicial: float | None = None,
+    ) -> dict:
         """Roda o baseline heurístico em `n_dias` (ver `avaliar_politica`)."""
         return avaliar_politica(
-            lambda env, est: self.agir(est), dias, tarifa_24h, cfg=self.cfg,
-            env_cls=env_cls, n_dias=n_dias, tracker=tracker,
-            tracker_key=tracker_key, propagar_soc=propagar_soc,
+            lambda env, est: self.agir(est),
+            dias,
+            tarifa_24h,
+            cfg=self.cfg,
+            env_cls=env_cls,
+            n_dias=n_dias,
+            tracker=tracker,
+            tracker_key=tracker_key,
+            propagar_soc=propagar_soc,
             soc_inicial=soc_inicial,
         )
 
@@ -270,17 +296,31 @@ class SemAgente:
 
     def agir(self, est: dict) -> tuple[int, int, int]:
         a_cons = 1 if est["hora"] < self.PIVO_HORA_INICIO else 0
-        return (1, a_cons, 2)         # bateria inerte, teto liberal
+        return (1, a_cons, 2)  # bateria inerte, teto liberal
 
-    def avaliar(self, dias, tarifa_24h, env_cls=None, *, n_dias: int = 30,
-                tracker=None, tracker_key: str = "sem_agente",
-                propagar_soc: bool = True,
-                soc_inicial: float | None = None) -> dict:
+    def avaliar(
+        self,
+        dias,
+        tarifa_24h,
+        env_cls=None,
+        *,
+        n_dias: int = 30,
+        tracker=None,
+        tracker_key: str = "sem_agente",
+        propagar_soc: bool = True,
+        soc_inicial: float | None = None,
+    ) -> dict:
         """Roda o baseline sem gestão em `n_dias` (ver `avaliar_politica`)."""
         return avaliar_politica(
-            lambda env, est: self.agir(est), dias, tarifa_24h, cfg=self.cfg,
-            env_cls=env_cls, n_dias=n_dias, tracker=tracker,
-            tracker_key=tracker_key, propagar_soc=propagar_soc,
+            lambda env, est: self.agir(est),
+            dias,
+            tarifa_24h,
+            cfg=self.cfg,
+            env_cls=env_cls,
+            n_dias=n_dias,
+            tracker=tracker,
+            tracker_key=tracker_key,
+            propagar_soc=propagar_soc,
             soc_inicial=soc_inicial,
         )
 
@@ -289,11 +329,20 @@ class SemAgente:
 # Harness de avaliação compartilhado
 # ──────────────────────────────────────────────────────────────
 
-def avaliar_politica(escolher, dias, tarifa_24h, *, cfg: dict = CONFIG,
-                     env_cls=None, n_dias: int = 30, tracker=None,
-                     tracker_key: str = "politica",
-                     propagar_soc: bool = True,
-                     soc_inicial: float | None = None) -> dict:
+
+def avaliar_politica(
+    escolher,
+    dias,
+    tarifa_24h,
+    *,
+    cfg: dict = CONFIG,
+    env_cls=None,
+    n_dias: int = 30,
+    tracker=None,
+    tracker_key: str = "politica",
+    propagar_soc: bool = True,
+    soc_inicial: float | None = None,
+) -> dict:
     """Roda uma política por `n_dias` e devolve as métricas médias diárias.
 
     Fonte única do laço de avaliação — IQL, heurístico e sem-agente usam este
@@ -312,12 +361,13 @@ def avaliar_politica(escolher, dias, tarifa_24h, *, cfg: dict = CONFIG,
     """
     if env_cls is None:
         from .environment import FazendaEnergyEnv
+
         env_cls = FazendaEnergyEnv
 
     custos, redes, viols_soc, rewards = [], [], [], []
     soc_primeiro = cfg["soc_inicial_pct"] if soc_inicial is None else float(soc_inicial)
-    soc_proximo  = soc_primeiro
-    soc_final    = soc_primeiro
+    soc_proximo = soc_primeiro
+    soc_final = soc_primeiro
 
     for ep in range(n_dias):
         env = env_cls(dias[ep % len(dias)], tarifa_24h, cfg)
@@ -328,8 +378,8 @@ def avaliar_politica(escolher, dias, tarifa_24h, *, cfg: dict = CONFIG,
         for _ in range(24):
             a_arm, a_cons, a_ger = escolher(env, est)
             est, reward, done, info = env.step(a_arm, a_cons, a_ger)
-            custo_dia  += info["custo_r"]
-            rede_dia   += info["rede_kwh"]
+            custo_dia += info["custo_r"]
+            rede_dia += info["rede_kwh"]
             reward_dia += info["reward"]
             if info["soc"] < cfg["soc_min_pct"]:
                 viols += 1
@@ -349,8 +399,11 @@ def avaliar_politica(escolher, dias, tarifa_24h, *, cfg: dict = CONFIG,
 
         if tracker:
             tracker.fechar_episodio(
-                agente=tracker_key, reward_total=reward_dia,
-                custo_total=custo_dia, epsilon=0.0, cenario="REAL",
+                agente=tracker_key,
+                reward_total=reward_dia,
+                custo_total=custo_dia,
+                epsilon=0.0,
+                cenario="REAL",
             )
 
     return {
@@ -369,6 +422,7 @@ def avaliar_politica(escolher, dias, tarifa_24h, *, cfg: dict = CONFIG,
 # Orquestração IQL (usada pelo servidor MCP)
 # ──────────────────────────────────────────────────────────────
 
+
 class IQLSystem:
     """Orquestra os 3 agentes independentes (armazenamento, consumo, gerente).
 
@@ -384,7 +438,7 @@ class IQLSystem:
         self.cfg = dict(cfg)
         self.agentes = construir_agentes(self.cfg)
         self.n_episodios = cfg["n_episodios"]
-        self.soc_propagado = cfg["soc_inicial_pct"]   # SOC inicial do próximo episódio
+        self.soc_propagado = cfg["soc_inicial_pct"]  # SOC inicial do próximo episódio
         # True quando alguém fixou epsilon_decay explicitamente — nesse caso
         # `treinar` respeita o valor em vez de reescalá-lo pelo horizonte.
         self.decay_manual = False
@@ -397,15 +451,15 @@ class IQLSystem:
     def agir_todos(self, estado: tuple, explorando: bool = True) -> tuple[int, int, int]:
         return (
             self.agentes["armazenamento"].agir(estado, explorando),
-            self.agentes["consumo"].agir(estado,       explorando),
-            self.agentes["gerente"].agir(estado,       explorando),
+            self.agentes["consumo"].agir(estado, explorando),
+            self.agentes["gerente"].agir(estado, explorando),
         )
 
     def aprender_todos(self, s, acoes: tuple[int, int, int], r, s2, done) -> None:
         a_arm, a_cons, a_ger = acoes
-        self.agentes["armazenamento"].aprender(s, a_arm,  r, s2, done)
-        self.agentes["consumo"].aprender(      s, a_cons, r, s2, done)
-        self.agentes["gerente"].aprender(      s, a_ger,  r, s2, done)
+        self.agentes["armazenamento"].aprender(s, a_arm, r, s2, done)
+        self.agentes["consumo"].aprender(s, a_cons, r, s2, done)
+        self.agentes["gerente"].aprender(s, a_ger, r, s2, done)
 
     def decair_epsilon_todos(self) -> None:
         for ag in self.agentes.values():
@@ -414,8 +468,11 @@ class IQLSystem:
     def reconfigurar(self, novos_params: dict) -> None:
         """Atualiza hiperparâmetros dos 3 agentes sem destruir as Q-tables."""
         atributo = {
-            "alpha": "alpha", "beta": "beta", "gamma": "gamma",
-            "epsilon_inicial": "epsilon", "epsilon_final": "eps_min",
+            "alpha": "alpha",
+            "beta": "beta",
+            "gamma": "gamma",
+            "epsilon_inicial": "epsilon",
+            "epsilon_final": "eps_min",
             "epsilon_decay": "eps_decay",
         }
         for ag in self.agentes.values():
@@ -469,12 +526,19 @@ class IQLSystem:
             cfg = ajustar_decay(self.cfg, self.n_episodios)
             for ag in self.agentes.values():
                 ag.eps_decay = cfg["epsilon_decay"]
-                ag.epsilon   = cfg["epsilon_inicial"]
+                ag.epsilon = cfg["epsilon_inicial"]
         # Held-out de seleção: 1 a cada 3 dias (treina em todos, seleciona nestes).
         dias_selecao = dias[::3] if len(dias) >= 6 else dias
-        hist = treinar_loop(dias, tarifa_24h, self.agentes, cfg,
-                            env_cls=env_cls, tracker=tracker, log=log,
-                            dias_selecao=dias_selecao)
+        hist = treinar_loop(
+            dias,
+            tarifa_24h,
+            self.agentes,
+            cfg,
+            env_cls=env_cls,
+            tracker=tracker,
+            log=log,
+            dias_selecao=dias_selecao,
+        )
 
         self.ultimo_hist = hist
         self.soc_propagado = hist["soc_final_pct"]
@@ -494,18 +558,34 @@ class IQLSystem:
             "agentes": {nome: ag.get_info() for nome, ag in self.agentes.items()},
         }
 
-    def avaliar(self, dias, tarifa_24h, env_cls=None, *, n_dias: int = 30,
-                tracker=None, tracker_key: str = "iql_eval",
-                propagar_soc: bool = True,
-                soc_inicial: float | None = None) -> dict:
+    def avaliar(
+        self,
+        dias,
+        tarifa_24h,
+        env_cls=None,
+        *,
+        n_dias: int = 30,
+        tracker=None,
+        tracker_key: str = "iql_eval",
+        propagar_soc: bool = True,
+        soc_inicial: float | None = None,
+    ) -> dict:
         """Avalia a política greedy dos 3 agentes (ver `avaliar_politica`)."""
+
         def escolher(env, est):
             return self.agir_todos(env.discretizar(est), explorando=False)
 
         return avaliar_politica(
-            escolher, dias, tarifa_24h, cfg=self.cfg, env_cls=env_cls,
-            n_dias=n_dias, tracker=tracker, tracker_key=tracker_key,
-            propagar_soc=propagar_soc, soc_inicial=soc_inicial,
+            escolher,
+            dias,
+            tarifa_24h,
+            cfg=self.cfg,
+            env_cls=env_cls,
+            n_dias=n_dias,
+            tracker=tracker,
+            tracker_key=tracker_key,
+            propagar_soc=propagar_soc,
+            soc_inicial=soc_inicial,
         )
 
     # -- Persistência ----------------------------------------------------

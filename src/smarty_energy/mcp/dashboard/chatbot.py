@@ -54,6 +54,7 @@ def _limite_tokens(model: str, n: int = 1024) -> dict:
         return {"max_completion_tokens": n * 4}
     return {"max_tokens": n}
 
+
 # ── Backend alternativo: Anthropic direto (pago por token) ──────────────────
 MODELOS_ANTHROPIC = ["claude-haiku-4-5-20251001", "claude-sonnet-5"]
 MODELO_PADRAO_ANTHROPIC = MODELOS_ANTHROPIC[0]
@@ -128,8 +129,14 @@ TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "n_dias": {"type": "integer", "description": "Quantos dias do dataset avaliar (padrão 30)."},
-                "propagar_soc": {"type": "boolean", "description": "Propagar o SOC da bateria entre dias (padrão true, mais realista)."},
+                "n_dias": {
+                    "type": "integer",
+                    "description": "Quantos dias do dataset avaliar (padrão 30).",
+                },
+                "propagar_soc": {
+                    "type": "boolean",
+                    "description": "Propagar o SOC da bateria entre dias (padrão true, mais realista).",
+                },
             },
         },
     },
@@ -139,8 +146,14 @@ TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "n_dias": {"type": "integer", "description": "Quantos dias do dataset comparar (padrão 30)."},
-                "propagar_soc": {"type": "boolean", "description": "Propagar o SOC da bateria entre dias (padrão true)."},
+                "n_dias": {
+                    "type": "integer",
+                    "description": "Quantos dias do dataset comparar (padrão 30).",
+                },
+                "propagar_soc": {
+                    "type": "boolean",
+                    "description": "Propagar o SOC da bateria entre dias (padrão true).",
+                },
             },
         },
     },
@@ -149,7 +162,9 @@ TOOLS = [
         "description": "Métricas resumidas de uma avaliação JÁ RODADA (não roda nada novo — se a chave pedida ainda não foi avaliada, devolve aviso vazio).",
         "input_schema": {
             "type": "object",
-            "properties": {"agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}},
+            "properties": {
+                "agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}
+            },
         },
     },
     {
@@ -157,7 +172,9 @@ TOOLS = [
         "description": "Consumo e custo separados por período tarifário (pico 18-21h vs fora-pico), por carga — de uma avaliação já rodada.",
         "input_schema": {
             "type": "object",
-            "properties": {"agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}},
+            "properties": {
+                "agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}
+            },
         },
     },
     {
@@ -165,7 +182,9 @@ TOOLS = [
         "description": "Reward/custo médio por cenário climático (nublado, ensolarado, alto consumo, equilibrado) — de uma avaliação já rodada.",
         "input_schema": {
             "type": "object",
-            "properties": {"agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}},
+            "properties": {
+                "agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}
+            },
         },
     },
     {
@@ -173,7 +192,9 @@ TOOLS = [
         "description": "Violações (SOC crítico, PCC, teto excedido) agregadas por hora do dia (0-23) — de uma avaliação já rodada. Útil para achar em que horário a política falha mais.",
         "input_schema": {
             "type": "object",
-            "properties": {"agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}},
+            "properties": {
+                "agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}
+            },
         },
     },
     {
@@ -181,7 +202,9 @@ TOOLS = [
         "description": "KPIs por equipamento (pivô, bomba/captação, secador, sede, silo): kWh total e médio/dia, horas ligada, % em pico, custo — de uma avaliação já rodada.",
         "input_schema": {
             "type": "object",
-            "properties": {"agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}},
+            "properties": {
+                "agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}
+            },
         },
     },
     {
@@ -189,7 +212,9 @@ TOOLS = [
         "description": "Uso médio por hora do dia (0-23) de cada equipamento em kW, incluindo bateria/rede/geração — de uma avaliação já rodada.",
         "input_schema": {
             "type": "object",
-            "properties": {"agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}},
+            "properties": {
+                "agente": {"type": "string", "enum": _AGENTE_ENUM, "description": _AGENTE_DESC}
+            },
         },
     },
     {
@@ -281,11 +306,13 @@ def perguntar_anthropic(
         for bloco in blocos_tool:
             resultado = _executar_tool(bloco.name, bloco.input)
             chamadas.append({"tool": bloco.name, "args": bloco.input, "resultado": resultado})
-            resultados.append({
-                "type": "tool_result",
-                "tool_use_id": bloco.id,
-                "content": json.dumps(resultado, ensure_ascii=False, default=str)[:8000],
-            })
+            resultados.append(
+                {
+                    "type": "tool_result",
+                    "tool_use_id": bloco.id,
+                    "content": json.dumps(resultado, ensure_ascii=False, default=str)[:8000],
+                }
+            )
         mensagens.append({"role": "user", "content": resultados})
 
     aviso = (
@@ -355,11 +382,13 @@ def perguntar_openai(
             args = json.loads(tc.function.arguments or "{}")
             resultado = _executar_tool(tc.function.name, args)
             chamadas.append({"tool": tc.function.name, "args": args, "resultado": resultado})
-            mensagens.append({
-                "role": "tool",
-                "tool_call_id": tc.id,
-                "content": json.dumps(resultado, ensure_ascii=False, default=str)[:8000],
-            })
+            mensagens.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": json.dumps(resultado, ensure_ascii=False, default=str)[:8000],
+                }
+            )
 
     aviso = (
         "Precisei de muitas chamadas de ferramenta e não fechei uma resposta "

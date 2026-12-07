@@ -14,8 +14,12 @@ import pytest
 _SERVER_MOD = "smarty_energy.mcp.server"
 
 CARGAS = [
-    ("Pivô", "Agrícola"), ("Bomba_Aux", "Agrícola"), ("Secadora", "Agrícola"),
-    ("Quadro_Auto", "Agrícola"), ("Escritório", "Sede"), ("Cozinha", "Sede"),
+    ("Pivô", "Agrícola"),
+    ("Bomba_Aux", "Agrícola"),
+    ("Secadora", "Agrícola"),
+    ("Quadro_Auto", "Agrícola"),
+    ("Escritório", "Sede"),
+    ("Cozinha", "Sede"),
     ("Quarto", "Sede"),
 ]
 
@@ -30,6 +34,7 @@ def srv(monkeypatch, dia_fake, tarifa_fake):
     monkeypatch.setattr(data_loader, "carregar_dados", fake_carregar)
     sys.modules.pop(_SERVER_MOD, None)
     import importlib
+
     return importlib.import_module(_SERVER_MOD)
 
 
@@ -37,22 +42,48 @@ def srv(monkeypatch, dia_fake, tarifa_fake):
 def dataset_fems(tmp_path):
     """2 dias de fevereiro/2025 da fazenda FAZ-X (formato FEMS)."""
     horas = pd.date_range("2025-02-01", periods=48, freq="h")
-    consumo = pd.DataFrame([
-        {"id_fazenda": "FAZ-X", "data_hora": dh, "mes": dh.month, "hora": dh.hour,
-         "carga": carga, "tipo": tipo, "consumo_kwh": 2.0}
-        for dh in horas for carga, tipo in CARGAS
-    ])
-    geracao = pd.DataFrame([
-        {"id_fazenda": "FAZ-X", "data_hora": dh, "mes": dh.month, "hora": dh.hour,
-         "gerador_id": gid, "tipo": tipo, "energia_kwh": 1.5}
-        for dh in horas
-        for gid, tipo in (("SOL-MED", "solar_fv"), ("EOL-MED", "eolica"))
-    ])
-    fatura = pd.DataFrame([
-        {"id_fazenda": "FAZ-X", "data_hora": dh, "mes": dh.month, "hora": dh.hour,
-         "tarifa_rs": 1.1039 if 18 <= dh.hour <= 20 else 0.6813}
-        for dh in horas
-    ])
+    consumo = pd.DataFrame(
+        [
+            {
+                "id_fazenda": "FAZ-X",
+                "data_hora": dh,
+                "mes": dh.month,
+                "hora": dh.hour,
+                "carga": carga,
+                "tipo": tipo,
+                "consumo_kwh": 2.0,
+            }
+            for dh in horas
+            for carga, tipo in CARGAS
+        ]
+    )
+    geracao = pd.DataFrame(
+        [
+            {
+                "id_fazenda": "FAZ-X",
+                "data_hora": dh,
+                "mes": dh.month,
+                "hora": dh.hour,
+                "gerador_id": gid,
+                "tipo": tipo,
+                "energia_kwh": 1.5,
+            }
+            for dh in horas
+            for gid, tipo in (("SOL-MED", "solar_fv"), ("EOL-MED", "eolica"))
+        ]
+    )
+    fatura = pd.DataFrame(
+        [
+            {
+                "id_fazenda": "FAZ-X",
+                "data_hora": dh,
+                "mes": dh.month,
+                "hora": dh.hour,
+                "tarifa_rs": 1.1039 if 18 <= dh.hour <= 20 else 0.6813,
+            }
+            for dh in horas
+        ]
+    )
     consumo.to_parquet(tmp_path / "consumo.parquet")
     geracao.to_parquet(tmp_path / "geracao.parquet")
     fatura.to_parquet(tmp_path / "consumo_fatura.parquet")
@@ -60,8 +91,7 @@ def dataset_fems(tmp_path):
 
 
 def test_switch_troca_dataset_e_meta(srv, dataset_fems):
-    out = json.loads(srv.switch_dataset(str(dataset_fems), id_fazenda="FAZ-X",
-                                        mes=2))
+    out = json.loads(srv.switch_dataset(str(dataset_fems), id_fazenda="FAZ-X", mes=2))
     assert out["status"].startswith("dataset trocado")
     assert out["id_fazenda"] == "FAZ-X"
     assert out["n_dias"] == 2
@@ -93,14 +123,13 @@ def test_switch_reseta_estado_de_analise(srv, dataset_fems):
 
 
 def test_switch_fazenda_inexistente_retorna_erro(srv, dataset_fems):
-    out = json.loads(srv.switch_dataset(str(dataset_fems), id_fazenda="FAZ-404",
-                                        mes=2))
+    out = json.loads(srv.switch_dataset(str(dataset_fems), id_fazenda="FAZ-404", mes=2))
     assert "erro" in out
 
 
-def test_load_experiment_avisa_fonte_divergente(srv, dataset_fems, monkeypatch,
-                                                tmp_path):
+def test_load_experiment_avisa_fonte_divergente(srv, dataset_fems, monkeypatch, tmp_path):
     from smarty_energy.mcp import experiments
+
     monkeypatch.setattr(experiments, "EXP_DIR", tmp_path / "exps")
 
     estado = (0, 5, 1, 0, 0, 0)

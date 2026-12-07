@@ -14,7 +14,12 @@ _SRC = Path(__file__).resolve().parents[4]
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from smarty_energy.mcp.dashboard.state import require_setup, health_report, get_dataset_info, MCPServerError
+from smarty_energy.mcp.dashboard.state import (
+    MCPServerError,
+    get_dataset_info,
+    health_report,
+    require_setup,
+)
 
 st.title("Visão geral")
 st.caption("Resumo executivo: o agente aprendeu, economizou e respeitou os limites?")
@@ -50,19 +55,27 @@ elif comparacao:
     else:
         st.warning("A comparação foi concluída, mas não foi possível calcular a redução de custo.")
 else:
-    st.info("A avaliação está pronta. Execute a comparação em **Executar análise** para completar o veredito.")
+    st.info(
+        "A avaliação está pronta. Execute a comparação em **Executar análise** para completar o veredito."
+    )
 
 eval_m = hr["avaliacao_atual"]
 if "custo_medio_dia_rs" in eval_m:
     st.subheader("Resultado principal")
-    st.caption("Os quatro indicadores abaixo respondem se a política reduziu custo e operou dentro dos limites.")
-    custo_principal = comparacao["custo_rl_llm_mcp_rs_dia"] if comparacao else eval_m["custo_medio_dia_rs"]
+    st.caption(
+        "Os quatro indicadores abaixo respondem se a política reduziu custo e operou dentro dos limites."
+    )
+    custo_principal = (
+        comparacao["custo_rl_llm_mcp_rs_dia"] if comparacao else eval_m["custo_medio_dia_rs"]
+    )
     rotulo_custo = "Custo RL + LLM MCP" if comparacao else "Custo avaliado"
     c1, c2, c3, c4 = st.columns(4)
     c1.metric(rotulo_custo, f"R${custo_principal:.2f}/dia")
     if comparacao:
         reducao = comparacao.get("reducao_rl_llm_vs_heur_pct")
-        c2.metric("Economia vs heurísticas", f"{reducao:.1f} %" if reducao is not None else "indisponível")
+        c2.metric(
+            "Economia vs heurísticas", f"{reducao:.1f} %" if reducao is not None else "indisponível"
+        )
     else:
         c2.metric("Comparação", "Pendente")
     c3.metric("Violações de PCC", eval_m.get("violacoes_pcc_total", 0))
@@ -83,7 +96,9 @@ st.divider()
 
 # ── Agentes IQL ────────────────────────────────────────────────────────────
 with st.expander("Diagnóstico técnico do aprendizado"):
-    st.caption("Cobertura mostra os estados visitados; erro TD menor e estável sugere maior convergência.")
+    st.caption(
+        "Cobertura mostra os estados visitados; erro TD menor e estável sugere maior convergência."
+    )
     for nome, info in hr["agentes"].items():
         cob_pct = hr["cobertura_pct"][nome]
         with st.container(border=True):
@@ -92,8 +107,7 @@ with st.expander("Diagnóstico técnico do aprendizado"):
             cols[1].metric("Estados visitados", info["n_estados_visitados"])
             cols[2].metric("Cobertura", f"{cob_pct:.1f} %")
             cols[3].metric("Atualizações", info["n_updates"])
-            cols[4].metric("Erro TD médio",
-                            f"{info['td_error_recente']['td_abs_medio']:.2f}")
+            cols[4].metric("Erro TD médio", f"{info['td_error_recente']['td_abs_medio']:.2f}")
             cols[0].caption(f"Exploração final: {info['epsilon']:.3f}")
 
 st.divider()
@@ -105,10 +119,8 @@ treino = hr["treino"]
 if "n_episodios" in treino:
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Episódios", treino["n_episodios"])
-    c2.metric("Retorno médio (últimos 50)",
-                f"{treino['reward_media_ultimos_50']:.2f}")
-    c3.metric("Custo médio (últimos 50)",
-                f"R${treino['custo_medio_ultimos_50_rs']:.2f}")
+    c2.metric("Retorno médio (últimos 50)", f"{treino['reward_media_ultimos_50']:.2f}")
+    c3.metric("Custo médio (últimos 50)", f"R${treino['custo_medio_ultimos_50_rs']:.2f}")
     c4.metric("Exploração final", f"{treino['epsilon_final']:.3f}")
 else:
     st.info("Sem treino registrado. Volte a **Executar análise** para treinar os agentes.")
@@ -136,7 +148,9 @@ st.divider()
 
 # ── Comparacao com baselines ───────────────────────────────────────────────
 st.subheader("Comparação entre estratégias")
-st.caption("Quanto menor o custo, melhor. Compare as estratégias para entender o ganho de cada camada de decisão.")
+st.caption(
+    "Quanto menor o custo, melhor. Compare as estratégias para entender o ganho de cada camada de decisão."
+)
 
 if comparacao:
     c_llm = comparacao["custo_rl_llm_mcp_rs_dia"]
@@ -152,9 +166,12 @@ if comparacao:
 
     cols = st.columns(len(barras))
     for col, (nome, custo) in zip(cols, barras):
-        col.metric(nome, f"R${custo:.2f}/dia",
-                    f"{(custo - c_sem):+.2f} vs sem agentes" if nome != "Sem agentes" else None,
-                    delta_color="inverse")
+        col.metric(
+            nome,
+            f"R${custo:.2f}/dia",
+            f"{(custo - c_sem):+.2f} vs sem agentes" if nome != "Sem agentes" else None,
+            delta_color="inverse",
+        )
 
     reducoes = [
         f"**Redução RL+LLM vs Sem agentes:** {comparacao.get('reducao_rl_llm_vs_sem_pct', 0):.2f} %",
@@ -165,21 +182,26 @@ if comparacao:
     st.markdown(" &nbsp;&nbsp; ".join(reducoes))
 
     import plotly.graph_objects as go
-    fig = go.Figure(go.Bar(
-        x=[n for n, _ in barras],
-        y=[v for _, v in barras],
-        text=[f"R${v:.2f}" for _, v in barras],
-        textposition="outside",
-        marker_color=["rgb(214,39,40)", "rgb(255,127,14)",
-                       "rgb(31,119,180)", "rgb(44,160,44)"][:len(barras)],
-    ))
-    fig.update_layout(yaxis_title="Custo médio (R$/dia)",
-                       margin=dict(t=10, b=30), height=350)
+
+    fig = go.Figure(
+        go.Bar(
+            x=[n for n, _ in barras],
+            y=[v for _, v in barras],
+            text=[f"R${v:.2f}" for _, v in barras],
+            textposition="outside",
+            marker_color=["rgb(214,39,40)", "rgb(255,127,14)", "rgb(31,119,180)", "rgb(44,160,44)"][
+                : len(barras)
+            ],
+        )
+    )
+    fig.update_layout(yaxis_title="Custo médio (R$/dia)", margin=dict(t=10, b=30), height=350)
     st.plotly_chart(fig, use_container_width=True)
 
     if c_padrao is None:
-        st.caption("O braço RL padrão não foi gerado. Em **Executar análise**, "
-                   "treine o RL padrão + MCP e compare novamente.")
+        st.caption(
+            "O braço RL padrão não foi gerado. Em **Executar análise**, "
+            "treine o RL padrão + MCP e compare novamente."
+        )
 else:
     st.info("Sem comparação. Volte a **Executar análise** para comparar as estratégias.")
 

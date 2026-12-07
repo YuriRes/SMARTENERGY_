@@ -54,8 +54,7 @@ def test_descarga_limita_por_soc_minimo(cfg):
     flow = battery.discharge(10.0, 1.0)
 
     assert flow.delivered_kwh == pytest.approx(
-        (0.16 - cfg["soc_min_pct"] / 100.0) * cfg["bateria_cap_kwh"]
-        * cfg["eficiencia_descarga"]
+        (0.16 - cfg["soc_min_pct"] / 100.0) * cfg["bateria_cap_kwh"] * cfg["eficiencia_descarga"]
     )
     assert battery.soc_pct == pytest.approx(cfg["soc_min_pct"])
 

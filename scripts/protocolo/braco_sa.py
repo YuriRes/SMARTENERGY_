@@ -15,6 +15,7 @@ dos controladores online.
 Uso:  python scripts/protocolo/braco_sa.py [n_dias=92]
 Saída: outputs/protocolo/sa.json  (gravada a cada dia)
 """
+
 import json
 import sys
 
@@ -32,24 +33,37 @@ def main():
     SAIDA_DIR.mkdir(parents=True, exist_ok=True)
     saida = SAIDA_DIR / "sa.json"
     out = {
-        "modelo": "SA", "n_dias": len(dias),
-        "parametros": {"SA": sa.SA, "PESOS_ENERGIA": sa.PESOS_ENERGIA,
-                       "CICLOS_ALVO_MAX": sa.CICLOS_ALVO_MAX},
+        "modelo": "SA",
+        "n_dias": len(dias),
+        "parametros": {
+            "SA": sa.SA,
+            "PESOS_ENERGIA": sa.PESOS_ENERGIA,
+            "CICLOS_ALVO_MAX": sa.CICLOS_ALVO_MAX,
+        },
         "dias": [],
     }
     soc = None
     for i, dia in enumerate(dias):
-        res = sa.otimizar_dias([dia], tarifa, CONFIG, soc_inicial=soc,
-                               primeiro_indice=i, verbose=False)[0]
+        res = sa.otimizar_dias(
+            [dia], tarifa, CONFIG, soc_inicial=soc, primeiro_indice=i, verbose=False
+        )[0]
         m = metricas(res["historico"], tarifa, res["t_otimizacao_s"])
-        out["dias"].append({**m, "data": str(dia["data"].iloc[0].date()),
-                            "soc_inicial": res["soc_inicial"],
-                            "energia_sa": res["energia"],
-                            "plano": res["plano"]})
+        out["dias"].append(
+            {
+                **m,
+                "data": str(dia["data"].iloc[0].date()),
+                "soc_inicial": res["soc_inicial"],
+                "energia_sa": res["energia"],
+                "plano": res["plano"],
+            }
+        )
         soc = res["historico"][-1]["soc"]
         saida.write_text(json.dumps(out), encoding="utf-8")
-        print(f"dia {i+1}/{len(dias)} ({out['dias'][-1]['data']}): R${m['custo']:.2f}  "
-              f"SOC {res['soc_inicial']:.1f}→{soc:.1f}%  {res['t_otimizacao_s']:.1f}s", flush=True)
+        print(
+            f"dia {i + 1}/{len(dias)} ({out['dias'][-1]['data']}): R${m['custo']:.2f}  "
+            f"SOC {res['soc_inicial']:.1f}→{soc:.1f}%  {res['t_otimizacao_s']:.1f}s",
+            flush=True,
+        )
     print("salvo:", saida, flush=True)
 
 
