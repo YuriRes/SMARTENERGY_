@@ -1,5 +1,6 @@
 # Etapa 10: Dashboard da bancada
 
+> Dono: Pedro. Branch: `etapa-10/plano-dashboard` (empilhado sobre a etapa 6). Só planejamento.
 > **Estado:** plano revisado e aprovado pelo Pedro (07/12/2026). Nada foi implementado.
 > Pendente: confirmar a decisão D13 (cópia do fems-ui) com o André.
 > **Decidido por:** Pedro, em três rodadas de perguntas (07/12/2026).
@@ -146,8 +147,8 @@ completo dos três. O novo dashboard não perde nenhuma função dele:
 |---|---|---|
 | Configuração tipada sem `CONFIG` global | 4 (config tipada, feita) | D6 e formulários gerados (§5) |
 | Fonte de dados FEMS com adaptador | 5 (dados, em andamento) | D8, tela 2 |
-| Protocolo `Controlador` + registro por nome; `mcp/server.py` sem estado global | 6 (controladores) | telas 4 e 5, D4 |
-| Contrato de camadas e teste do contrato das tools MCP | 7 (camadas, parcial) | D4 |
+| Contrato `Controlador` + registro por nome; `CONFIG` só leitura | 6 (controladores, feita) | telas 4 e 5 |
+| Contrato de camadas, teste do contrato das tools MCP; **dividir `mcp/server.py` e tirar o estado das ~15 globais** (próxima rodada) | 7 (camadas, parcial) | D4 |
 | `.mcp.json`, skills e subagentes | 9 (ferramentas para agentes) | guia e skill de nova página |
 
 A etapa 10 pode começar pelo front com dados de runs já existentes (fase 10.1), em
@@ -170,7 +171,7 @@ Cada fase é um PR (ou poucos), com o roteiro de teste manual no corpo do PR.
 - **TypeScript para quem só usa Python.** Mitigação: cliente gerado, formulários
   gerados do esquema, guia + skill de nova página, componentes prontos.
 - **Estado global do servidor MCP atual** (um ambiente só por processo). Mitigação:
-  a camada de serviço trabalha por run/sessão, não por variável global (etapa 6).
+  a camada de serviço trabalha por run/sessão, não por variável global (próxima rodada da etapa 7).
 - **Jobs de horas na Spark.** Mitigação: fila com estado em disco, retomada após queda.
 - **Duplicar o FEMS do André.** Mitigação: só a camada de serviço é nova; o núcleo
   `src/fems/` continua intacto (ver `src/fems/ORIGEM.md`). O front copiado (`web/`)

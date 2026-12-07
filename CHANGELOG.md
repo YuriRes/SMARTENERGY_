@@ -4,7 +4,7 @@ Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*
 
 ## Etapa 10: plano do dashboard (em revisão)
 
-- Plano do dashboard único da bancada (`docs/plano/etapa-10-dashboard.md`); nada implementado.
+- Plano do dashboard único (`docs/plano/etapa-10-dashboard.md`): front React a partir do fems-ui, operações expostas por MCP e API, fila de jobs própria, runs arquivados no git. Sem código.
 
 ## Etapa 6: controladores (em revisão)
 

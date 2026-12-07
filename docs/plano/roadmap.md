@@ -18,7 +18,7 @@ refatoração pode mudar resultados sem que um teste acuse.
 | 7 | Camadas e módulos | `environment` não depende mais de `agents`; contrato de camadas (`import-linter`) no CI; teste do contrato MCP; esquema do MCP em módulo próprio. Divisão do `mcp/server` adiada para depois da etapa 6 ([etapa-07](etapa-07-camadas.md)). | parcial (aguarda revisão) |
 | 8 | Documentação | Migrar páginas atuais para o Diátaxis; MkDocs + mkdocstrings; README e glossário. | a fazer |
 | 9 | Ferramentas para agentes | Mapa do código gerado das docstrings, `.mcp.json`, `pyright-lsp`, hook de início de sessão, 3 skills e 2 subagentes ([etapa-09](etapa-09-ferramentas-agentes.md)). | feito (aguarda revisão) |
-| 10 | Dashboard | Plano aprovado: um dashboard só, React+TS sobre uma API e o MCP (mesma camada de serviço), jobs em fila, config versionada, FEMS sem Postgres, 9 telas ([etapa-10](etapa-10-dashboard.md)). Implementação a fazer. | planejado (aguarda revisão) |
+| 10 | Planejamento do dashboard | Dashboard único, do zero: front React a partir do fems-ui, operações expostas por MCP e API, fila de jobs, runs arquivados no git ([etapa-10](etapa-10-dashboard.md)). | planejado (aguarda revisão) |
 | 11+ | Frentes de pesquisa | LLM revisora, generalização, tarifa dinâmica, multi-dia. | a fazer |
 
 ## Decisões já tomadas
