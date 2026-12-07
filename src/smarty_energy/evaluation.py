@@ -1,14 +1,16 @@
-"""Funções de avaliação: executa heurístico e RL em dias reais."""
+"""Avaliação: o laço único de simulação e as métricas por dia e por período."""
 
 import numpy as np
 import pandas as pd
 
-from .agents import AgentesHeuristicos, SemAgente
 from .config import CONFIG
+from .controladores import (
+    ControladorLLM,
+    ControladorRegras,
+    ControladorRL,
+    ControladorSemAgente,
+)
 from .environment import ESPACO_ESTADOS_TOTAL, FazendaEnergyEnv
-
-_heuristica = AgentesHeuristicos()
-_sem_agente = SemAgente()
 
 
 def cobertura_estados(agentes: dict, total: int = ESPACO_ESTADOS_TOTAL) -> dict:
@@ -32,137 +34,99 @@ def cobertura_estados(agentes: dict, total: int = ESPACO_ESTADOS_TOTAL) -> dict:
     return {"visitados": n, "total": total, "fracao": n / total if total else 0.0}
 
 
-def rodar_sem_agente(
-    dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, soc_inicial: float | None = None
+def simular_dia(
+    controlador,
+    dados_dia: pd.DataFrame,
+    tarifa_24h: np.ndarray,
+    cfg: dict = CONFIG,
+    soc_inicial: float | None = None,
+    env_cls=FazendaEnergyEnv,
 ) -> list[dict]:
-    """Baseline SEM otimização — a fazenda 'como está hoje'.
+    """Laço único: simula um dia de 24 h com as decisões de `controlador`.
 
-    Comportamento ingênuo: bateria inerte, teto liberal, secador no
-    cronograma bruto da base e pivô tardio (16-23h, atravessa o pico — ver
-    `SemAgente`). Serve como referência de custo para comparar Heurístico e RL.
-
-    `soc_inicial` permite encadear dias (ver `rodar_sem_agente_mes`); None usa
-    o SoC inicial padrão do CONFIG.
+    Todos os controladores (sem agente, regras, RL, LLM, plano do SA) passam por
+    aqui, com a mesma física. Devolve o histórico horário do ambiente.
     """
-    env = FazendaEnergyEnv(dados_dia, tarifa_24h, CONFIG)
+    env = env_cls(dados_dia, tarifa_24h, cfg)
     est = env.reset(soc_inicial=soc_inicial)
-    agente = SemAgente()
     for _ in range(24):
-        est, _, done, _ = env.step(*agente.agir(est))
+        est, _, done, _ = env.step(*controlador.decidir(env, est))
         if done:
             break
     return env.historico
 
 
-def rodar_heuristico(
-    dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, soc_inicial: float | None = None
-) -> list[dict]:
-    """Executa os agentes heurísticos em um dia completo.
+def simular_dias(
+    controlador,
+    dias,
+    tarifa_24h: np.ndarray,
+    cfg: dict = CONFIG,
+    *,
+    propagar_soc: bool = True,
+    soc_inicial: float | None = None,
+) -> list[list[dict]]:
+    """Roda `simular_dia` em todos os dias, na ordem.
 
-    Returns:
-        historico — lista de 24 dicts com métricas horárias
-    """
-    env = FazendaEnergyEnv(dados_dia, tarifa_24h, CONFIG)
-    est = env.reset(soc_inicial=soc_inicial)
-    for _ in range(24):
-        stress = _heuristica.stress_financeiro(est)
-        a_arm = _heuristica.armazenamento(est)
-        a_cons = _heuristica.consumo(est, stress)
-        a_ger = _heuristica.gerente(est, stress)
-        est, _, done, _ = env.step(a_arm, a_cons, a_ger)
-        if done:
-            break
-    return env.historico
-
-
-def rodar_rl(
-    dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, agentes: dict, soc_inicial: float | None = None
-) -> list[dict]:
-    """Executa os agentes RL treinados em modo greedy (sem exploração).
-
-    Returns:
-        historico — lista de 24 dicts com métricas horárias
-    """
-    env = FazendaEnergyEnv(dados_dia, tarifa_24h, CONFIG)
-    est = env.reset(soc_inicial=soc_inicial)
-    s_disc = env.discretizar(est)
-    for _ in range(24):
-        a_arm = agentes["armazenamento"].agir(s_disc, explorando=False)
-        a_cons = agentes["consumo"].agir(s_disc, explorando=False)
-        a_ger = agentes["gerente"].agir(s_disc, explorando=False)
-        prox, _, done, _ = env.step(a_arm, a_cons, a_ger)
-        s_disc = env.discretizar(prox)
-        if done:
-            break
-    return env.historico
-
-
-# ──────────────────────────────────────────────────────────────
-# Execução mensal com continuidade da bateria (SoC propagado)
-# ──────────────────────────────────────────────────────────────
-
-
-def _rodar_mes(dias, rodar_dia, propagar_soc: bool) -> list[list[dict]]:
-    """Roda `rodar_dia(dia, soc_inicial)` em todos os dias, na ordem.
-
-    Com `propagar_soc=True`, o SoC do fim de um dia inicia o próximo —
-    a mesma continuidade real usada no treino (`training.treinar`). Devolve a
-    lista de históricos por dia (mesmo formato de `[rodar_x(d, t) for d in dias]`),
-    que as visualizações consomem.
+    Com `propagar_soc=True`, o SoC do fim de um dia inicia o próximo, a mesma
+    continuidade usada no treino (`training.treinar`). `soc_inicial` é o SoC do
+    1º dia (padrão: `cfg['soc_inicial_pct']`).
     """
     resultados: list[list[dict]] = []
-    soc = CONFIG["soc_inicial_pct"]
+    soc = cfg["soc_inicial_pct"] if soc_inicial is None else soc_inicial
     for dia in dias:
-        hist = rodar_dia(dia, soc if propagar_soc else None)
+        hist = simular_dia(controlador, dia, tarifa_24h, cfg, soc if propagar_soc else None)
         resultados.append(hist)
         if propagar_soc and hist:
             soc = hist[-1]["soc"]  # SoC ao fim da hora 23 → início do dia seguinte
     return resultados
 
 
-def rodar_sem_agente_mes(dias, tarifa_24h, *, propagar_soc: bool = True) -> list[list[dict]]:
-    return _rodar_mes(dias, lambda d, s: rodar_sem_agente(d, tarifa_24h, s), propagar_soc)
+# Atalhos por controlador (mesmo laço; mantidos para quem já os chama).
 
 
-def rodar_heuristico_mes(dias, tarifa_24h, *, propagar_soc: bool = True) -> list[list[dict]]:
-    return _rodar_mes(dias, lambda d, s: rodar_heuristico(d, tarifa_24h, s), propagar_soc)
+def rodar_sem_agente(dados_dia, tarifa_24h, soc_inicial=None, cfg: dict = CONFIG) -> list[dict]:
+    """Um dia do baseline sem gestão (`ControladorSemAgente`)."""
+    return simular_dia(ControladorSemAgente(cfg), dados_dia, tarifa_24h, cfg, soc_inicial)
 
 
-def rodar_rl_mes(dias, tarifa_24h, agentes, *, propagar_soc: bool = True) -> list[list[dict]]:
-    return _rodar_mes(dias, lambda d, s: rodar_rl(d, tarifa_24h, agentes, s), propagar_soc)
+def rodar_heuristico(dados_dia, tarifa_24h, soc_inicial=None, cfg: dict = CONFIG) -> list[dict]:
+    """Um dia das regras (`ControladorRegras`)."""
+    return simular_dia(ControladorRegras(cfg), dados_dia, tarifa_24h, cfg, soc_inicial)
 
 
-def rodar_llm(
-    dados_dia: pd.DataFrame, tarifa_24h: np.ndarray, politica, soc_inicial: float | None = None
-) -> list[dict]:
-    """Executa uma PoliticaLLM em um dia completo (braço 'com MCP').
-
-    Clone de ``rodar_rl`` trocando apenas o decisor: o LLM escolhe as 3 ações a
-    cada hora. Ambiente, dias, reward e métricas são idênticos — é um A/B onde a
-    única variável é o tomador de decisão. As métricas operacionais (latência,
-    tokens, fallback) ficam acumuladas em ``politica.eventos``.
-
-    Args:
-        politica : instância de ``llm_policy.PoliticaLLM`` (com método ``agir``).
-
-    Returns:
-        historico — lista de 24 dicts com métricas horárias (idêntico a rodar_rl).
-    """
-    env = FazendaEnergyEnv(dados_dia, tarifa_24h, CONFIG)
-    est = env.reset(soc_inicial=soc_inicial)
-    for _ in range(24):
-        a_arm, a_cons, a_ger = politica.agir(est)
-        est, _, done, _ = env.step(a_arm, a_cons, a_ger)
-        if done:
-            break
-    return env.historico
+def rodar_rl(dados_dia, tarifa_24h, agentes, soc_inicial=None, cfg: dict = CONFIG) -> list[dict]:
+    """Um dia dos agentes RL em modo guloso (`ControladorRL`)."""
+    return simular_dia(ControladorRL(agentes), dados_dia, tarifa_24h, cfg, soc_inicial)
 
 
-def rodar_llm_mes(dias, tarifa_24h, politica, *, propagar_soc: bool = True) -> list[list[dict]]:
-    return _rodar_mes(dias, lambda d, s: rodar_llm(d, tarifa_24h, politica, s), propagar_soc)
+def rodar_llm(dados_dia, tarifa_24h, politica, soc_inicial=None, cfg: dict = CONFIG) -> list[dict]:
+    """Um dia de uma política de LLM (`ControladorLLM`); métricas em `politica.eventos`."""
+    return simular_dia(ControladorLLM(politica), dados_dia, tarifa_24h, cfg, soc_inicial)
 
 
-def resumo_mes(historicos: list[list[dict]]) -> tuple[float, float, float, float]:
+def rodar_sem_agente_mes(dias, tarifa_24h, *, propagar_soc=True, cfg=CONFIG) -> list[list[dict]]:
+    """Vários dias do baseline sem gestão, com SoC propagado."""
+    return simular_dias(ControladorSemAgente(cfg), dias, tarifa_24h, cfg, propagar_soc=propagar_soc)
+
+
+def rodar_heuristico_mes(dias, tarifa_24h, *, propagar_soc=True, cfg=CONFIG) -> list[list[dict]]:
+    """Vários dias das regras, com SoC propagado."""
+    return simular_dias(ControladorRegras(cfg), dias, tarifa_24h, cfg, propagar_soc=propagar_soc)
+
+
+def rodar_rl_mes(dias, tarifa_24h, agentes, *, propagar_soc=True, cfg=CONFIG) -> list[list[dict]]:
+    """Vários dias dos agentes RL, com SoC propagado."""
+    return simular_dias(ControladorRL(agentes), dias, tarifa_24h, cfg, propagar_soc=propagar_soc)
+
+
+def rodar_llm_mes(dias, tarifa_24h, politica, *, propagar_soc=True, cfg=CONFIG) -> list[list[dict]]:
+    """Vários dias de uma política de LLM, com SoC propagado."""
+    return simular_dias(ControladorLLM(politica), dias, tarifa_24h, cfg, propagar_soc=propagar_soc)
+
+
+def resumo_mes(
+    historicos: list[list[dict]], cfg: dict = CONFIG
+) -> tuple[float, float, float, float]:
     """Calcula métricas médias diárias para um mês de simulações.
 
     Args:
@@ -173,9 +137,7 @@ def resumo_mes(historicos: list[list[dict]]) -> tuple[float, float, float, float
     """
     custo = np.mean([sum(h["custo_r"] for h in hist) for hist in historicos])
     rede = np.mean([sum(h["rede_kwh"] for h in hist) for hist in historicos])
-    viols = np.mean(
-        [sum(1 for h in hist if h["soc"] < CONFIG["soc_min_pct"]) for hist in historicos]
-    )
+    viols = np.mean([sum(1 for h in hist if h["soc"] < cfg["soc_min_pct"]) for hist in historicos])
     reward = np.mean([sum(h["reward"] for h in hist) for hist in historicos])
     return custo, rede, viols, reward
 
@@ -263,6 +225,7 @@ def avaliar_politica(
     """
     if env_cls is None:
         env_cls = FazendaEnergyEnv
+    controlador = _ControladorFuncao(escolher)
 
     custos, redes, viols_soc, rewards = [], [], [], []
     soc_primeiro = cfg["soc_inicial_pct"] if soc_inicial is None else float(soc_inicial)
@@ -270,31 +233,21 @@ def avaliar_politica(
     soc_final = soc_primeiro
 
     for ep in range(n_dias):
-        env = env_cls(dias[ep % len(dias)], tarifa_24h, cfg)
-        est = env.reset(soc_inicial=soc_proximo)
-
-        custo_dia = rede_dia = reward_dia = 0.0
-        viols = 0
-        for _ in range(24):
-            a_arm, a_cons, a_ger = escolher(env, est)
-            est, reward, done, info = env.step(a_arm, a_cons, a_ger)
-            custo_dia += info["custo_r"]
-            rede_dia += info["rede_kwh"]
-            reward_dia += info["reward"]
-            if info["soc"] < cfg["soc_min_pct"]:
-                viols += 1
-            if tracker:
+        hist = simular_dia(
+            controlador, dias[ep % len(dias)], tarifa_24h, cfg, soc_proximo, env_cls=env_cls
+        )
+        if tracker:
+            for info in hist:
                 tracker.registrar_passo(info, agente=tracker_key)
-            if done:
-                break
-
+        custo_dia = sum(h["custo_r"] for h in hist)
+        reward_dia = sum(h["reward"] for h in hist)
+        soc_final = hist[-1]["soc"]
         if propagar_soc:
-            soc_proximo = env.soc
-        soc_final = env.soc
+            soc_proximo = soc_final
 
         custos.append(custo_dia)
-        redes.append(rede_dia)
-        viols_soc.append(viols)
+        redes.append(sum(h["rede_kwh"] for h in hist))
+        viols_soc.append(sum(1 for h in hist if h["soc"] < cfg["soc_min_pct"]))
         rewards.append(reward_dia)
 
         if tracker:
@@ -316,3 +269,12 @@ def avaliar_politica(
         "violacoes_soc_media_h_dia": float(np.mean(viols_soc)),
         "reward_medio_dia": float(np.mean(rewards)),
     }
+
+
+class _ControladorFuncao:
+    """Adapta uma função ``(env, est) -> ações`` ao contrato `Controlador`."""
+
+    nome = "funcao"
+
+    def __init__(self, escolher):
+        self.decidir = escolher
