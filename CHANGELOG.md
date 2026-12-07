@@ -2,6 +2,11 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 4: config tipada (em revisão)
+
+- Configuração com tipos e validação (`Config`); experimentos em arquivos TOML (`main.py --config`).
+- Python mínimo passa a 3.11.
+
 ## Etapa 3: rastreabilidade de runs (em revisão)
 
 - Cada run grava seed, hash dos dados, commit, marca de "sujo" e versões; séries por episódio em CSV; log do treino em arquivo.
