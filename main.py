@@ -176,6 +176,15 @@ def main(
         np.random.seed(seed)
         print(f"  Seed: {seed}")
         rastro = rastreio.coletar_rastreio(DIAS, TARIFA, seed=seed, fonte_dados=FONTE)
+        novo_id = runs.novo_run_id()
+        runs.caminho_run(novo_id).mkdir(parents=True, exist_ok=True)
+        log_arquivo = logging.FileHandler(
+            runs.caminho_run(novo_id) / "execucao.log", encoding="utf-8"
+        )
+        log_arquivo.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        )
+        logging.getLogger().addHandler(log_arquivo)
         if rastro["git"]["sujo"]:
             print("  [aviso] Código com alterações não commitadas: run marcado como 'sujo'.")
         hist = treinar(DIAS, TARIFA, AGENTES, CFG_TREINO)
@@ -184,7 +193,11 @@ def main(
             print(
                 f"  {ag.nome:<16} | {ag.n_estados:>3} estados | {ag.n_updates:>6} updates | ε={ag.epsilon:.3f}"
             )
-        run_atual = runs.salvar_run(AGENTES, hist, fonte_dados=FONTE, rastreio=rastro)
+        run_atual = runs.salvar_run(
+            AGENTES, hist, run_id=novo_id, fonte_dados=FONTE, rastreio=rastro
+        )
+        logging.getLogger().removeHandler(log_arquivo)
+        log_arquivo.close()
         print(f"  Run salvo em: {runs.caminho_run(run_atual)}")
 
     # ── 3. Avaliação das baselines (independem do run) ────────────
