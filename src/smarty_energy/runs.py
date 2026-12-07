@@ -19,6 +19,8 @@ import warnings
 from datetime import datetime
 from pathlib import Path
 
+import pandas as pd
+
 from .config import CONFIG, OUTPUT_DIR
 
 RUNS_DIR = OUTPUT_DIR / "runs"
@@ -51,6 +53,7 @@ def salvar_run(
     *,
     run_id: str | None = None,
     fonte_dados: str | None = None,
+    rastreio: dict | None = None,
 ) -> str:
     """Persiste um treino completo em ``outputs/runs/<run_id>/``.
 
@@ -59,6 +62,8 @@ def salvar_run(
         hist        : dict de histórico (rewards/custos/epsilons/...).
         run_id      : identificador; se None, gera por timestamp.
         fonte_dados : rótulo da base usada (ex. nome do .xlsx).
+        rastreio    : rastro da execução (``rastreio.coletar_rastreio``): seed,
+                      hash dos dados, commit, marca de "sujo" e versões.
 
     Returns:
         O run_id efetivamente usado.
@@ -72,6 +77,7 @@ def salvar_run(
 
     with open(destino / "training_history.pkl", "wb") as f:
         pickle.dump(hist, f)
+    _salvar_metricas_episodios(hist, destino / "metricas_episodios.csv")
 
     from .environment import STATE_ENCODING_VERSION
 
@@ -88,12 +94,25 @@ def salvar_run(
         "hiperparametros": hist.get("hiperparametros", {}),
         "config_completo": hist.get("config_completo", {}),
         "fonte_dados": fonte_dados,
+        "rastreio": rastreio,
         "label": "",  # rótulo manual (editável pelo dashboard)
         "favorito": False,
     }
     _escrever_meta(run_id, meta)
     definir_latest(run_id)
     return run_id
+
+
+def _salvar_metricas_episodios(hist: dict, destino: Path) -> None:
+    """Grava as séries por episódio (reward, custo, epsilon) em CSV, para gráficos e artigos."""
+    series = {k: hist.get(k) for k in ("rewards", "custos", "epsilons")}
+    series = {k: v for k, v in series.items() if v is not None}
+    if not series:
+        return
+    n = min(len(v) for v in series.values())
+    pd.DataFrame(
+        {"episodio": range(1, n + 1), **{k: list(v)[:n] for k, v in series.items()}}
+    ).to_csv(destino, index=False)
 
 
 def carregar_run(run_id: str, agentes: dict) -> dict:
