@@ -29,7 +29,6 @@ Restrições implementadas:
 import numpy as np
 import pandas as pd
 
-from .agents import AgenteFinanceiro
 from .battery import BatteryFlow, BatteryModel
 from .config import (
     ACAO_CARREGAR_REDE,
@@ -38,6 +37,7 @@ from .config import (
     FRACOES_DESCARGA,
     TETOS_KW,
 )
+from .financeiro import AgenteFinanceiro
 
 # Dimensões da discretização do estado — FONTE ÚNICA (ver docstring do módulo).
 # (bucket_hora, bucket_soc, bucket_solar, bucket_stress, meta_sec, bucket_bomba)

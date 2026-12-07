@@ -2,7 +2,6 @@ from . import runs, visualization
 from .agents import (
     AgenteQL,
     AgentesHeuristicos,
-    IQLSystem,
     SemAgente,
     construir_agentes,
 )
@@ -17,6 +16,7 @@ from .evaluation import (
     rodar_rl_mes,
     rodar_sem_agente_mes,
 )
+from .sistema import IQLSystem
 from .training import treinar
 
 __all__ = [

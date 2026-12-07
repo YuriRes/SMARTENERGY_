@@ -16,27 +16,21 @@ import sys
 from mcp.server.fastmcp import FastMCP
 
 from .. import runs
-from ..agents import (
-    AgentesHeuristicos,
-    IQLSystem,
-    SemAgente,
-    avaliar_politica,
-    construir_agentes,
-)
+from ..agents import AgentesHeuristicos, SemAgente, construir_agentes
 from ..config import (
     BOMBA_HORAS_ON,
     CONFIG,
     N_ACOES_ARMAZENAMENTO,
-    N_ACOES_CONSUMO,
-    N_ACOES_GERENTE,
     TETOS_KW,
     ajustar_decay,
 )
 from ..data_loader import carregar_dados, descrever_base
 from ..environment import ESPACO_ESTADOS_TOTAL as N_ESTADOS_TOTAL
 from ..environment import FazendaEnergyEnv
-from ..evaluation import classificar_dia, identificar_cenarios
+from ..evaluation import avaliar_politica, classificar_dia, identificar_cenarios
+from ..sistema import IQLSystem
 from . import experiments
+from .esquema import montar_esquema
 from .tracker import MetricsTracker
 
 
@@ -513,20 +507,24 @@ def compare_strategies(
             soc_inicial=soc_ini,
         )
 
-        r_heur = heuristico.avaliar(
+        r_heur = avaliar_politica(
+            lambda env, est, p=heuristico: p.agir(est),
             DIAS,
             TARIFA_24H,
-            FazendaEnergyEnv,
+            cfg=heuristico.cfg,
+            env_cls=FazendaEnergyEnv,
             n_dias=n_dias,
             tracker=tracker,
             tracker_key="heuristico",
             propagar_soc=propagar_soc,
             soc_inicial=soc_ini,
         )
-        r_sem = sem_agente.avaliar(
+        r_sem = avaliar_politica(
+            lambda env, est, p=sem_agente: p.agir(est),
             DIAS,
             TARIFA_24H,
-            FazendaEnergyEnv,
+            cfg=sem_agente.cfg,
+            env_cls=FazendaEnergyEnv,
             n_dias=n_dias,
             tracker=tracker,
             tracker_key="sem_agente",
@@ -1698,173 +1696,7 @@ def health_report() -> str:
 @mcp.tool()
 def describe_schema() -> str:
     """Esquema completo: estado, ações, restrições HARD, reward, tarifa, tracker_keys."""
-    schema = {
-        "arquitetura": "IQL (Independent Q-Learning) com 3 agentes cooperativos",
-        "agentes": {
-            "armazenamento": {
-                "n_acoes": N_ACOES_ARMAZENAMENTO,
-                "valores": {
-                    0: "carregar",
-                    1: "manter",
-                    2: "descarregar 25%",
-                    3: "descarregar 50%",
-                    4: "descarregar 100%",
-                },
-            },
-            "consumo": {
-                "n_acoes": N_ACOES_CONSUMO,
-                "valores": "bitmask 3 bits",
-                "bits": {
-                    "bit0(1)": "corta pivô",
-                    "bit1(2)": "corta bomba",
-                    "bit2(4)": "corta secador",
-                },
-            },
-            "gerente": {
-                "n_acoes": N_ACOES_GERENTE,
-                "tetos_kw": TETOS_KW,
-                "valores": {0: "conservador (20kW)", 1: "moderado (30kW)", 2: "liberal (40kW)"},
-            },
-        },
-        "estado_obs": {
-            "hora": "0-23",
-            "soc": "0-100 (%)",
-            "solar_kw": "kW disponíveis (clipado a inversor 50kW)",
-            "eolico_kw": "kW disponíveis (clipado a nominal 10kW)",
-            "tarifa": "R$/kWh — 0.68 fora-pico, 1.10 pico (18-20h)",
-            "stress": "0-100 — calculado pelo AgenteFinanceiro do env",
-            "sec_ac": "kWh acumulados no secador (meta diária 20)",
-            "bomba_h": "horas que a bomba já operou (cronograma fixo 8h)",
-            "em_pico_tarifa": "bool (tarifa > 0.9)",
-            "saldo_creditos_kwh": "saldo de créditos solares (AgenteFinanceiro)",
-        },
-        "estado_discreto": {
-            "tupla": "(h, s, g, st, meta, b)",
-            "buckets": {
-                "h": "período energético → 7 (0-5 / 6-11 / 12-15 / 16-17 / 18-19 / 20 / 21-23h)",
-                "s": "soc // 10 → 10 valores",
-                "g": "solar_kw → 3 (<5 / 5-15 / >15)",
-                "st": "stress → 3 (<30 / 30-70 / >70)",
-                "meta": "0/1 (secador atingiu meta diária)",
-                "b": "horas bomba → 3 (<3 / 3-5 / >=6)",
-            },
-            "n_total": N_ESTADOS_TOTAL,
-        },
-        "parametros_fisicos": {
-            "soc_min_pct": CONFIG["soc_min_pct"],
-            "soc_max_pct": CONFIG["soc_max_pct"],
-            "soc_inicial_pct": CONFIG["soc_inicial_pct"],
-            "bateria_cap_kwh": CONFIG["bateria_cap_kwh"],
-            "pcc_max_kw": CONFIG["pcc_max_kw"],
-            "inversor_fv_max_kw": CONFIG["inversor_fv_max_kw"],
-            "eolico_nominal_kw": CONFIG["eolico_nominal_kw"],
-            "pivo_nominal_kw": CONFIG["pivo_nominal_kw"],
-            "bomba_cap_nominal_kw": CONFIG["bomba_cap_nominal_kw"],
-            "secador_max_kw": CONFIG["secador_max_kw"],
-            "secador_meta_kwh": CONFIG["secador_meta_kwh"],
-        },
-        "restricoes_hard": {
-            "R-PIVO": f"8h consecutivas + 1 ativação/dia (lock automático), "
-            f"{CONFIG['pivo_nominal_kw']} kW durante o lock",
-            "R-BOMBA": f"cronograma fixo nas horas {sorted(BOMBA_HORAS_ON)} — ação do agente é ignorada",
-            "R-SECADOR": f"potência da base (coluna secador_kw), meta diária "
-            f"{CONFIG['secador_meta_kwh']} kWh + rescue tardio a "
-            f"{CONFIG['secador_max_kw']} kW se faltar energia",
-            "R-SEDE": f"consumo clampado em ±{int(CONFIG['sede_desvio_max'] * 100)}% do ideal; "
-            "eco-mode (−20%) em stress ≥ 70",
-            "R-PCC": f"importação/exportação ≤ {CONFIG['pcc_max_kw']} kW",
-            "R-BAT": f"throughput diário ≤ {CONFIG['bat_throughput_max_kwh']} kWh, "
-            f"η carga {CONFIG['eficiencia_carga']}, η descarga {CONFIG['eficiencia_descarga']}",
-        },
-        "reward_termos": {
-            "pen_custo": -CONFIG["w_custo"],
-            "pen_estresse": -CONFIG["w_estresse"],
-            "pen_soc_critico": -CONFIG["pen_soc"],
-            "pen_teto_excedido": -CONFIG["pen_teto"],
-            "pen_pcc_violado": -CONFIG["pen_pcc"],
-            "pen_kwh_cortado": -CONFIG["pen_producao"],
-            "pen_secador_meta_nao_atingida": -CONFIG["pen_secador_meta"],
-            "pen_pivo_em_pico": -CONFIG["pen_pivo_pico"],
-            "pen_secador_em_pico": -CONFIG["pen_secador_pico"],
-            "bonus_pivo_solar": CONFIG["bonus_pivo_solar"],
-            "bonus_secador_excedente": CONFIG["bonus_sec_excedente"],
-            "bonus_carga_bateria_solar": CONFIG["w_bonus_carga"],
-            "bonus_carga_pico_geracao": CONFIG["bonus_carga_pico_geracao"],
-            "bonus_excedente_exportado": CONFIG["bonus_excedente"],
-            "bonus_soc_30_80": CONFIG["bonus_soc_ok"],
-            "bonus_descarga_bateria_pico": CONFIG["bonus_descarga_pico"],
-            "pen_descarga_fora_pico": -CONFIG["pen_descarga_fora_pico"],
-            "pen_soc_final_por_pp": -CONFIG["pen_soc_final"],
-            "pen_ciclos_por_kwh": -CONFIG["w_ciclos"],
-            "pen_pico_demanda_por_kw": -CONFIG["w_pico_demanda"],
-        },
-        "tarifa_tou": {
-            "min_rs_kwh": DATASET_META["tarifa_min_rs_kwh"],
-            "max_rs_kwh": DATASET_META["tarifa_max_rs_kwh"],
-            "horas_pico": DATASET_META["horas_pico"],
-        },
-        "tracker_keys_validos": [
-            "iql_treino",
-            "iql_eval",
-            "rl_llm_mcp",
-            "rl_padrao",
-            "heuristico",
-            "sem_agente",
-            "iql_trace",
-        ],
-        "info_step_campos": [
-            "hora",
-            "soc",
-            "geracao_kw",
-            "consumo_kw",
-            "solar_kw",
-            "eolico_kw",
-            "rede_kwh",
-            "excedente",
-            "importacao",
-            "exportacao",
-            "custo_r",
-            "tarifa",
-            "reward",
-            "a_arm",
-            "a_cons",
-            "a_ger",
-            "bat_carga",
-            "bat_descarga",
-            "comando_bateria",
-            "fluxo_bateria",
-            "fracao_descarga_solicitada",
-            "bonus_descarga_pico",
-            "bonus_carga_pico_geracao",
-            "pen_descarga_fora_pico",
-            "pen_ciclos",
-            "pen_pico_demanda",
-            "pen_soc_final",
-            "pico_importacao_dia",
-            "motivo_descarga_bloqueada",
-            "pcc_violado",
-            "soc_violado",
-            "fonte_geracao_kwh",
-            "fonte_bateria_kwh",
-            "fonte_rede_kwh",
-            "pivo_kw_consumido",
-            "captacao_kw_consumido",
-            "sede_kw_consumido",
-            "silo_kw_consumido",
-            "secador_kw_consumido",
-            "em_pico_tarifa",
-            "bomba_ligada",
-            "bomba_agendada",
-            "sede_eco",
-            "kwh_cortado",
-            "stress",
-            "saldo_creditos_kwh",
-            "teto_excedido",
-            "pivo_em_lock",
-            "secador_kwh_ac",
-        ],
-    }
-    return json.dumps(schema, indent=2)
+    return json.dumps(montar_esquema(DATASET_META), indent=2)
 
 
 # ------------------------------------------------------------------ #

@@ -123,7 +123,9 @@ tcc-darvinposselt/
 │   ├── config.py           # hiperparâmetros, pesos do reward, limites físicos
 │   ├── data_loader.py      # base v8 (Sheets ou Excel local) → DataFrames diários
 │   ├── environment.py      # FazendaEnergyEnv — simulador e restrições HARD
-│   ├── agents.py           # AgenteQL, IQLSystem, heurístico, sem-agente, financeiro
+│   ├── agents.py           # AgenteQL, heurístico, sem-agente
+│   ├── financeiro.py       # AgenteFinanceiro (créditos e estresse do ambiente)
+│   ├── sistema.py          # IQLSystem (orquestração usada pelo MCP)
 │   ├── training.py         # loop IQL com early stopping (save-best)
 │   ├── evaluation.py       # execução por dia, métricas mensais, cenários
 │   ├── metrics.py          # métricas primárias do plano de testes (4.1/4.2)

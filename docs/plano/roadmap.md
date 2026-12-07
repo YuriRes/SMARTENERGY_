@@ -15,7 +15,7 @@ refatoração pode mudar resultados sem que um teste acuse.
 | 4 | Config tipada | `Config` tipada com validação; experimento = arquivo TOML (`--config`). O global continua até a etapa 6 ([etapa-04](etapa-04-config-tipada.md)). | feito (aguarda revisão) |
 | 5 | Dados | Contrato `FonteDeDados`; adaptador FEMS (gera na hora); bases locais por caminho; troca de base e de divisão por config; teste do contrato de dados. | a fazer |
 | 6 | Controladores | Contrato `Controlador`; laço de avaliação único (RL, regras, SA, LLM, sem agente, regra da planilha); fim do `CONFIG` global. | a fazer |
-| 7 | Camadas e módulos | Corrigir `environment` → `agents`; dividir `mcp/server`, `visualization`, `dashboard_web`; `import-linter`. | a fazer |
+| 7 | Camadas e módulos | `environment` não depende mais de `agents`; contrato de camadas (`import-linter`) no CI; teste do contrato MCP; esquema do MCP em módulo próprio. Divisão do `mcp/server` adiada para depois da etapa 6 ([etapa-07](etapa-07-camadas.md)). | parcial (aguarda revisão) |
 | 8 | Documentação | Migrar páginas atuais para o Diátaxis; MkDocs + mkdocstrings; README e glossário. | a fazer |
 | 9 | Ferramentas para agentes | Skills restantes, subagentes, mapa do código, `pyright-lsp`, `.mcp.json`. | a fazer |
 | 10 | Planejamento do dashboard | Plano do dashboard como ferramenta de pesquisa (base: um dos três atuais ou o fems-ui). | a fazer |

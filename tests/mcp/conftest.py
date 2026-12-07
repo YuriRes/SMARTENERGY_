@@ -19,10 +19,10 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT / "src"))
 
-from smarty_energy.agents import IQLSystem
 from smarty_energy.config import CONFIG
 from smarty_energy.environment import FazendaEnergyEnv
 from smarty_energy.mcp.tracker import MetricsTracker
+from smarty_energy.sistema import IQLSystem
 
 
 @pytest.fixture

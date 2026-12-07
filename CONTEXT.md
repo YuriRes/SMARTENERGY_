@@ -92,7 +92,9 @@ reavaliar). O dashboard Streamlit é um cliente puro dessas ferramentas.
 src/smarty_energy/
 ├── config.py        — Hiperparâmetros, pesos do reward, limites, ajustar_decay
 ├── data_loader.py   — Base v8 (Sheets/Excel) → DataFrames diários + metadados
-├── agents.py        — AgenteQL, IQLSystem, heurístico, sem-agente, financeiro
+├── agents.py        — AgenteQL, heurístico, sem-agente
+├── financeiro.py    — AgenteFinanceiro (créditos e estresse do ambiente)
+├── sistema.py       — IQLSystem (orquestração usada pelo MCP)
 ├── environment.py   — FazendaEnergyEnv (estado → ações → reward)
 ├── training.py      — Loop IQL com early stopping (aceita tracker do MCP)
 ├── evaluation.py    — Execução por dia, métricas mensais, cenários

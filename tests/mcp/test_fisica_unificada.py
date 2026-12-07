@@ -14,9 +14,9 @@ import sys
 import numpy as np
 import pytest
 
-from smarty_energy import agents as pkg_agents
 from smarty_energy import config as pkg_config
 from smarty_energy import environment as pkg_env
+from smarty_energy import sistema as pkg_sistema
 
 _SERVER_MOD = "smarty_energy.mcp.server"
 
@@ -41,7 +41,7 @@ def test_servidor_usa_env_e_config_do_pacote(srv):
     assert srv.FazendaEnergyEnv is pkg_env.FazendaEnergyEnv
     assert srv.CONFIG is pkg_config.CONFIG
     assert srv.BOMBA_HORAS_ON is pkg_config.BOMBA_HORAS_ON
-    assert srv.IQLSystem is pkg_agents.IQLSystem
+    assert srv.IQLSystem is pkg_sistema.IQLSystem
     # O total de estados vem da fonte única do env, não de um número solto.
     assert srv.N_ESTADOS_TOTAL == pkg_env.ESPACO_ESTADOS_TOTAL
 

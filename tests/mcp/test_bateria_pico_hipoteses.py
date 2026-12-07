@@ -3,8 +3,9 @@
 import pandas as pd
 import pytest
 
-from smarty_energy.agents import IQLSystem, avaliar_politica
 from smarty_energy.environment import FazendaEnergyEnv
+from smarty_energy.evaluation import avaliar_politica
+from smarty_energy.sistema import IQLSystem
 
 
 def _dia(geracao_kw: float) -> pd.DataFrame:

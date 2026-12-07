@@ -22,10 +22,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from smarty_energy.agents import avaliar_politica, construir_agentes
+from smarty_energy.agents import construir_agentes
 from smarty_energy.config import CONFIG, FRACOES_DESCARGA, OUTPUT_DIR, ajustar_decay
 from smarty_energy.data_loader import carregar_dados
 from smarty_energy.environment import FazendaEnergyEnv
+from smarty_energy.evaluation import avaliar_politica
 from smarty_energy.mcp.tracker import MetricsTracker
 from smarty_energy.training import treinar
 

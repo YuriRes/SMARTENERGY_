@@ -8,9 +8,9 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
-from .agents import avaliar_politica
 from .config import CONFIG
 from .environment import FazendaEnergyEnv
+from .evaluation import avaliar_politica
 
 _log_padrao = logging.getLogger(__name__).info
 

@@ -12,10 +12,12 @@ O código-fonte vive em `src/smarty_energy/`.
 src/smarty_energy/
 ├── config.py        — Hiperparâmetros, pesos do reward, limites físicos
 ├── data_loader.py   — Base v8 (Sheets ou Excel) → DataFrames diários + metadados
-├── agents.py        — AgenteQL, IQLSystem, heurístico, sem-agente, financeiro
+├── agents.py        — AgenteQL, heurístico, sem-agente
+├── financeiro.py    — AgenteFinanceiro (créditos e índice de estresse do ambiente)
+├── sistema.py       — IQLSystem (orquestra os 3 agentes; usado pelo MCP)
 ├── environment.py   — FazendaEnergyEnv (simulador: estado → ações → reward)
 ├── training.py      — Loop IQL com early stopping (save-best)
-├── evaluation.py    — Execução por dia, métricas mensais, cenários
+├── evaluation.py    — Execução por dia, métricas mensais, cenários, `avaliar_politica`
 ├── metrics.py       — Métricas primárias do plano de testes (4.1/4.2)
 ├── runs.py          — Versionamento de treinos em outputs/runs/
 ├── benchmark.py     — RL × LLM: qualidade da decisão vs custo operacional
@@ -25,7 +27,8 @@ src/smarty_energy/
 ├── dashboard.py     — Dashboard Tkinter
 ├── dashboard_web.py — Dashboard web (Dash/Plotly)
 └── mcp/             — Camada de serviço (ver "Servidor MCP")
-    ├── server.py    — ~25 ferramentas para o LLM-juiz
+    ├── server.py    — 41 ferramentas para o LLM-juiz
+    ├── esquema.py   — Conteúdo da tool `describe_schema`
     ├── tracker.py   — Métricas por passo/episódio
     └── dashboard/   — Cliente Streamlit
 ```
@@ -39,9 +42,9 @@ src/smarty_energy/
   dia) e no vetor de tarifa horária; `descrever_base` gera os metadados usados
   pela tool `get_dataset_info`. Veja [Dados de entrada](dados.md).
 - **`agents.py`** — `AgenteQL` (ε-greedy hysteretic, com série de TD-error para
-  diagnóstico), `IQLSystem` (orquestra os três), `AgentesHeuristicos` e
-  `SemAgente` (baselines) e `AgenteFinanceiro` (índice de estresse e créditos).
-  `avaliar_politica` é o laço único de avaliação usado por todos.
+  diagnóstico), `AgentesHeuristicos` e `SemAgente` (baselines).
+- **`sistema.py`** — `IQLSystem`, que orquestra os três agentes para o servidor MCP.
+- **`financeiro.py`** — `AgenteFinanceiro` (índice de estresse e créditos), parte do ambiente.
 - **`environment.py`** — simulador determinístico de 24 h: recebe as três ações,
   aplica as restrições HARD e o balanço de energia/bateria e devolve
   `(próximo_estado, reward, done, info)`, onde `info` é o registro horário
@@ -50,7 +53,8 @@ src/smarty_energy/
   decai ε e guarda o melhor checkpoint (early stopping). Aceita um `tracker`,
   o que permite ao servidor MCP reusar exatamente o mesmo treino.
 - **`evaluation.py`** — roda cada braço nos 31 dias reais, calcula economia e
-  dependência da rede, identifica e classifica cenários.
+  dependência da rede, identifica e classifica cenários. `avaliar_politica` é o
+  laço único de avaliação usado pelo MCP e pelos baselines.
 - **`metrics.py`** — definição operacional única das métricas do TCC
   (autossuficiência, autoconsumo, ciclos de bateria, gap de otimalidade).
 - **`runs.py`** — cada treino vira `outputs/runs/<run_id>/` com Q-tables,

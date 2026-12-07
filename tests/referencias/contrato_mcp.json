@@ -1,0 +1,926 @@
+{
+ "carregar_rl_padrao": {
+  "descricao": "Define o braço 'RL padrão' a partir de um run treinado (ex.: Smart_Energy).\n\nCarrega as 3 Q-tables do run em agentes próprios e as congela como o\nsnapshot 'rl_padrao' — SEM tocar na política IQL viva (o braço RL + LLM\nMCP). Assim o 'RL padrão' fica idêntico ao RL do projeto Smart_Energy.\nO snapshot fica TRAVADO: train_agents não o sobrescreve até chamar\n`liberar_rl_padrao()`.\n\nArgs:\n    dir_path : pasta de um run (com qtable_<agente>.pkl) OU a pasta de runs\n               que contém vários runs — nesse caso pega o mais recente com\n               as 3 Q-tables. Tem prioridade sobre run_id.\n    run_id   : id de um run em outputs/runs/ do próprio MCP.\n",
+  "entrada": {
+   "properties": {
+    "dir_path": {
+     "default": "",
+     "title": "Dir Path",
+     "type": "string"
+    },
+    "run_id": {
+     "default": "",
+     "title": "Run Id",
+     "type": "string"
+    }
+   },
+   "title": "carregar_rl_padraoArguments",
+   "type": "object"
+  }
+ },
+ "compare_strategies": {
+  "descricao": "Compara as 4 estratégias do projeto nos mesmos n_dias do dataset.\n\nBraços (sempre os 4, mesmas datas e mesmo SOC inicial):\n  - Sem agentes  (tracker 'sem_agente')\n  - Heurísticas  (tracker 'heuristico')\n  - RL padrão    (tracker 'rl_padrao') — política treinada sem o LLM-juiz,\n                 capturada automaticamente no train_agents com pesos default.\n  - RL + LLM MCP (tracker 'rl_llm_mcp') — política IQL atual (com os ajustes\n                 de reward que o LLM-juiz eventualmente aplicou).\n\nSOC inicial = soc_propagado do treino se continuar_do_treino, senão 50%.\nEnquanto o juiz não agir, 'RL padrão' e 'RL + LLM MCP' coincidem.\n",
+  "entrada": {
+   "properties": {
+    "n_dias": {
+     "default": 30,
+     "title": "N Dias",
+     "type": "integer"
+    },
+    "propagar_soc": {
+     "default": true,
+     "title": "Propagar Soc",
+     "type": "boolean"
+    },
+    "continuar_do_treino": {
+     "default": true,
+     "title": "Continuar Do Treino",
+     "type": "boolean"
+    }
+   },
+   "title": "compare_strategiesArguments",
+   "type": "object"
+  }
+ },
+ "configure_agents": {
+  "descricao": "Atualiza hiperparâmetros dos 3 agentes IQL (sem destruir Q-tables).\n\nUse `reset_environment(reset_agents=True)` para também zerar as Q-tables.\nParâmetros omitidos mantêm o valor atual.\n",
+  "entrada": {
+   "properties": {
+    "n_episodios": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "N Episodios"
+    },
+    "alpha": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Alpha"
+    },
+    "gamma": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Gamma"
+    },
+    "beta": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Beta"
+    },
+    "epsilon_inicial": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Epsilon Inicial"
+    },
+    "epsilon_final": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Epsilon Final"
+    },
+    "epsilon_decay": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Epsilon Decay"
+    }
+   },
+   "title": "configure_agentsArguments",
+   "type": "object"
+  }
+ },
+ "configure_reward_weights": {
+  "descricao": "Ajusta os pesos do reward cooperativo em runtime.\n\nATENÇÃO: Q-tables já treinadas ficam parcialmente obsoletas após\nmudar pesos. Sempre chame train_agents() antes de avaliar.\n\nTodos os pesos devem ser ≥ 0 — o sinal (penalidade vs bônus) está\nembutido na fórmula do reward em FazendaEnergyEnv. Parâmetros\nomitidos mantêm o valor atual. Restrições físicas (PCC, SOC min/max,\ncapacidade de bateria, etc.) não são alteráveis para preservar\nfidelidade ao projeto Smart_Energy real.\n",
+  "entrada": {
+   "properties": {
+    "w_custo": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "W Custo"
+    },
+    "w_estresse": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "W Estresse"
+    },
+    "w_bonus_carga": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "W Bonus Carga"
+    },
+    "pen_soc": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Soc"
+    },
+    "pen_teto": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Teto"
+    },
+    "pen_producao": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Producao"
+    },
+    "pen_pcc": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Pcc"
+    },
+    "pen_secador_meta": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Secador Meta"
+    },
+    "pen_sede_desvio": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Sede Desvio"
+    },
+    "pen_pivo_pico": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Pivo Pico"
+    },
+    "pen_secador_pico": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Secador Pico"
+    },
+    "bonus_excedente": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bonus Excedente"
+    },
+    "bonus_soc_ok": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bonus Soc Ok"
+    },
+    "bonus_descarga_pico": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bonus Descarga Pico"
+    },
+    "bonus_carga_pico_geracao": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bonus Carga Pico Geracao"
+    },
+    "pen_descarga_fora_pico": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Descarga Fora Pico"
+    },
+    "pen_soc_final": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pen Soc Final"
+    },
+    "w_ciclos": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "W Ciclos"
+    },
+    "w_pico_demanda": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "W Pico Demanda"
+    },
+    "bonus_pivo_solar": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bonus Pivo Solar"
+    },
+    "bonus_sec_excedente": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bonus Sec Excedente"
+    }
+   },
+   "title": "configure_reward_weightsArguments",
+   "type": "object"
+  }
+ },
+ "describe_schema": {
+  "descricao": "Esquema completo: estado, ações, restrições HARD, reward, tarifa, tracker_keys.",
+  "entrada": {
+   "properties": {},
+   "title": "describe_schemaArguments",
+   "type": "object"
+  }
+ },
+ "evaluate_agents": {
+  "descricao": "Avalia o IQL em modo greedy por n_dias percorrendo o dataset.\n\npropagar_soc=True (default) mantém o SOC final como inicial do próximo\ndia, refletindo continuidade real. False reseta para soc_inicial em\ncada dia (útil para diagnóstico isolado).\ncontinuar_do_treino=True (default): o 1º dia herda o soc_propagado do\nfim do treino; False parte dos 50% padrão. O SOC final da avaliação\natualiza o soc_propagado.\n",
+  "entrada": {
+   "properties": {
+    "n_dias": {
+     "default": 30,
+     "title": "N Dias",
+     "type": "integer"
+    },
+    "propagar_soc": {
+     "default": true,
+     "title": "Propagar Soc",
+     "type": "boolean"
+    },
+    "continuar_do_treino": {
+     "default": true,
+     "title": "Continuar Do Treino",
+     "type": "boolean"
+    }
+   },
+   "title": "evaluate_agentsArguments",
+   "type": "object"
+  }
+ },
+ "export_all_data": {
+  "descricao": "Exporta em um único JSON todos os dados do servidor: dataset, config,\nQ-tables (resumo), treino, curva de aprendizado, avaliações de todas as\nestratégias, violações por hora e KPIs de equipamentos.\n\nPensado para o botão \"Exportar dados\" do dashboard — o payload pode ser\nsalvo direto em arquivo.\n",
+  "entrada": {
+   "properties": {},
+   "title": "export_all_dataArguments",
+   "type": "object"
+  }
+ },
+ "get_actions": {
+  "descricao": "Ações escolhidas pelos 3 agentes IQL para o estado atual + Q-values.",
+  "entrada": {
+   "properties": {
+    "explore": {
+     "default": false,
+     "title": "Explore",
+     "type": "boolean"
+    }
+   },
+   "title": "get_actionsArguments",
+   "type": "object"
+  }
+ },
+ "get_analysis_status": {
+  "descricao": "Estado operacional da análise para interfaces: etapas concluídas e próxima ação.\n\n'avaliado' e 'comparado' refletem a mesma medição — desde que\ncompare_strategies passou a ser o único passo de avaliação do dashboard,\nos dois ficam sempre iguais (fonte: braço 'rl_llm_mcp').\n",
+  "entrada": {
+   "properties": {},
+   "title": "get_analysis_statusArguments",
+   "type": "object"
+  }
+ },
+ "get_battery_dispatch_stats": {
+  "descricao": "Carga/descarga da bateria por tarifa e motivos de descarga bloqueada.",
+  "entrada": {
+   "properties": {
+    "agente": {
+     "default": "iql_eval",
+     "title": "Agente",
+     "type": "string"
+    }
+   },
+   "title": "get_battery_dispatch_statsArguments",
+   "type": "object"
+  }
+ },
+ "get_current_state": {
+  "descricao": "Estado atual do env (dia selecionado, hora corrente).",
+  "entrada": {
+   "properties": {},
+   "title": "get_current_stateArguments",
+   "type": "object"
+  }
+ },
+ "get_dataset_info": {
+  "descricao": "Informações sobre o dataset carregado (fazenda, n_dias, range de datas, tarifa).",
+  "entrada": {
+   "properties": {},
+   "title": "get_dataset_infoArguments",
+   "type": "object"
+  }
+ },
+ "get_equipment_hourly": {
+  "descricao": "Uso médio por hora-do-dia de cada equipamento (kW), agregando dias.\n\nRetorna pivô, captação, secador, sede, silo + bateria (carga/descarga),\nrede e geração médias por hora 0-23.\n\n`agente`: \"iql_eval\", \"rl_llm_mcp\", \"rl_padrao\", \"heuristico\", \"sem_agente\", \"iql_trace\".\n",
+  "entrada": {
+   "properties": {
+    "agente": {
+     "default": "iql_eval",
+     "title": "Agente",
+     "type": "string"
+    }
+   },
+   "title": "get_equipment_hourlyArguments",
+   "type": "object"
+  }
+ },
+ "get_equipment_stats": {
+  "descricao": "KPIs por equipamento (lógica de BI) da última avaliação/comparação.\n\nPor equipamento: kWh total e médio/dia, horas ligada, kWh em pico,\n% do consumo total e custo bruto da energia (kWh × tarifa da hora).\n\n`agente`: \"iql_eval\", \"rl_llm_mcp\", \"rl_padrao\", \"heuristico\", \"sem_agente\", \"iql_trace\".\n",
+  "entrada": {
+   "properties": {
+    "agente": {
+     "default": "iql_eval",
+     "title": "Agente",
+     "type": "string"
+    }
+   },
+   "title": "get_equipment_statsArguments",
+   "type": "object"
+  }
+ },
+ "get_eval_metrics": {
+  "descricao": "Métricas da última avaliação.\n\n`agente`: \"iql_eval\" (default), \"rl_llm_mcp\", \"rl_padrao\", \"heuristico\", \"sem_agente\".\n",
+  "entrada": {
+   "properties": {
+    "agente": {
+     "default": "iql_eval",
+     "title": "Agente",
+     "type": "string"
+    }
+   },
+   "title": "get_eval_metricsArguments",
+   "type": "object"
+  }
+ },
+ "get_financeiro_state": {
+  "descricao": "Estado atual do AgenteFinanceiro do env: saldo de créditos + estresse atual.",
+  "entrada": {
+   "properties": {},
+   "title": "get_financeiro_stateArguments",
+   "type": "object"
+  }
+ },
+ "get_hourly_violations": {
+  "descricao": "Violações (SOC, PCC, teto) agregadas por hora-do-dia.\n\nÚtil para o LLM-juiz identificar em quais horas a política falha mais.\n",
+  "entrada": {
+   "properties": {
+    "agente": {
+     "default": "iql_eval",
+     "title": "Agente",
+     "type": "string"
+    }
+   },
+   "title": "get_hourly_violationsArguments",
+   "type": "object"
+  }
+ },
+ "get_learning_curve": {
+  "descricao": "Curva de aprendizado (reward e custo por episódio com média móvel).",
+  "entrada": {
+   "properties": {
+    "janela_media_movel": {
+     "default": 20,
+     "title": "Janela Media Movel",
+     "type": "integer"
+    }
+   },
+   "title": "get_learning_curveArguments",
+   "type": "object"
+  }
+ },
+ "get_observation": {
+  "descricao": "Observação atual + estado discretizado para um agente externo.",
+  "entrada": {
+   "properties": {},
+   "title": "get_observationArguments",
+   "type": "object"
+  }
+ },
+ "get_peak_offpeak_stats": {
+  "descricao": "Consumo por carga separado por período tarifário (pico vs fora-pico).",
+  "entrada": {
+   "properties": {
+    "agente": {
+     "default": "iql_eval",
+     "title": "Agente",
+     "type": "string"
+    }
+   },
+   "title": "get_peak_offpeak_statsArguments",
+   "type": "object"
+  }
+ },
+ "get_qtables_info": {
+  "descricao": "Estatísticas das Q-tables dos 3 agentes IQL.",
+  "entrada": {
+   "properties": {},
+   "title": "get_qtables_infoArguments",
+   "type": "object"
+  }
+ },
+ "get_stats_por_cenario": {
+  "descricao": "Reward/custo médio por cenário climático (NUBLADO/ENSOLARADO/ALTO CONSUMO/EQUILIBRADO).\n\nComo o env real não classifica cenário automaticamente, o tracker\narmazena 'REAL'; para uma análise por cenário use identify_scenarios\ncom um trace específico.\n",
+  "entrada": {
+   "properties": {
+    "agente": {
+     "default": "iql_eval",
+     "title": "Agente",
+     "type": "string"
+    }
+   },
+   "title": "get_stats_por_cenarioArguments",
+   "type": "object"
+  }
+ },
+ "get_td_error_series": {
+  "descricao": "Série completa de TD-error (janela rolante de até 5000 updates) de 1 agente.\n\nUsado pelo dashboard para plotar a curva de convergência por agente —\n`get_qtables_info` só traz o resumo (`td_error_recente`), não a série.\n\nagente: \"armazenamento\", \"consumo\" ou \"gerente\".\n",
+  "entrada": {
+   "properties": {
+    "agente": {
+     "default": "armazenamento",
+     "title": "Agente",
+     "type": "string"
+    }
+   },
+   "title": "get_td_error_seriesArguments",
+   "type": "object"
+  }
+ },
+ "get_training_metrics": {
+  "descricao": "Métricas do último treino: rewards/custos/epsilons + info dos 3 agentes.",
+  "entrada": {
+   "properties": {},
+   "title": "get_training_metricsArguments",
+   "type": "object"
+  }
+ },
+ "health_report": {
+  "descricao": "Payload consolidado para um LLM avaliar o sistema:\n- cobertura das 3 Q-tables / TD-error recente\n- sumário do último treino\n- sumário da última avaliação\n- comparação IQL vs baselines (se compare_strategies foi rodado)\n- alertas heurísticos\n",
+  "entrada": {
+   "properties": {},
+   "title": "health_reportArguments",
+   "type": "object"
+  }
+ },
+ "identify_scenarios": {
+  "descricao": "Índices dos 3 dias extremos do dataset (nublado/ensolarado/alto_consumo).",
+  "entrada": {
+   "properties": {},
+   "title": "identify_scenariosArguments",
+   "type": "object"
+  }
+ },
+ "liberar_rl_padrao": {
+  "descricao": "Destrava o 'RL padrão' — o próximo train_agents volta a capturá-lo.",
+  "entrada": {
+   "properties": {},
+   "title": "liberar_rl_padraoArguments",
+   "type": "object"
+  }
+ },
+ "list_experiments": {
+  "descricao": "Lista os modelos salvos (mais recente primeiro): id, label, episódios,\npesos alterados vs default e custos registrados na época.",
+  "entrada": {
+   "properties": {},
+   "title": "list_experimentsArguments",
+   "type": "object"
+  }
+ },
+ "load_experiment": {
+  "descricao": "Restaura um experimento salvo — pula a etapa de treino.\n\nRecarrega a política viva (RL + LLM MCP), o snapshot 'RL padrão'\n(travado), os pesos do reward e o SOC propagado. Depois disso basta\ncompare_strategies para medir — sem retreinar. `exp_id` vazio usa o\nmais recente. Avaliações anteriores são descartadas (eram de outra\npolítica).\n",
+  "entrada": {
+   "properties": {
+    "exp_id": {
+     "default": "",
+     "title": "Exp Id",
+     "type": "string"
+    }
+   },
+   "title": "load_experimentArguments",
+   "type": "object"
+  }
+ },
+ "load_qtables": {
+  "descricao": "Carrega Q-tables salvas.\n\nSem argumentos, carrega o run mais recente de `outputs/runs/` (inclusive\nos treinados pelo pipeline offline). Informe `run_id` para escolher um\nrun específico ou `dir_path` para ler 3 pickles soltos.\n",
+  "entrada": {
+   "properties": {
+    "dir_path": {
+     "default": "",
+     "title": "Dir Path",
+     "type": "string"
+    },
+    "run_id": {
+     "default": "",
+     "title": "Run Id",
+     "type": "string"
+    }
+   },
+   "title": "load_qtablesArguments",
+   "type": "object"
+  }
+ },
+ "rename_experiment": {
+  "descricao": "Renomeia um modelo salvo (troca o label amigável; o exp_id não muda).",
+  "entrada": {
+   "properties": {
+    "exp_id": {
+     "title": "Exp Id",
+     "type": "string"
+    },
+    "novo_label": {
+     "title": "Novo Label",
+     "type": "string"
+    }
+   },
+   "required": [
+    "exp_id",
+    "novo_label"
+   ],
+   "title": "rename_experimentArguments",
+   "type": "object"
+  }
+ },
+ "reset_environment": {
+  "descricao": "Reinicia o env (e opcionalmente as Q-tables).\n\nSe dia_idx for fornecido, troca o dia selecionado. SOC inicial vem do\nsoc_propagado mantido pelo IQLSystem.\n",
+  "entrada": {
+   "properties": {
+    "reset_agents": {
+     "default": false,
+     "title": "Reset Agents",
+     "type": "boolean"
+    },
+    "dia_idx": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Dia Idx"
+    }
+   },
+   "title": "reset_environmentArguments",
+   "type": "object"
+  }
+ },
+ "run_episode": {
+  "descricao": "Executa 1 dia completo e retorna o trace hora-a-hora.\n\nmode: \"eval\" (greedy) ou \"train\" (ε-greedy com aprendizado online)\ndia_idx: índice do dia no dataset (None = dia atual selecionado)\ncontinuar_soc: True (default) encadeia o SOC — o dia começa com o SOC\n    final da última run_episode (continuidade da bateria); a primeira\n    chamada parte do soc_propagado do IQL (50% se nunca treinou).\n    False reinicia a cadeia a partir do soc_propagado.\npolicy: \"rl_llm_mcp\" (default) usa a política IQL viva (treinável, reflete o\n    LLM-juiz). Qualquer outro valor é tratado como nome de um snapshot\n    congelado em `_snapshots` (ex.: \"rl_padrao\" = RL sem o juiz): roda sempre\n    greedy, ignora `mode`, não aprende e mantém uma cadeia de SOC própria,\n    para não se misturar com a da política viva ao alternar no dashboard.\n",
+  "entrada": {
+   "properties": {
+    "mode": {
+     "default": "eval",
+     "title": "Mode",
+     "type": "string"
+    },
+    "dia_idx": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Dia Idx"
+    },
+    "continuar_soc": {
+     "default": true,
+     "title": "Continuar Soc",
+     "type": "boolean"
+    },
+    "policy": {
+     "default": "rl_llm_mcp",
+     "title": "Policy",
+     "type": "string"
+    }
+   },
+   "title": "run_episodeArguments",
+   "type": "object"
+  }
+ },
+ "save_experiment": {
+  "descricao": "Salva o estado treinado como um 'modelo' reutilizável (experimento).\n\nCongela em outputs/experimentos/<exp_id>/ os DOIS braços — a política\nviva 'RL + LLM MCP' e o snapshot 'RL padrão' — com os pesos do reward\nvigentes e metadados. Depois, load_experiment restaura tudo sem retreinar.\n\n`label` vazio vira \"<n_episodios>ep\" (ex.: \"50000ep\"); renomeável depois\ncom rename_experiment.\n",
+  "entrada": {
+   "properties": {
+    "label": {
+     "default": "",
+     "title": "Label",
+     "type": "string"
+    }
+   },
+   "title": "save_experimentArguments",
+   "type": "object"
+  }
+ },
+ "save_qtables": {
+  "descricao": "Salva as 3 Q-tables do treino atual.\n\nSem `dir_path`, grava um run versionado em `outputs/runs/<run_id>/` —\no mesmo formato que o pipeline offline (`main.py`) e os dashboards leem,\nincluindo o CONFIG efetivo do treino no meta.json. Use `label` para\nrotular o run. Com `dir_path`, grava só os 3 pickles no diretório dado.\n",
+  "entrada": {
+   "properties": {
+    "dir_path": {
+     "default": "",
+     "title": "Dir Path",
+     "type": "string"
+    },
+    "label": {
+     "default": "",
+     "title": "Label",
+     "type": "string"
+    }
+   },
+   "title": "save_qtablesArguments",
+   "type": "object"
+  }
+ },
+ "select_day": {
+  "descricao": "Seleciona um dia específico do dataset para get_current_state / step_environment.",
+  "entrada": {
+   "properties": {
+    "dia_idx": {
+     "title": "Dia Idx",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "dia_idx"
+   ],
+   "title": "select_dayArguments",
+   "type": "object"
+  }
+ },
+ "snapshot_policy": {
+  "descricao": "Congela a política IQL atual (cópia das Q-tables) sob um nome.\n\nO braço 'RL padrão' da comparação já é capturado automaticamente no\ntrain_agents (com pesos default). Use esta tool só para sobrescrever\nmanualmente esse snapshot, ou para congelar sob outro nome. Congelar\nsob \"rl_padrao\" trava o snapshot (como `carregar_rl_padrao`): só\n`liberar_rl_padrao()` permite que train_agents volte a recapturá-lo.\n",
+  "entrada": {
+   "properties": {
+    "nome": {
+     "default": "rl_padrao",
+     "title": "Nome",
+     "type": "string"
+    }
+   },
+   "title": "snapshot_policyArguments",
+   "type": "object"
+  }
+ },
+ "step_environment": {
+  "descricao": "Avança 1 hora no env atual com as 3 ações fornecidas.\n\na_arm: 0=solar, 1=manter, 2/3/4=descarregar 25/50/100%, 5=carregar pela rede\na_cons: bitmask 3 bits (bit0=corta pivô, bit1=corta bomba, bit2=corta secador)\na_ger: 0=conservador(20kW), 1=moderado(30kW), 2=liberal(40kW)\n",
+  "entrada": {
+   "properties": {
+    "a_arm": {
+     "title": "A Arm",
+     "type": "integer"
+    },
+    "a_cons": {
+     "title": "A Cons",
+     "type": "integer"
+    },
+    "a_ger": {
+     "title": "A Ger",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "a_arm",
+    "a_cons",
+    "a_ger"
+   ],
+   "title": "step_environmentArguments",
+   "type": "object"
+  }
+ },
+ "switch_dataset": {
+  "descricao": "Troca a fazenda ativa do servidor por um dataset Parquet do FEMS.\n\nAponta o servidor para outra pasta gerada por `gerar_dataset.py --completo`\n(outra fazenda ou outro mês/ano). É um RESET COMPLETO: políticas, snapshots,\ntracker e avaliações são descartados — uma fazenda nova é um problema novo.\nModelos salvos (experimentos) NÃO são afetados; note que carregar um modelo\ntreinado em outra fazenda produz comparação inválida (o load avisa).\n\nArgs:\n    dataset_dir : pasta com consumo/geracao/consumo_fatura.parquet\n    id_fazenda  : id dentro do dataset (vazio = usa o ID_FAZENDA do config)\n    mes         : 1-12 recorta um mês; 0 usa a série inteira\n",
+  "entrada": {
+   "properties": {
+    "dataset_dir": {
+     "title": "Dataset Dir",
+     "type": "string"
+    },
+    "id_fazenda": {
+     "default": "",
+     "title": "Id Fazenda",
+     "type": "string"
+    },
+    "mes": {
+     "default": 1,
+     "title": "Mes",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "dataset_dir"
+   ],
+   "title": "switch_datasetArguments",
+   "type": "object"
+  }
+ },
+ "train_agents": {
+  "descricao": "Treina os 3 agentes IQL com reward cooperativo.\n\nDias percorridos sequencialmente com wrap-around. SOC propaga entre\nepisódios (continuidade real). Use n_episodios=0 para usar o configurado.\n",
+  "entrada": {
+   "properties": {
+    "n_episodios": {
+     "default": 0,
+     "title": "N Episodios",
+     "type": "integer"
+    }
+   },
+   "title": "train_agentsArguments",
+   "type": "object"
+  }
+ },
+ "train_rl_e_mcp": {
+  "descricao": "Treina, num só passo, DUAS políticas independentes com o mesmo nº de\nepisódios: uma vira o braço 'RL padrão' (congelado e travado) e a outra o\n'RL + LLM MCP' (a política IQL viva que o LLM-juiz pode refinar depois).\n\nSão dois treinos separados (RNGs distintos), então as políticas diferem\nmesmo sem o juiz agir. Use n_episodios=0 para o valor configurado.\n",
+  "entrada": {
+   "properties": {
+    "n_episodios": {
+     "default": 0,
+     "title": "N Episodios",
+     "type": "integer"
+    }
+   },
+   "title": "train_rl_e_mcpArguments",
+   "type": "object"
+  }
+ }
+}
