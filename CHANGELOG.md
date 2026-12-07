@@ -2,6 +2,12 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 3: rastreabilidade de runs (em revisão)
+
+- Cada run grava seed, hash dos dados, commit, marca de "sujo" e versões; séries por episódio em CSV; log do treino em arquivo.
+- `main.py --seed`; logs do núcleo via `logging`.
+- Saídas do protocolo da Tabela II com rastro.
+
 ## Etapa 2: rede de segurança (em revisão)
 
 - Testes de regressão com os números atuais (ambiente, regras, treino curto, Tabela II).

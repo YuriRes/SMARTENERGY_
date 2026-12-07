@@ -1,6 +1,7 @@
 """Loop de treinamento IQL (Independent Q-Learning) cooperativo."""
 
 import copy
+import logging
 import time
 from collections import defaultdict
 
@@ -10,6 +11,8 @@ import pandas as pd
 from .agents import avaliar_politica
 from .config import CONFIG
 from .environment import FazendaEnergyEnv
+
+_log_padrao = logging.getLogger(__name__).info
 
 
 def metricas_convergencia(serie: list[float], janela: int | None = None, tol: float = 0.05) -> dict:
@@ -100,7 +103,7 @@ def treinar(
         tracker     : `mcp.tracker.MetricsTracker` opcional, alimentado passo a
                       passo e por episódio (usado pelo servidor MCP)
         tracker_key : rótulo do agente no tracker
-        log         : callable de saída (None = print). O servidor MCP passa um
+        log         : callable de saída (None = logger do módulo, nível INFO). O servidor MCP passa um
                       log em stderr para não poluir o canal do protocolo.
         eval_greedy_cada : intervalo (em episódios) da avaliação greedy que
                       seleciona o checkpoint. None = ~100 avaliações no treino;
@@ -118,7 +121,7 @@ def treinar(
     if env_cls is None:
         env_cls = FazendaEnergyEnv
     if log is None:
-        log = print
+        log = _log_padrao
 
     rewards_hist = []
     custos_hist = []

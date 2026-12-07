@@ -23,6 +23,7 @@ from comum import SAIDA_DIR, carregar_split, metricas
 
 from smarty_energy import simulated_annealing as sa
 from smarty_energy.config import CONFIG
+from smarty_energy.rastreio import coletar_rastreio
 
 N_DIAS = int(sys.argv[1]) if len(sys.argv) > 1 else 92
 
@@ -35,6 +36,9 @@ def main():
     out = {
         "modelo": "SA",
         "n_dias": len(dias),
+        "rastreio": coletar_rastreio(
+            dias, tarifa, seed=sa.SA["SEMENTE"], fonte_dados="FEMS FAZ-002 2025, teste out-dez"
+        ),
         "parametros": {
             "SA": sa.SA,
             "PESOS_ENERGIA": sa.PESOS_ENERGIA,

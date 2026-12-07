@@ -1,4 +1,5 @@
 import io
+import logging
 import urllib.request
 from pathlib import Path
 
@@ -6,6 +7,8 @@ import numpy as np
 import pandas as pd
 
 from .config import DATA_PATH, FEMS_DATASET_DIR, FEMS_MES, ID_FAZENDA, SHEET_ID
+
+log = logging.getLogger(__name__)
 
 _EXPORT_URL = "https://docs.google.com/spreadsheets/d/{}/export?format=xlsx"
 
@@ -27,7 +30,7 @@ _GER_EOLICA = "Eólica"
 def _baixar_excel_drive(sheet_id: str) -> dict[str, pd.DataFrame]:
     """Baixa a planilha do Google Sheets e retorna todas as abas."""
     url = _EXPORT_URL.format(sheet_id)
-    print("  Baixando planilha do Google Drive...")
+    log.info("  Baixando planilha do Google Drive...")
     dados = urllib.request.urlopen(url).read()
     return pd.read_excel(io.BytesIO(dados), sheet_name=None)
 
@@ -47,7 +50,7 @@ def _carregar_fems(
     mes=0 usa o ano inteiro.
     """
     d = Path(dataset_dir)
-    print(f"  Carregando dataset FEMS de {d}...")
+    log.info(f"  Carregando dataset FEMS de {d}...")
     car = pd.read_parquet(d / "consumo.parquet")
     ger = pd.read_parquet(d / "geracao.parquet")
     fat = pd.read_parquet(d / "consumo_fatura.parquet")
@@ -97,7 +100,7 @@ def _carregar_fems(
         dia["data"] = data
         dias.append(dia)
 
-    print(f"  {len(dias)} dias carregados do FEMS (fazenda {id_fazenda}).")
+    log.info(f"  {len(dias)} dias carregados do FEMS (fazenda {id_fazenda}).")
     return dias, tarifa_24
 
 

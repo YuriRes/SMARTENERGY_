@@ -21,6 +21,7 @@ Uso:
 """
 
 import argparse
+import logging
 import sys
 import warnings
 
@@ -40,12 +41,12 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 import numpy as np
 
-from smarty_energy import runs
+from smarty_energy import rastreio, runs
 from smarty_energy import visualization as viz
 from smarty_energy.agents import construir_agentes
-from smarty_energy.config import CONFIG, DATA_PATH, ajustar_decay
+from smarty_energy.config import CONFIG, ajustar_decay
 from smarty_energy.dashboard import abrir_dashboard
-from smarty_energy.data_loader import carregar_dados
+from smarty_energy.data_loader import carregar_dados, descrever_base
 from smarty_energy.evaluation import (
     delta_pct,
     identificar_cenarios,
@@ -133,11 +134,14 @@ def construir_artefatos(
     }
 
 
-def main(replot: bool = False, web: bool = False, run_id: str | None = None) -> None:
+def main(
+    replot: bool = False, web: bool = False, run_id: str | None = None, seed: int | None = None
+) -> None:
     # ── 1. Dados ──────────────────────────────────────────────────
     print("Carregando dados...")
     DIAS, TARIFA = carregar_dados()
-    print(f"  {len(DIAS)} dias carregados (Janeiro 2025 — Fazenda Buritis)")
+    FONTE = descrever_base(DIAS, TARIFA)["fonte"]
+    print(f"  {len(DIAS)} dias carregados ({FONTE})")
 
     sol_med = np.mean([d["solar_kw"].mean() for d in DIAS])
     cons_med = np.mean(
@@ -167,13 +171,33 @@ def main(replot: bool = False, web: bool = False, run_id: str | None = None) -> 
         print(
             f"\nIniciando treinamento ({CFG_TREINO['n_episodios']} episódios × 24 timesteps)...\n"
         )
+        # Seed registrada no run (ADR-0001, regra 3); sorteada se não informada.
+        seed = rastreio.nova_seed() if seed is None else seed
+        np.random.seed(seed)
+        print(f"  Seed: {seed}")
+        rastro = rastreio.coletar_rastreio(DIAS, TARIFA, seed=seed, fonte_dados=FONTE)
+        novo_id = runs.novo_run_id()
+        runs.caminho_run(novo_id).mkdir(parents=True, exist_ok=True)
+        log_arquivo = logging.FileHandler(
+            runs.caminho_run(novo_id) / "execucao.log", encoding="utf-8"
+        )
+        log_arquivo.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        )
+        logging.getLogger().addHandler(log_arquivo)
+        if rastro["git"]["sujo"]:
+            print("  [aviso] Código com alterações não commitadas: run marcado como 'sujo'.")
         hist = treinar(DIAS, TARIFA, AGENTES, CFG_TREINO)
         print("\nTreinamento concluído!")
         for ag in AGENTES.values():
             print(
                 f"  {ag.nome:<16} | {ag.n_estados:>3} estados | {ag.n_updates:>6} updates | ε={ag.epsilon:.3f}"
             )
-        run_atual = runs.salvar_run(AGENTES, hist, fonte_dados=DATA_PATH.name)
+        run_atual = runs.salvar_run(
+            AGENTES, hist, run_id=novo_id, fonte_dados=FONTE, rastreio=rastro
+        )
+        logging.getLogger().removeHandler(log_arquivo)
+        log_arquivo.close()
         print(f"  Run salvo em: {runs.caminho_run(run_atual)}")
 
     # ── 3. Avaliação das baselines (independem do run) ────────────
@@ -302,5 +326,12 @@ if __name__ == "__main__":
         help="Abre o dashboard web (Dash/Plotly) em localhost:8050 em vez do "
         "dashboard tkinter. Pode ser combinado com --replot/--run.",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Seed do treino (gravada no run). Sem ela, uma seed é sorteada e gravada.",
+    )
     args = parser.parse_args()
-    main(replot=args.replot, web=args.web, run_id=args.run)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    main(replot=args.replot, web=args.web, run_id=args.run, seed=args.seed)

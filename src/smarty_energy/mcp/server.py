@@ -9,6 +9,7 @@ episódios (default), refletindo a continuidade real entre dias.
 """
 
 import json
+import logging
 import os
 import sys
 
@@ -54,6 +55,8 @@ def _log(msg: str) -> None:
 N_EPISODIOS_SERVIDOR = int(os.getenv("MCP_N_EPISODIOS", "1000"))
 
 _log("Carregando dataset...")
+# Logs do pacote em stderr (o stdout é o canal do protocolo no transporte stdio).
+logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(message)s")
 DIAS, TARIFA_24H = carregar_dados()
 DATASET_META = descrever_base(DIAS, TARIFA_24H)
 _log(f"  {len(DIAS)} dias carregados (fazenda {DATASET_META['id_fazenda']}).")
