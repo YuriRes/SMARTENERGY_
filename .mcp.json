@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "smartenergy": {
+      "command": "python",
+      "args": ["server.py", "--stdio"],
+      "env": { "MCP_N_EPISODIOS": "1000" }
+    }
+  }
+}
