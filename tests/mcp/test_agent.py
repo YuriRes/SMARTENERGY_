@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from smarty_energy.agents import AgenteQL, IQLSystem
+from smarty_energy.agents import AgenteQL
+from smarty_energy.sistema import IQLSystem
 
 # --- AgenteQL: aprendizado --------------------------------------------------
 

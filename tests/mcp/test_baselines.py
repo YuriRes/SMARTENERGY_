@@ -70,9 +70,17 @@ def test_semagente_horarios_ingenuos(cfg):
 
 def test_semagente_avaliar_retorna_metricas(dia_fake, tarifa_fake, cfg):
     from smarty_energy.environment import FazendaEnergyEnv
+    from smarty_energy.evaluation import avaliar_politica
 
     s = SemAgente(cfg)
-    metrics = s.avaliar([dia_fake], tarifa_fake, FazendaEnergyEnv, n_dias=2)
+    metrics = avaliar_politica(
+        lambda env, est: s.agir(est),
+        [dia_fake],
+        tarifa_fake,
+        cfg=cfg,
+        env_cls=FazendaEnergyEnv,
+        n_dias=2,
+    )
     assert metrics["n_dias"] == 2
     for k in (
         "custo_medio_dia_rs",

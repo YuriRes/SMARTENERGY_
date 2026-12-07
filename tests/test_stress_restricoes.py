@@ -19,9 +19,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from smarty_energy.agents import IQLSystem
 from smarty_energy.config import BOMBA_HORAS_ON, CONFIG, TETOS_KW, ajustar_decay
 from smarty_energy.environment import FazendaEnergyEnv
+from smarty_energy.sistema import IQLSystem
 
 EPS = 1e-6
 N_SEEDS = 30  # trials por dia adversarial — "stress" = volume de tentativas
