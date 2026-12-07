@@ -2,6 +2,11 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 6: controladores (em revisão)
+
+- Contrato `Controlador` e registro por nome; todos os controladores passam pelo mesmo laço (`simular_dia`).
+- `CONFIG` só leitura (ADR-0006); o servidor MCP tem config própria e o `main.py` passa a config adiante.
+
 ## Etapa 5: dados (em revisão)
 
 - Fontes de dados com um contrato só (`fems` gerado na hora, `fems-parquet`, `planilha`).

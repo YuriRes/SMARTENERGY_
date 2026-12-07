@@ -41,6 +41,17 @@ Benchmark: política de controle RL puro × LLM-via-MCP (análise de trade-offs)
 - `carregar_secao_dados` (função): Seção ``[dados]`` do TOML de experimento (fonte, fazenda, caminho, ano, seed, divisao).
 - `ajustar_decay` (função): Copia `cfg` para um treino de `n_episodios`, reescalando o decaimento de ε.
 
+### `src/smarty_energy/controladores.py`
+
+Controladores: quem decide as três ações a cada hora.
+
+- `Controlador` (classe): Contrato: decide as ações da hora a partir do ambiente e do estado.
+- `ControladorSemAgente` (classe): A fazenda como está hoje: bateria inerte, teto liberal, pivô tardio.
+- `ControladorRegras` (classe): Regras fixas (`AgentesHeuristicos`): a referência C1.
+- `ControladorRL` (classe): Os três agentes IQL treinados, em modo guloso (sem exploração).
+- `ControladorLLM` (classe): Uma política de LLM (`llm_policy.PoliticaLLM` ou compatível, com `agir(est)`).
+- `ControladorPlano` (classe): Executa um plano pronto de 24 horas (ex.: o plano do SA, que tem previsão perfeita).
+
 ### `src/smarty_energy/dados.py`
 
 Fontes de dados do ambiente: um contrato e as bases disponíveis.
@@ -92,17 +103,19 @@ FazendaEnergyEnv — Ambiente de simulação energética da fazenda.
 
 ### `src/smarty_energy/evaluation.py`
 
-Funções de avaliação: executa heurístico e RL em dias reais.
+Avaliação: o laço único de simulação e as métricas por dia e por período.
 
 - `cobertura_estados` (função): Fração do espaço de estados discretos visitada no treino (bloco T2).
-- `rodar_sem_agente` (função): Baseline SEM otimização — a fazenda 'como está hoje'.
-- `rodar_heuristico` (função): Executa os agentes heurísticos em um dia completo.
-- `rodar_rl` (função): Executa os agentes RL treinados em modo greedy (sem exploração).
-- `rodar_sem_agente_mes` (função): (sem docstring)
-- `rodar_heuristico_mes` (função): (sem docstring)
-- `rodar_rl_mes` (função): (sem docstring)
-- `rodar_llm` (função): Executa uma PoliticaLLM em um dia completo (braço 'com MCP').
-- `rodar_llm_mes` (função): (sem docstring)
+- `simular_dia` (função): Laço único: simula um dia de 24 h com as decisões de `controlador`.
+- `simular_dias` (função): Roda `simular_dia` em todos os dias, na ordem.
+- `rodar_sem_agente` (função): Um dia do baseline sem gestão (`ControladorSemAgente`).
+- `rodar_heuristico` (função): Um dia das regras (`ControladorRegras`).
+- `rodar_rl` (função): Um dia dos agentes RL em modo guloso (`ControladorRL`).
+- `rodar_llm` (função): Um dia de uma política de LLM (`ControladorLLM`); métricas em `politica.eventos`.
+- `rodar_sem_agente_mes` (função): Vários dias do baseline sem gestão, com SoC propagado.
+- `rodar_heuristico_mes` (função): Vários dias das regras, com SoC propagado.
+- `rodar_rl_mes` (função): Vários dias dos agentes RL, com SoC propagado.
+- `rodar_llm_mes` (função): Vários dias de uma política de LLM, com SoC propagado.
 - `resumo_mes` (função): Calcula métricas médias diárias para um mês de simulações.
 - `delta_pct` (função): Retorna variação percentual formatada de a para b.
 - `identificar_cenarios` (função): Identifica os índices dos três cenários de interesse.

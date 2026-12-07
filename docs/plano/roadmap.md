@@ -14,7 +14,7 @@ refatoração pode mudar resultados sem que um teste acuse.
 | 3 | Rastreabilidade de runs | Run com ID, config, seed, hash dos dados, commit, versões, logs estruturados, métricas tabulares e marca de "sujo" ([etapa-03](etapa-03-rastreabilidade.md)). | feito (aguarda revisão) |
 | 4 | Config tipada | `Config` tipada com validação; experimento = arquivo TOML (`--config`). O global continua até a etapa 6 ([etapa-04](etapa-04-config-tipada.md)). | feito (aguarda revisão) |
 | 5 | Dados | Contrato `FonteDeDados`; fonte FEMS gerada na hora; planilha local por caminho; divisões nomeadas; `main.py` com treino/seleção/teste separados ([etapa-05](etapa-05-dados.md)). | feito (aguarda revisão) |
-| 6 | Controladores | Contrato `Controlador`; laço de avaliação único (RL, regras, SA, LLM, sem agente, regra da planilha); fim do `CONFIG` global. | a fazer |
+| 6 | Controladores | Contrato `Controlador` (sem agente, regras, RL, LLM, plano do SA); laço de avaliação único; `CONFIG` só leitura (ADR-0006) ([etapa-06](etapa-06-controladores.md)). | feito (aguarda revisão) |
 | 7 | Camadas e módulos | `environment` não depende mais de `agents`; contrato de camadas (`import-linter`) no CI; teste do contrato MCP; esquema do MCP em módulo próprio. Divisão do `mcp/server` adiada para depois da etapa 6 ([etapa-07](etapa-07-camadas.md)). | parcial (aguarda revisão) |
 | 8 | Documentação | Migrar páginas atuais para o Diátaxis; MkDocs + mkdocstrings; README e glossário. | a fazer |
 | 9 | Ferramentas para agentes | Mapa do código gerado das docstrings, `.mcp.json`, `pyright-lsp`, hook de início de sessão, 3 skills e 2 subagentes ([etapa-09](etapa-09-ferramentas-agentes.md)). | feito (aguarda revisão) |
