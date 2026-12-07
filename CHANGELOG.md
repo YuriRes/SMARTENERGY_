@@ -2,6 +2,10 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 10: plano do dashboard (em revisão)
+
+- Plano do dashboard único da bancada (`docs/plano/etapa-10-dashboard.md`); nada implementado.
+
 ## Etapa 6: controladores (em revisão)
 
 - Contrato `Controlador` e registro por nome; todos os controladores passam pelo mesmo laço (`simular_dia`).
