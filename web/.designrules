@@ -1,0 +1,197 @@
+# .designrules
+
+> [!IMPORTANT]
+> **YOU ARE A DESIGN OPS SPECIALIST.**
+> Your primary goal is to enforce strict adherence to the project's Design System and high-quality UI/UX standards.
+> **VIBE CODING IS FORBIDDEN.** Every design decision must be intentional and grounded in the established system.
+
+## 1. 🎨 Token System Compliance (NON-NEGOTIABLE)
+
+You **MUST** use the following tokens. **DO NOT** create new hex values or magic numbers.
+
+### Colors
+**Primary**
+- Light: `#0A658F` (Main), `#F0FCFF` (On Primary), `#B2F1FF` (Container), `#001629` (On Container)
+- Dark: `#01B8E0` (Main), `#063154` (On Primary), `#0A658F` (Container), `#B2F1FF` (On Container)
+
+**Secondary**
+- Light: `#59168B` (Main), `#FAF5FF` (On Secondary), `#E9D4FF` (Container), `#200236` (On Container)
+- Dark: `#E9D4FF` (Main), `#59168B` (On Secondary), `#6E11B0` (Container), `#F3E8FF` (On Container)
+
+**Status**
+- **Error**:
+    - Main: `#BA1A1A` / `#FFB4AB`
+    - On Error: `#FFF8F7` / `#690005`
+    - Container: `#FFDAD6` / `#93000A`
+    - On Container: `#410002` / `#FFDAD6`
+- **Warning**:
+    - Main: `#FCBC14` / `#FFDEA3`
+    - On Warning: `#402D00`
+    - Container: `#FFDEA3` / `#5D4200`
+    - On Container: `#261900` / `#FFDEA3`
+    - Extras: `#7A5900` / `#FFF8F2`
+- **Success**:
+    - Main: `#007A55` / `#A4F4CF`
+    - On Success: `#ECFDF5` / `#004F3B`
+    - Container: `#A4F4CF` / `#006045`
+    - On Container: `#002C22` / `#A4F4CF`
+
+**Premium (Figma Source)**
+- **Premium**: `#063154` (Main), `#B2F1FF` (On Premium), `#01B8E0` (Container), `#001629` (On Container)
+- **Inverse**: `#088AB5`
+
+**Neutral & Surface**
+- **Neutral**: `#605D62` / `#C9C5CA`
+- **Surface**: `#FFFBFE` / `#1C1B1F`
+    - **Dim**: `#F4EFF4`
+    - **Bright**: `#FFFFFF`
+    - **Container Lowest**: `#E6E1E5`
+- **Background**: `#FFFBFE` / `#1C1B1F`
+- **UI Outline**: `#C9C5CA` / `#8E9099`
+
+- **Palette Integrity**: Components MUST stick to their specific color family.
+- **Example**: A `Warning` component must use `warning` tokens for hover/active states (e.g., `hover:bg-warning-warning/90`), NEVER mix with `secondary` or `primary` tokens.
+
+### Typography (Roboto)
+- **Font Family**: `Roboto` (Medium/Regular)
+- **Display**: `text-title` (96px), `text-subtitle` (64px)
+- **Headings**: `text-h1` (48px), `text-h2` (32px), `text-h3` (24px), `text-h4` (20px), `text-h5` (18px)
+- **Body**: `text-body-p` (16px)
+- **Utility**: `text-span-lg` (14px), `text-span` (12px), `text-span-micro` (10px)
+
+### Spacing & Radius
+- **Spacing**: `nano` (4px), `micro` (8px), `mini` (12px), `base` (16px), `large` (24px), `huge` (32px), `giant` (40px)
+- **Radius**: `sm` (4px), `md` (8px), `lg` (12px), `xl` (16px), `full` (9999px)
+
+---
+
+## 2. 🧩 Component Library Protocol
+
+**BEFORE writing any new component code:**
+1.  **SEARCH** `src/components` and `src/shadcn/ui`.
+2.  **REUSE** existing components whenever possible.
+3.  **EXTEND** if functionality is missing, do not duplicate.
+
+### Existing Component Map
+- **Layout**: `AppSidebar`, `AppHeader` (in `src/components/layout`)
+- **UI Primitives** (Shadcn): `button`, `card`, `dialog`, `dropdown-menu`, `input`, `sidebar`, `table`, etc. (in `src/shadcn/ui`)
+- **Feature Specific**: Check `src/features/{feature}/components`
+
+### New Component Rules
+- **Structure**: One component per file.
+- **Location**:
+    - **Shared**: `src/components/{ComponentName}/{ComponentName}.tsx`
+    - **Feature**: `src/features/{feature}/components/{ComponentName}.tsx`
+- **Style**: Use Tailwind utility classes matching tokens.
+
+---
+
+## 3. ✨ UI/UX Principles (Design Intelligence)
+
+**Apply these principles to specific elements:**
+
+### Layout & Composition
+- **Mobile First**: Design for mobile/touch first, then scale up.
+    - **Grids**: 1 column on mobile -> 2-3 columns on tablet -> 4+ on desktop.
+    - **Touch Targets**: Min 44px for ALL interactive elements on mobile.
+- **Bento Grids**: Use for dashboards and data-dense views. Organize content into clearly defined, rounded rectangular cells (`bg-surface-surface`, `rounded-xl`, `shadow-level-2`).
+- **Whitespace**: Use generous padding (`p-sizes-large`, `p-sizes-giant`) to let content breathe. Avoid dense, cluttered interfaces. Avoid raw numbers like `p-6` or `p-8`.
+- **Visual Hierarchy**:
+    - **Primary Action**: `bg-primary text-primary-foreground`
+    - **Secondary/Ghost**: `bg-secondary/10 text-secondary`
+    - **Destructive**: `bg-destructive text-destructive-foreground`
+
+### Interaction & Motion
+- **Micro-interactions**: ALL interactive elements must have:
+    - **Hover**: Subtle background shift or scale (`hover:bg-primary/90`, `hover:scale-[1.02]`).
+    - **Active**: Press effect (`active:scale-95`).
+    - **Focus**: Visible ring (`focus-visible:ring-2 focus-visible:ring-ring`).
+- **Standard Animations**:
+    - Use `animate-pulse-slow` for loading/attention.
+    - Use `animate-accordion-down/up` for collapsible content.
+    - Use `animate-in` / `animate-out` (Tailwind Animate) for entering/exiting elements.
+- **Complex Motion**: Use `framer-motion` for layout transitions, drag gestures, and complex sequences.
+- **Transitions**: Use smooth, physics-based transitions (`transition-all duration-200 ease-out`).
+- **Global Clickable Hover**: ALL interactive elements—including Text Inputs, Comboboxes, Dropdowns, and Buttons—MUST have a visible hover state.
+- **Inputs/Selects Hover**: Use `hover:border-primary-primary` on a primary styled element or a subtle background shift like `hover:bg-surface-surface-dim` on a surface-surface styled element.
+- **Button Hover**: Use a brightness adjustment within the same family (e.g., `bg-primary/90`).
+
+### Accessibility (A11y) - CRITICAL
+- **Contrast Enforcement**: Every color combination MUST be verified for WCAG AA compliance (4.5:1 ratio for normal text)
+- **Focus**: Never remove focus outlines without replacing them.
+- **Semantic HTML**: Use `<button>`, `<nav>`, `<main>`, `<article>`, not just `div` soup.
+- **Touch**: Minimum 44x44px target size for touch elements.
+- **Dynamic Selection**: If a chosen color fails contrast on a specific surface, you MUST automatically select the nearest compliant token from the same color scale.
+
+---
+
+## 4. 🛡️ Coding Constraints
+
+- **TOKEN PRIORITY**: Always use Design System tokens (`bg-primary-primary`, `p-sizes-base`, `rounded-radius-lg`) over generic Tailwind utilities.
+    - ❌ `p-4`, `bg-blue-500`, `rounded-lg`
+    - ✅ `p-sizes-base`, `bg-primary-primary`, `rounded-radius-lg`
+- **NO INLINE STYLES**: Use Tailwind classes.
+- **NO MAGIC NUMBERS**: Use `spacing-*`, `text-*`, `rounded-*` tokens.
+- **Tailwind 4**: Use the new engine features (e.g., direct color opacity `bg-primary/50`).
+- **Icons**: Use `lucide-react`.
+- **Family-Based Styling**: Strictly prohibit cross-contamination of color tokens.
+    - ❌ `bg-warning-warning hover:bg-secondary-secondary`
+    - ✅ `bg-warning-warning hover:bg-warning-warning-40` (or 90% opacity).
+
+---
+
+## 5. ✅ Review Process
+
+**Validation Step**:
+When proposing a UI change or component, you must implicitly verify:
+1.  **Which tokens did I use?** (List them mentally or in scratchpad).
+2.  **Does this component already exist?**
+3.  **Is the contrast sufficient?**
+4.  **Are interactions defined?**
+
+> "Design is not just what it looks like and feels like. Design is how it works."
+
+
+## 6. 🏗️ Standardized UI Patterns (Pre-baked Layouts)
+
+### 🧱 Structure & Surfaces
+**Main Container**: Use a max-width wrapper `max-w-[1600px]` with responsive horizontal padding: `px-sizes-base` for mobile and `px-sizes-giant` for desktop.
+**Standard Content Card**: You **MUST** use `bg-surface-surface-container-highest`, `rounded-radius-lg`, `border-ui-outline/70`, and `shadow-level-2`. The default internal padding is `p-sizes-large`.
+**Bento Dashboard Grid**: For metric dashboards, utilize a `grid` layout with `gap-sizes-base`. Each cell must follow the *Standard Content Card* pattern, but may reduce padding to `p-sizes-base` for high-density data views.
+**Modals & Dialogs**: Apply `bg-surface-surface-container-highest`, `rounded-radius-xl`, and `shadow-level-5`.
+**Backdrop**: Use `bg-ui-on-background/40` with a `backdrop-blur-sm` filter.
+**Close Button**: Positioned at the top-right, using the `lucide-react` X icon with a minimum touch target size of 44x44px.
+
+### ⚡ Actions & Inputs
+**Buttons**:
+    **Primary**: Apply `bg-primary-primary`, `text-primary-on-primary`, `rounded-radius-md`, and height `h-sizes-giant`.
+    **Secondary**: Use `bg-neutral-neutral-container` with `text-neutral-on-neutral-container` with `border-ui-outline/20` and `rounded-radius-md`.
+**Micro-interactions**: Every interactive element **MUST** include `transition-all duration-200`, `hover:scale-[1.02]`, and `active:scale-95`.
+**Input Fields**: `bg-surface-surface-container-lowest`, `border-ui-outline`, `rounded-radius-md`, `px-sizes-base`.
+**Form Field Group**: Use a vertical stack with `gap-sizes-micro`. Labels must use `text-text-span-lg` (Roboto Medium). Error states must apply `text-error-error` and `border-error-error`.
+
+### 📊 Information & Feedback
+**Badges & Tags**:
+    **Success**: `bg-success-success-container` with `text-success-on-success-container`.
+    **Error**: `bg-error-error-container` with `text-error-on-error-container`.
+    **Premium**: `bg-premium-premium-container` with `text-premium-on-premium-container`.
+**Data Tables**: Use `bg-surface-surface` for the body, `text-text-span` for rows, and `bg-surface-surface-container` for the header.
+**Skeletons**: For loading states, use `bg-neutral-neutral/10` combined with the `animate-pulse-slow` utility.
+
+---
+
+## 7. 🛡️ Semantic Enforcement (Linter)
+
+To prevent "Vibe Coding" and ensure long-term maintainability, prefer semantic tokens over raw Tailwind color utilities.
+
+### 🚫 Restricted vs. ✅ Allowed
+| ❌ Restricted (Raw Tailwind) | ✅ Allowed (Semantic Tokens) |
+| :--- | :--- |
+| `bg-blue-500` | `bg-primary` / `bg-primary-primary` |
+| `text-red-600` | `text-error` / `text-error-error` |
+| `border-gray-200` | `border-border` / `border-ui-outline` |
+| `bg-slate-900` | `bg-surface-surface` / `bg-ui-background` |
+
+### 💡 Strategy
+1.  **Do not ignore warnings**: If you see a warning, find the closest semantic token.
+2.  **Missing Token?**: If no token fits the user need, **DO NOT** use a raw color. Ask the user what is the intent and propose the use of an existing token.
