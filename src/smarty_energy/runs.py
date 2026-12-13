@@ -4,6 +4,7 @@ Cada treino é persistido em ``outputs/runs/<run_id>/`` contendo:
     - qtable_<agente>.pkl   (uma por agente)
     - training_history.pkl  (rewards/custos/epsilons + metadados do treino)
     - meta.json             (resumo legível: data, nº episódios, custo, fonte)
+    - avaliacao.json        (médias diárias por controlador no período avaliado)
 
 O arquivo ``outputs/runs/latest.txt`` aponta para o run mais recente, usado
 como padrão pelo ``--replot`` e pelos dashboards. Runs antigos ficam
@@ -113,6 +114,20 @@ def _salvar_metricas_episodios(hist: dict, destino: Path) -> None:
     pd.DataFrame(
         {"episodio": range(1, n + 1), **{k: list(v)[:n] for k, v in series.items()}}
     ).to_csv(destino, index=False)
+
+
+def salvar_avaliacao(run_id: str, avaliacao: dict) -> None:
+    """Grava ``avaliacao.json`` no run: médias diárias de cada controlador no período avaliado.
+
+    É o resumo que o dashboard mostra e compara entre runs sem re-simular nada.
+    Cada nova avaliação do mesmo run substitui a anterior.
+    """
+    destino = caminho_run(run_id)
+    destino.mkdir(parents=True, exist_ok=True)
+    dados = {"avaliado_em": datetime.now().isoformat(timespec="seconds"), **avaliacao}
+    (destino / "avaliacao.json").write_text(
+        json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
 
 def carregar_run(run_id: str, agentes: dict) -> dict:

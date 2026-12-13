@@ -1,7 +1,9 @@
 # Etapa 10: Dashboard da bancada
 
-> Dono: Pedro. Branch: `etapa-10/plano-dashboard` (empilhado sobre a etapa 6). Só planejamento.
-> **Estado:** plano revisado e aprovado pelo Pedro (07/12/2026). Nada foi implementado.
+> Dono: Pedro. Branches: `etapa-10/plano-dashboard` (plano, empilhado sobre a etapa 6) e
+> `etapa-10/dashboard-fase1` (primeira implementação, empilhado sobre o plano).
+> **Estado:** plano aprovado pelo Pedro (07/12/2026). Fase 10.0 e parte da 10.1 implementadas
+> em 13/12/2026 (ver §12). Como rodar: `docs/guias/dashboard.md`.
 > D13 (cópia do fems-ui) confirmada: autorizado copiar e integrar ao dashboard (Pedro, 07/12/2026).
 > **Decidido por:** Pedro, em três rodadas de perguntas (07/12/2026).
 
@@ -185,3 +187,39 @@ Login e multiusuário, deploy em nuvem, uso por produtores, aplicar código sem 
 ## 11. Em aberto
 
 - Futuro: outras fontes de runs além da local e da arquivada (só no `RepositorioDeRuns`).
+
+## 12. Andamento
+
+### 13/12/2026: primeira fase para teste local (`etapa-10/dashboard-fase1`)
+
+Feito, pensado para rodar e testar no PC antes das etapas 7 a 9 terminarem:
+
+- **Camada de serviço mínima** (`src/smarty_energy/servico/`): registro de operações
+  (`operacoes.py`, D4), `RepositorioDeRuns` (local + arquivado, §4.1), fila de jobs
+  (`jobs.py` + `executor.py`, D5/D14) e modelos Pydantic. 8 operações: `listar_runs`,
+  `ler_run`, `atualizar_run`, `opcoes_experimento`, `criar_job`, `listar_jobs`,
+  `ler_log_job`, `cancelar_job`.
+- **Porta única** (`src/smarty_energy/api/`): FastAPI em `/api/op/<operacao>` e FastMCP em
+  `/mcp/`, os dois gerados do registro; o front compilado é servido em `/`.
+- **Front** (`web/`): cópia do fems-ui com `ORIGEM.md` (D13), páginas plugáveis por pasta
+  (§5), cliente TS gerado do OpenAPI, telas **Início**, **Jobs** e **Resultados**
+  (detalhe do run, comparação de até 5 runs, curvas sobrepostas, rótulo e favorito).
+- `main.py`: `--sem-dashboard` (usado pelos jobs) e grava `avaliacao.json` no run (médias
+  diárias por controlador), que é o que Resultados mostra e compara; tkinter só é importado
+  quando o dashboard antigo abre.
+- `configs/rapido.toml`: treino curto para testar a fila (não citável).
+
+Diferenças conscientes em relação ao plano, a rever:
+
+- Jobs em `outputs/jobs/<job_id>/` (e não `runs/<id>/job.json`): o `run_id` só existe
+  depois que o `main.py` começa; o job guarda o `run_id` que gerou.
+- Log ao vivo por leitura incremental a cada segundo (`ler_log_job` com `desde`), não SSE.
+  Mais simples, funciona igual pelo MCP; SSE fica para quando fizer falta.
+- Operações são todas `POST /api/op/<nome>` (estilo RPC), para que API e MCP tenham
+  exatamente a mesma forma.
+- `pnpm` trocado por `npm` no front (`web/ORIGEM.md`).
+
+Falta para fechar a 10.1: explorar dia e máquina em Resultados, exportar figura e tabela
+para artigo, arquivar run em `resultados/runs/` (operação + teste de 1 MB no CI), CI do
+front (lint, tipos, build) e aposentar Tkinter e Dash.
+

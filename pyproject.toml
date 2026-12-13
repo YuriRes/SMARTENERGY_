@@ -19,10 +19,13 @@ dependencies = [
     "mcp>=1.9.0,<2.0.0",
     "streamlit>=1.30",
     "click>=8.0,<8.3",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "psutil>=5.9",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "import-linter>=2.0", "pyright>=1.1"]
+dev = ["pytest>=8.0", "httpx>=0.27", "import-linter>=2.0", "pyright>=1.1"]
 llm = ["anthropic>=0.40"]   # braço "LLM-direto" do benchmark
 
 [tool.setuptools.packages.find]
@@ -61,7 +64,8 @@ name = "Camadas do smarty_energy (de cima para baixo)"
 type = "layers"
 containers = ["smarty_energy"]
 layers = [
-    "mcp | mcp_server | dashboard | dashboard_web | benchmark",
+    "api | mcp | mcp_server | dashboard | dashboard_web | benchmark",
+    "servico",
     "runs | simulated_annealing | llm_policy | sistema | visualization",
     "training : evaluation",
     "controladores",
