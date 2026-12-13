@@ -420,3 +420,111 @@ class Dataset(BaseModel):
     caminho: str = Field(description="Relativo à raiz; use com a fonte fems-parquet.")
     arquivos: list[str]
     dias: int
+
+
+# ── Propostas (D7) ────────────────────────────────────────────
+
+
+class EntradaProposta(BaseModel):
+    """Mudança sugerida. Config: `valores` sobre `config_base`, gravada como `config_nome`.
+    Código: `diff` unificado relativo à raiz do repositório (vira branch ao aprovar)."""
+
+    titulo: str = Field(min_length=3, max_length=120)
+    justificativa: str = Field(
+        min_length=10, description="Por quê, com a evidência (run, números)."
+    )
+    tipo: Literal["config", "codigo"]
+    config_base: str | None = Field(default=None, description="Config de configs/ usada de base.")
+    config_nome: str | None = Field(default=None, description="Nome da config nova (tipo config).")
+    valores: dict[str, float] | None = Field(default=None, description="Parâmetros que mudam.")
+    dados: dict[str, str | int] | None = None
+    diff: str | None = Field(default=None, description="Diff unificado (tipo codigo).")
+
+
+class Proposta(EntradaProposta):
+    id: str
+    criada_em: str
+    estado: Literal["pendente", "aprovada", "rejeitada"]
+    origem: str = Field(default="", description="Sessão de LLM que criou, se houver.")
+    resultado: str = Field(default="", description="Config gravada, branch criado ou motivo.")
+
+
+class ListaPropostas(BaseModel):
+    propostas: list[Proposta]
+
+
+class EntradaIdProposta(BaseModel):
+    id: str
+
+
+class EntradaRejeitar(BaseModel):
+    id: str
+    motivo: str = ""
+
+
+# ── LLM (chat e revisora) ─────────────────────────────────────
+
+
+class ProvedorLLM(BaseModel):
+    nome: Literal["openai-compativel", "openai", "anthropic", "gemini"]
+    disponivel: bool
+    modelo_padrao: str
+    como_configurar: str
+
+
+class OpcoesLLM(BaseModel):
+    provedores: list[ProvedorLLM]
+    objetivo_revisora: str
+
+
+class EntradaIniciarLLM(BaseModel):
+    provedor: Literal["openai-compativel", "openai", "anthropic", "gemini"]
+    modelo: str | None = None
+    modo: Literal["chat", "revisora"] = "chat"
+    mensagem: str = Field(min_length=1)
+
+
+class EventoLLM(BaseModel):
+    tipo: Literal["usuario", "assistente", "ferramenta", "resultado", "erro", "fim"]
+    texto: str
+    nome: str = ""
+    hora: str
+
+
+class SessaoLLM(BaseModel):
+    id: str
+    provedor: str
+    modelo: str
+    modo: str
+    criada_em: str
+    estado: Literal["rodando", "aguardando", "erro", "parada"]
+    titulo: str
+
+
+class ListaSessoesLLM(BaseModel):
+    sessoes: list[SessaoLLM]
+
+
+class EntradaLerLLM(BaseModel):
+    id: str
+    desde: int = Field(default=0, ge=0, description="Índice do primeiro evento a devolver.")
+
+
+class TrechoLLM(BaseModel):
+    sessao: SessaoLLM
+    eventos: list[EventoLLM]
+    proximo: int
+
+
+class EntradaMensagemLLM(BaseModel):
+    id: str
+    mensagem: str = Field(min_length=1)
+
+
+class EntradaIdLLM(BaseModel):
+    id: str
+
+
+class EntradaEsperarJob(BaseModel):
+    job_id: str
+    timeout_s: int = Field(default=600, ge=1, le=3600)

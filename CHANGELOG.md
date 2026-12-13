@@ -11,6 +11,7 @@ Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*
 - Telas Ambiente, Controladores e Experimentos: config tipada editada na tela e gravada em `configs/`, várias seeds por vez e protocolo da Tabela II pela fila.
 - Resultados: explorar dia, máquinas, exportar figuras e tabelas para artigo, arquivar run em `resultados/runs/` e apagar run. `main.py` grava `trace_avaliacao.csv.gz`.
 - Dados e fazendas (FEMS sem Postgres): criar fazenda em `configs/fazendas/`, ver o ano simulado, a série horária e o catálogo, gerar dataset Parquet e treinar na fazenda nova.
+- Telas LLM (chat e LLM revisora com as operações da bancada como ferramentas; OpenAI-compatível, OpenAI, Anthropic, Gemini) e Propostas (config vira `configs/`, código vira branch local `proposta/<id>`; aprovação só pela tela).
 
 ## Etapa 10: plano do dashboard (em revisão)
 
