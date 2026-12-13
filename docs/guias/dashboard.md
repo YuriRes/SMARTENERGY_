@@ -8,7 +8,8 @@ O dashboard (etapa 10) tem duas partes que rodam na sua máquina:
 - **front React** (`web/`): as telas. Depois de compilado (`npm run build`), o próprio servidor
   Python o serve em http://127.0.0.1:8020.
 
-Fase atual: **10.1 (parcial)**, com as telas Início, Jobs e Resultados. Plano completo em
+Fase atual: **10.1**, com as telas Início, Jobs e Resultados (detalhe, explorar dia,
+máquinas, exportar para artigo e arquivar no git). Plano completo em
 `docs/plano/etapa-10-dashboard.md`.
 
 ## Pré-requisitos
@@ -57,8 +58,14 @@ rodando **continua** rodando; ao subir o servidor de novo, ele reaparece na tela
    curva de aprendizado e rastreio (seed, commit, config).
 5. Marque dois ou três runs: comparação lado a lado e curvas sobrepostas.
 6. Dê um rótulo e uma estrela a um run. Num run antigo sem avaliação, use *Avaliar agora*.
-7. **Início** mostra o job ativo e os últimos runs.
-8. Opcional: http://127.0.0.1:8020/docs lista as operações; um cliente MCP (ex.: Claude Code)
+7. Com um run marcado, abra as abas **Explorar dia** (custo, SoC, origem da energia e consumo
+   hora a hora; começa no dia em que o RL mais ganhou do heurístico) e **Máquinas** (demanda
+   nominal dia × hora, perfil horário e consumo diário de cada máquina).
+8. Aba **Exportar e arquivar**: *Gerar arquivos* cria figuras PNG/PDF, tabela CSV/LaTeX e
+   `origem.json` em `outputs/runs/<id>/exportado/`, com links para baixar. *Arquivar* copia o
+   run leve para `resultados/runs/<id>/` (para commitar).
+9. **Início** mostra o job ativo e os últimos runs.
+10. Opcional: http://127.0.0.1:8020/docs lista as operações; um cliente MCP (ex.: Claude Code)
    pode usar `http://127.0.0.1:8020/mcp/` com transporte HTTP.
 
 Os jobs ficam em `outputs/jobs/<id>/` (`job.json` e `saida.log`) e os runs em

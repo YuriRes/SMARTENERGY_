@@ -17,17 +17,25 @@ from pydantic import BaseModel
 
 from ..dados import FONTES
 from ..divisoes import DIVISOES
+from . import analise, exportar
 from .jobs import FilaDeJobs, listar_configs
 from .modelos import (
+    ArquivosGerados,
     DetalheRun,
+    DiaRun,
+    DiasRun,
     EntradaAtualizarRun,
     EntradaCriarJob,
+    EntradaDia,
     EntradaJob,
     EntradaLogJob,
+    EntradaMaquina,
     EntradaRun,
     Job,
     ListaJobs,
     ListaRuns,
+    MaquinaRun,
+    Ok,
     OpcoesExperimento,
     ResumoRun,
     TrechoLog,
@@ -96,6 +104,59 @@ def ler_run(entrada: EntradaRun) -> DetalheRun:
 def atualizar_run(entrada: EntradaAtualizarRun) -> ResumoRun:
     """Muda o rótulo e/ou o favorito de um run local."""
     return repositorio.atualizar(entrada.run_id, entrada.rotulo, entrada.favorito)
+
+
+@operacao("escrita")
+def apagar_run(entrada: EntradaRun) -> Ok:
+    """Apaga um run local (outputs/runs). Não mexe em runs arquivados no git."""
+    repositorio.apagar(entrada.run_id)
+    return Ok(mensagem=f"Run {entrada.run_id} apagado.")
+
+
+@operacao("leitura")
+def listar_dias_run(entrada: EntradaRun) -> DiasRun:
+    """Dias da avaliação do run, com o custo diário de cada controlador, e as máquinas disponíveis."""
+    _, pasta = repositorio.pasta(entrada.run_id)
+    trace = analise.ler_trace(pasta)
+    return DiasRun(dias=analise.resumo_dias(trace), maquinas=list(analise.MAQUINAS))
+
+
+@operacao("leitura")
+def explorar_dia(entrada: EntradaDia) -> DiaRun:
+    """Hora a hora de um dia da avaliação: custo, geração, consumo, SoC, origem da energia e ações."""
+    _, pasta = repositorio.pasta(entrada.run_id)
+    return DiaRun(**analise.dia(analise.ler_trace(pasta), entrada.dia))
+
+
+@operacao("leitura")
+def analisar_maquina(entrada: EntradaMaquina) -> MaquinaRun:
+    """Uma máquina na avaliação: demanda nominal dia × hora, perfil horário e consumo diário."""
+    _, pasta = repositorio.pasta(entrada.run_id)
+    return MaquinaRun(**analise.maquina(analise.ler_trace(pasta), entrada.maquina))
+
+
+@operacao("escrita")
+def exportar_run(entrada: EntradaRun) -> ArquivosGerados:
+    """Gera figuras (PNG e PDF) e tabelas (CSV e LaTeX) do run para artigo, com origem.json."""
+    _, pasta = repositorio.pasta(entrada.run_id)
+    arquivos = exportar.exportar(pasta)
+    return ArquivosGerados(
+        run_id=entrada.run_id, pasta=str(pasta / exportar.PASTA), arquivos=arquivos
+    )
+
+
+@operacao("escrita")
+def arquivar_run(entrada: EntradaRun) -> ArquivosGerados:
+    """Copia as partes leves de um run local para resultados/runs/<run_id>/, para versionar no git.
+
+    Depois é só commitar a pasta. Nenhum arquivo passa de 1 MB.
+    """
+    arquivos = repositorio.arquivar(entrada.run_id)
+    return ArquivosGerados(
+        run_id=entrada.run_id,
+        pasta=str(repositorio.dir_arquivado / entrada.run_id),
+        arquivos=arquivos,
+    )
 
 
 # ── Jobs ─────────────────────────────────────────────────────────

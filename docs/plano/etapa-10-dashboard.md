@@ -219,7 +219,15 @@ Diferenças conscientes em relação ao plano, a rever:
   exatamente a mesma forma.
 - `pnpm` trocado por `npm` no front (`web/ORIGEM.md`).
 
-Falta para fechar a 10.1: explorar dia e máquina em Resultados, exportar figura e tabela
-para artigo, arquivar run em `resultados/runs/` (operação + teste de 1 MB no CI), CI do
-front (lint, tipos, build) e aposentar Tkinter e Dash.
+### 13/12/2026: resto da 10.1 (`etapa-10/resultados`)
+
+- `main.py` grava `trace_avaliacao.csv.gz` (hora a hora de cada controlador na avaliação,
+  ~90 KB por mês avaliado). Explorar dia e máquinas leem só isso: nada é re-simulado e o
+  run arquivado continua explorável. Run antigo sem trace: "Avaliar de novo".
+- Operações novas: `listar_dias_run`, `explorar_dia`, `analisar_maquina`, `exportar_run`
+  (figuras PNG/PDF, tabela CSV/LaTeX e `origem.json` em `<run>/exportado/`, baixáveis em
+  `GET /api/runs/<id>/exportado/<arquivo>`), `arquivar_run` e `apagar_run`.
+- Arquivo no git (§4.1): `resultados/runs/<id>/` com meta, avaliação, trace, curva reduzida
+  a ≤ 5.000 pontos (`.csv.gz`) e Q-tables em `.npz`. Teste barra arquivo acima de 1 MB.
+- Fica para depois: CI do front e aposentar Tkinter e Dash (quando a equipe validar a tela nova).
 

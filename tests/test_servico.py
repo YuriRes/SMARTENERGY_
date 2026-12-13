@@ -177,3 +177,89 @@ def test_api_expoe_todas_as_operacoes(repo, monkeypatch):
         assert c.post("/api/op/listar_runs").json()["runs"][0]["run_id"] == "2026-12-13_100000"
         r = c.post("/api/op/ler_run", json={"run_id": "nao_existe"})
         assert r.status_code == 404 and "não encontrado" in r.json()["detail"]
+
+
+# ── Análises, exportação e arquivo (fase 10.1) ────────────────
+
+
+def _trace(pasta, n_dias=2):
+    linhas = []
+    for ctrl in ("heuristico", "rl"):
+        for d in range(n_dias):
+            for h in range(24):
+                linhas.append(
+                    {
+                        "controlador": ctrl,
+                        "dia": d,
+                        "data": f"2025-01-0{d + 1}",
+                        "hora": h,
+                        **{c: 1.0 for c in operacoes.analise.COLUNAS_DIA if c != "hora"},
+                        "custo_r": 2.0 if ctrl == "heuristico" else 1.0,
+                        "pivo_kw_consumido": 8.0 if 5 <= h < 13 else 0.0,
+                        "pivo_kw_nominal": 8.0,
+                    }
+                )
+    pd.DataFrame(linhas).to_csv(pasta / "trace_avaliacao.csv.gz", index=False)
+
+
+def test_dia_e_maquina_saem_do_trace(repo):
+    _, pasta = repo.pasta("2026-12-13_100000")
+    _trace(pasta)
+    trace = operacoes.analise.ler_trace(pasta)
+    dias = operacoes.analise.resumo_dias(trace)
+    assert dias[0]["custos"] == {"heuristico": 48.0, "rl": 24.0}
+    dia = operacoes.analise.dia(trace, 1)
+    assert len(dia["controladores"]["rl"]["custo_r"]) == 24
+    maq = operacoes.analise.maquina(trace, "Pivô (irrigação)")
+    assert maq["consumo_diario"]["rl"] == [64.0, 64.0]
+    with pytest.raises(EntradaInvalida):
+        operacoes.analise.dia(trace, 9)
+
+
+def test_run_sem_trace_avisa(repo):
+    _, pasta = repo.pasta("2026-12-13_100000")
+    with pytest.raises(NaoEncontrado, match="Avalie de novo"):
+        operacoes.analise.ler_trace(pasta)
+
+
+def test_exportar_gera_figuras_tabelas_e_origem(repo):
+    _, pasta = repo.pasta("2026-12-13_100000")
+    _trace(pasta)
+    gerados = operacoes.exportar.exportar(pasta)
+    for nome in (
+        "origem.json",
+        "curva_aprendizado.pdf",
+        "tabela_controladores.tex",
+        "custo_diario.png",
+    ):
+        assert nome in gerados and (pasta / "exportado" / nome).exists()
+    assert json.loads((pasta / "exportado" / "origem.json").read_text())["seed"] == 7
+
+
+def test_arquivar_copia_so_o_leve(repo):
+    import pickle
+
+    import numpy as np
+
+    _, pasta = repo.pasta("2026-12-13_100000")
+    with open(pasta / "qtable_gerente.pkl", "wb") as f:
+        pickle.dump({"q_table": {(0, 1): np.array([1.0, 2.0, 3.0])}, "n_acoes": 3}, f)
+    (pasta / "training_history.pkl").write_bytes(b"x" * 10)
+    gerados = repo.arquivar("2026-12-13_100000")
+    destino = repo.dir_arquivado / "2026-12-13_100000"
+    assert "qtable_gerente.npz" in gerados and not (destino / "training_history.pkl").exists()
+    q = np.load(destino / "qtable_gerente.npz")
+    assert q["estados"].tolist() == [[0, 1]] and q["valores"].tolist() == [[1.0, 2.0, 3.0]]
+    assert [r.arquivado for r in repo.listar() if r.run_id == "2026-12-13_100000"] == [True]
+
+
+def test_resultados_versionados_sao_leves():
+    """Plano §4.1: nada acima de 1 MB em resultados/ (runs arquivados no git)."""
+    from smarty_energy.config import _ROOT
+
+    grandes = [
+        str(p)
+        for p in (_ROOT / "resultados").rglob("*")
+        if p.is_file() and p.stat().st_size > 1_000_000
+    ]
+    assert grandes == []

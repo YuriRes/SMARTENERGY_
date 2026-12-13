@@ -304,6 +304,8 @@ def main(
         },
     )
 
+    runs.salvar_trace(run_atual, DIAS, {"sem_agente": RES_S, "heuristico": RES_H, "rl": RES_R})
+
     # ── 5. Tabela de cenários ─────────────────────────────────────
     ger_dia = [d["solar_kw"].sum() + d["eolico_kw"].sum() for d in DIAS]
     print(f"\n{'ANÁLISE DE CENÁRIOS':^68}")

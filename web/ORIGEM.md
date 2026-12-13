@@ -26,6 +26,8 @@ telas do FEMS em `src/features/` (fazendas e catálogo).
 - `vite.config.ts`: proxy de `/api` e `/mcp` para o servidor da bancada (porta 8020), no lugar de `/v1` e `/health` do FEMS.
 - `infra/router/router.tsx` e `components/layout/AppSidebar.tsx`: rotas e menu montados a partir de `src/paginas/*/pagina.ts`.
 - `components/layout/AppHeader.tsx`: títulos.
+- `shadcn/lib/utils.ts`: o `cn` registra os tamanhos de fonte do design system no tailwind-merge
+  (antes, `text-span` apagava a cor do texto do botão `size="sm"`). Vale levar para o fems-ui.
 - `README.md`, `AGENTS.md`, `CLAUDE.md`: reescritos para este repositório.
 - Novos: `src/paginas/` (Início, Jobs, Resultados), `src/componentes/`, `src/infra/api/operacao.ts`,
   `src/infra/api/esquema.gen.ts` (gerado) e `openapi.json` (gerado).

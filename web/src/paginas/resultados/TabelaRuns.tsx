@@ -1,8 +1,8 @@
-import { Star } from 'lucide-react'
+import { Star, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { dataHora, duracao, reais } from '@/componentes/formatos'
-import { useAtualizarRun } from '@/componentes/hooks'
+import { useApagarRun, useAtualizarRun } from '@/componentes/hooks'
 import { ApiError } from '@/infra/api/client'
 import type { Modelo } from '@/infra/api/operacao'
 import { cn } from '@/shadcn/lib/utils'
@@ -22,6 +22,7 @@ export function TabelaRuns({
   alternar: (id: string) => void
 }) {
   const atualizar = useAtualizarRun()
+  const apagar = useApagarRun()
 
   function erro(e: unknown) {
     toast.error(e instanceof ApiError ? e.message : 'Falha ao salvar')
@@ -31,6 +32,12 @@ export function TabelaRuns({
     const rotulo = window.prompt(`Rótulo do run ${r.run_id}:`, r.rotulo)
     if (rotulo === null) return
     atualizar.mutate({ run_id: r.run_id, rotulo }, { onError: erro })
+  }
+
+  function remover(r: Run) {
+    if (!window.confirm(`Apagar o run ${r.run_id} de outputs/runs? Não dá para desfazer.`)) return
+    if (selecionados.includes(r.run_id)) alternar(r.run_id)
+    apagar.mutate(r.run_id, { onError: erro })
   }
 
   return (
@@ -73,7 +80,7 @@ export function TabelaRuns({
               <TD className="text-right tabular-nums">{reais(r.avaliacao?.heuristico?.custo_r_dia)}</TD>
               <TD>
                 <div className="flex flex-wrap gap-sizes-nano">
-                  {r.origem === 'arquivado' && <Badge variant="premium">arquivado</Badge>}
+                  {(r.origem === 'arquivado' || r.arquivado) && <Badge variant="premium">arquivado</Badge>}
                   {r.citavel ? <Badge variant="success">citável</Badge> : <Badge variant="neutral">não citável</Badge>}
                   {r.sujo && <Badge variant="warning">código sujo</Badge>}
                   {!r.avaliacao && <Badge variant="neutral">sem avaliação</Badge>}
@@ -92,6 +99,15 @@ export function TabelaRuns({
                   </Button>
                   <Button variant="ghost" size="sm" disabled={r.origem !== 'local'} onClick={() => renomear(r)}>
                     Rótulo
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={r.origem !== 'local'}
+                    aria-label={`Apagar ${r.run_id}`}
+                    onClick={() => remover(r)}
+                  >
+                    <Trash2 className="size-4 text-error-error" />
                   </Button>
                 </div>
               </TD>

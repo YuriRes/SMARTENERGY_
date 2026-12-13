@@ -5,6 +5,7 @@ Cada treino é persistido em ``outputs/runs/<run_id>/`` contendo:
     - training_history.pkl  (rewards/custos/epsilons + metadados do treino)
     - meta.json             (resumo legível: data, nº episódios, custo, fonte)
     - avaliacao.json        (médias diárias por controlador no período avaliado)
+    - trace_avaliacao.csv.gz (hora a hora de cada controlador na avaliação)
 
 O arquivo ``outputs/runs/latest.txt`` aponta para o run mais recente, usado
 como padrão pelo ``--replot`` e pelos dashboards. Runs antigos ficam
@@ -127,6 +128,68 @@ def salvar_avaliacao(run_id: str, avaliacao: dict) -> None:
     dados = {"avaliado_em": datetime.now().isoformat(timespec="seconds"), **avaliacao}
     (destino / "avaliacao.json").write_text(
         json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
+# Colunas do trace horário gravado na avaliação (o que o dashboard usa para
+# explorar um dia e as máquinas). Demanda nominal vem do dia; o resto, do histórico.
+COLUNAS_TRACE = (
+    "soc",
+    "geracao_kw",
+    "solar_kw",
+    "eolico_kw",
+    "consumo_kw",
+    "rede_kwh",
+    "importacao",
+    "exportacao",
+    "custo_r",
+    "tarifa",
+    "reward",
+    "bat_carga",
+    "bat_descarga",
+    "fonte_geracao_kwh",
+    "fonte_bateria_kwh",
+    "fonte_rede_kwh",
+    "pivo_kw_consumido",
+    "captacao_kw_consumido",
+    "sede_kw_consumido",
+    "silo_kw_consumido",
+    "secador_kw_consumido",
+    "kwh_cortado",
+    "soc_violado",
+    "pcc_violado",
+    "a_arm",
+    "a_cons",
+    "a_ger",
+)
+COLUNAS_NOMINAIS = ("pivo_kw", "captacao_kw", "sede_kw", "secador_kw", "silo_kw")
+
+
+def salvar_trace(run_id: str, dias, resultados: dict[str, list]) -> None:
+    """Grava ``trace_avaliacao.csv.gz``: uma linha por controlador, dia e hora da avaliação.
+
+    Args:
+        dias       : dias avaliados (DataFrames de 24 h).
+        resultados : ``{controlador: [historico_do_dia, ...]}`` no formato de ``evaluation``.
+    """
+    linhas = []
+    for nome, por_dia in resultados.items():
+        for i, (dia, hist) in enumerate(zip(dias, por_dia, strict=False)):
+            data = dia["data"].iloc[0].strftime("%Y-%m-%d")
+            for h, r in enumerate(hist):
+                linha = {"controlador": nome, "dia": i, "data": data, "hora": r.get("hora", h)}
+                for c in COLUNAS_TRACE:
+                    v = r.get(c)
+                    linha[c] = float(v) if v is not None else None
+                for c in COLUNAS_NOMINAIS:
+                    linha[f"{c}_nominal"] = (
+                        float(dia[c].iloc[h]) if c in dia.columns and h < len(dia) else None
+                    )
+                linhas.append(linha)
+    destino = caminho_run(run_id)
+    destino.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(linhas).to_csv(
+        destino / "trace_avaliacao.csv.gz", index=False, float_format="%.4g"
     )
 
 

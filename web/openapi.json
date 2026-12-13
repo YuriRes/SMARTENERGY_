@@ -112,6 +112,258 @@
         }
       }
     },
+    "/api/op/apagar_run": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Apaga um run local (outputs/runs). Não mexe em runs arquivados no git.",
+        "description": "Apaga um run local (outputs/runs). Não mexe em runs arquivados no git.",
+        "operationId": "apagar_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/listar_dias_run": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Dias da avaliação do run, com o custo diário de cada controlador, e as máquinas disponíveis.",
+        "description": "Dias da avaliação do run, com o custo diário de cada controlador, e as máquinas disponíveis.",
+        "operationId": "listar_dias_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiasRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/explorar_dia": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Hora a hora de um dia da avaliação: custo, geração, consumo, SoC, origem da energia e ações.",
+        "description": "Hora a hora de um dia da avaliação: custo, geração, consumo, SoC, origem da energia e ações.",
+        "operationId": "explorar_dia",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaDia"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiaRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/analisar_maquina": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Uma máquina na avaliação: demanda nominal dia × hora, perfil horário e consumo diário.",
+        "description": "Uma máquina na avaliação: demanda nominal dia × hora, perfil horário e consumo diário.",
+        "operationId": "analisar_maquina",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaMaquina"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaquinaRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/exportar_run": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Gera figuras (PNG e PDF) e tabelas (CSV e LaTeX) do run para artigo, com origem.json.",
+        "description": "Gera figuras (PNG e PDF) e tabelas (CSV e LaTeX) do run para artigo, com origem.json.",
+        "operationId": "exportar_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivosGerados"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/arquivar_run": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Copia as partes leves de um run local para resultados/runs/<run_id>/, para versionar no git.",
+        "description": "Copia as partes leves de um run local para resultados/runs/<run_id>/, para versionar no git.\n\nDepois é só commitar a pasta. Nenhum arquivo passa de 1 MB.",
+        "operationId": "arquivar_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivosGerados"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/op/opcoes_experimento": {
       "post": {
         "tags": [
@@ -304,10 +556,86 @@
           }
         }
       }
+    },
+    "/api/runs/{run_id}/exportado/{nome}": {
+      "get": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Baixar",
+        "description": "Baixa um arquivo gerado por `exportar_run`.",
+        "operationId": "baixar",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "nome",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Nome"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ArquivosGerados": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "pasta": {
+            "type": "string",
+            "title": "Pasta"
+          },
+          "arquivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Arquivos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "pasta",
+          "arquivos"
+        ],
+        "title": "ArquivosGerados"
+      },
       "CurvaDeAprendizado": {
         "properties": {
           "episodio": {
@@ -424,6 +752,72 @@
         ],
         "title": "DetalheRun"
       },
+      "DiaRun": {
+        "properties": {
+          "dia": {
+            "type": "integer",
+            "title": "Dia"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data"
+          },
+          "controladores": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Controladores",
+            "description": "Por controlador: série horária (24 valores) de cada grandeza."
+          },
+          "demanda_nominal": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Demanda Nominal",
+            "description": "Demanda nominal somada das cargas (kW)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "dia",
+          "data",
+          "controladores",
+          "demanda_nominal"
+        ],
+        "title": "DiaRun"
+      },
+      "DiasRun": {
+        "properties": {
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoDia"
+            },
+            "type": "array",
+            "title": "Dias"
+          },
+          "maquinas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Maquinas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dias",
+          "maquinas"
+        ],
+        "title": "DiasRun"
+      },
       "EntradaAtualizarRun": {
         "properties": {
           "run_id": {
@@ -480,6 +874,26 @@
         ],
         "title": "EntradaCriarJob"
       },
+      "EntradaDia": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "dia": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Dia",
+            "description": "Índice do dia na avaliação (0 = primeiro)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "dia"
+        ],
+        "title": "EntradaDia"
+      },
       "EntradaJob": {
         "properties": {
           "job_id": {
@@ -512,6 +926,24 @@
           "job_id"
         ],
         "title": "EntradaLogJob"
+      },
+      "EntradaMaquina": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "maquina": {
+            "type": "string",
+            "title": "Maquina"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "maquina"
+        ],
+        "title": "EntradaMaquina"
       },
       "EntradaRun": {
         "properties": {
@@ -691,6 +1123,87 @@
         ],
         "title": "ListaRuns"
       },
+      "MaquinaRun": {
+        "properties": {
+          "maquina": {
+            "type": "string",
+            "title": "Maquina"
+          },
+          "datas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Datas"
+          },
+          "demanda_nominal": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Demanda Nominal",
+            "description": "kW nominal, dia × hora."
+          },
+          "perfil_demanda": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Perfil Demanda"
+          },
+          "perfil_consumo": {
+            "additionalProperties": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Perfil Consumo",
+            "description": "kW médio por hora, por controlador."
+          },
+          "consumo_diario": {
+            "additionalProperties": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Consumo Diario",
+            "description": "kWh por dia, por controlador."
+          }
+        },
+        "type": "object",
+        "required": [
+          "maquina",
+          "datas",
+          "demanda_nominal",
+          "perfil_demanda",
+          "perfil_consumo",
+          "consumo_diario"
+        ],
+        "title": "MaquinaRun"
+      },
+      "Ok": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          },
+          "mensagem": {
+            "type": "string",
+            "title": "Mensagem",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Ok"
+      },
       "OpcoesExperimento": {
         "properties": {
           "configs": {
@@ -829,6 +1342,33 @@
         ],
         "title": "ResumoControlador",
         "description": "Médias diárias de um controlador no período avaliado."
+      },
+      "ResumoDia": {
+        "properties": {
+          "dia": {
+            "type": "integer",
+            "title": "Dia"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data"
+          },
+          "custos": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Custos",
+            "description": "Custo do dia (R$) por controlador."
+          }
+        },
+        "type": "object",
+        "required": [
+          "dia",
+          "data",
+          "custos"
+        ],
+        "title": "ResumoDia"
       },
       "ResumoRun": {
         "properties": {
@@ -989,6 +1529,12 @@
               }
             ],
             "title": "Periodo Avaliado"
+          },
+          "arquivado": {
+            "type": "boolean",
+            "title": "Arquivado",
+            "description": "Há cópia em resultados/runs (git).",
+            "default": false
           }
         },
         "type": "object",

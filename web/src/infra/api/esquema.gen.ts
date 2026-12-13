@@ -64,6 +64,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/op/apagar_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apaga um run local (outputs/runs). Não mexe em runs arquivados no git.
+         * @description Apaga um run local (outputs/runs). Não mexe em runs arquivados no git.
+         */
+        post: operations["apagar_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/listar_dias_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dias da avaliação do run, com o custo diário de cada controlador, e as máquinas disponíveis.
+         * @description Dias da avaliação do run, com o custo diário de cada controlador, e as máquinas disponíveis.
+         */
+        post: operations["listar_dias_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/explorar_dia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hora a hora de um dia da avaliação: custo, geração, consumo, SoC, origem da energia e ações.
+         * @description Hora a hora de um dia da avaliação: custo, geração, consumo, SoC, origem da energia e ações.
+         */
+        post: operations["explorar_dia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/analisar_maquina": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Uma máquina na avaliação: demanda nominal dia × hora, perfil horário e consumo diário.
+         * @description Uma máquina na avaliação: demanda nominal dia × hora, perfil horário e consumo diário.
+         */
+        post: operations["analisar_maquina"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/exportar_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gera figuras (PNG e PDF) e tabelas (CSV e LaTeX) do run para artigo, com origem.json.
+         * @description Gera figuras (PNG e PDF) e tabelas (CSV e LaTeX) do run para artigo, com origem.json.
+         */
+        post: operations["exportar_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/arquivar_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copia as partes leves de um run local para resultados/runs/<run_id>/, para versionar no git.
+         * @description Copia as partes leves de um run local para resultados/runs/<run_id>/, para versionar no git.
+         *
+         *     Depois é só commitar a pasta. Nenhum arquivo passa de 1 MB.
+         */
+        post: operations["arquivar_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/op/opcoes_experimento": {
         parameters: {
             query?: never;
@@ -183,10 +305,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/exportado/{nome}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Baixar
+         * @description Baixa um arquivo gerado por `exportar_run`.
+         */
+        get: operations["baixar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ArquivosGerados */
+        ArquivosGerados: {
+            /** Run Id */
+            run_id: string;
+            /** Pasta */
+            pasta: string;
+            /** Arquivos */
+            arquivos: string[];
+        };
         /** CurvaDeAprendizado */
         CurvaDeAprendizado: {
             /** Episodio */
@@ -217,6 +368,34 @@ export interface components {
             /** Arquivos */
             arquivos: string[];
         };
+        /** DiaRun */
+        DiaRun: {
+            /** Dia */
+            dia: number;
+            /** Data */
+            data: string;
+            /**
+             * Controladores
+             * @description Por controlador: série horária (24 valores) de cada grandeza.
+             */
+            controladores: {
+                [key: string]: {
+                    [key: string]: number[];
+                };
+            };
+            /**
+             * Demanda Nominal
+             * @description Demanda nominal somada das cargas (kW).
+             */
+            demanda_nominal: number[];
+        };
+        /** DiasRun */
+        DiasRun: {
+            /** Dias */
+            dias: components["schemas"]["ResumoDia"][];
+            /** Maquinas */
+            maquinas: string[];
+        };
         /** EntradaAtualizarRun */
         EntradaAtualizarRun: {
             /** Run Id */
@@ -235,6 +414,16 @@ export interface components {
             tipo: "treino" | "avaliacao" | "testes";
             parametros?: components["schemas"]["ParametrosJob"];
         };
+        /** EntradaDia */
+        EntradaDia: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Dia
+             * @description Índice do dia na avaliação (0 = primeiro).
+             */
+            dia: number;
+        };
         /** EntradaJob */
         EntradaJob: {
             /** Job Id */
@@ -250,6 +439,13 @@ export interface components {
              * @default 0
              */
             desde: number;
+        };
+        /** EntradaMaquina */
+        EntradaMaquina: {
+            /** Run Id */
+            run_id: string;
+            /** Maquina */
+            maquina: string;
         };
         /** EntradaRun */
         EntradaRun: {
@@ -306,6 +502,47 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["ResumoRun"][];
         };
+        /** MaquinaRun */
+        MaquinaRun: {
+            /** Maquina */
+            maquina: string;
+            /** Datas */
+            datas: string[];
+            /**
+             * Demanda Nominal
+             * @description kW nominal, dia × hora.
+             */
+            demanda_nominal: number[][];
+            /** Perfil Demanda */
+            perfil_demanda: number[];
+            /**
+             * Perfil Consumo
+             * @description kW médio por hora, por controlador.
+             */
+            perfil_consumo: {
+                [key: string]: number[];
+            };
+            /**
+             * Consumo Diario
+             * @description kWh por dia, por controlador.
+             */
+            consumo_diario: {
+                [key: string]: number[];
+            };
+        };
+        /** Ok */
+        Ok: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /**
+             * Mensagem
+             * @default
+             */
+            mensagem: string;
+        };
         /** OpcoesExperimento */
         OpcoesExperimento: {
             /** Configs */
@@ -352,6 +589,20 @@ export interface components {
             violacoes_soc_dia: number;
             /** Reward Dia */
             reward_dia: number;
+        };
+        /** ResumoDia */
+        ResumoDia: {
+            /** Dia */
+            dia: number;
+            /** Data */
+            data: string;
+            /**
+             * Custos
+             * @description Custo do dia (R$) por controlador.
+             */
+            custos: {
+                [key: string]: number;
+            };
         };
         /** ResumoRun */
         ResumoRun: {
@@ -401,6 +652,12 @@ export interface components {
             } | null;
             /** Periodo Avaliado */
             periodo_avaliado?: string | null;
+            /**
+             * Arquivado
+             * @description Há cópia em resultados/runs (git).
+             * @default false
+             */
+            arquivado: boolean;
         };
         /** TrechoLog */
         TrechoLog: {
@@ -508,6 +765,204 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResumoRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apagar_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_dias_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiasRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explorar_dia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaDia"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analisar_maquina: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaMaquina"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaquinaRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportar_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArquivosGerados"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arquivar_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArquivosGerados"];
                 };
             };
             /** @description Validation Error */
@@ -678,6 +1133,38 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    baixar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                nome: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
