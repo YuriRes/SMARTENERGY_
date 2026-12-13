@@ -1,7 +1,7 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowLeft } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Badge } from '@/shadcn/ui/badge'
 import { Button } from '@/shadcn/ui/button'
@@ -9,7 +9,7 @@ import { Select } from '@/shadcn/ui/select'
 import { Spinner } from '@/shadcn/ui/spinner'
 import { MESES, formatBRL } from '@/shared/domain'
 
-import { useSimulacao } from '../hooks/useFazendas'
+import { useSerie } from '../hooks/useFazendas'
 
 const COLS = 'grid grid-cols-[8rem_1fr_1fr_1fr_7rem] items-center gap-sizes-base px-sizes-base'
 
@@ -22,9 +22,8 @@ function rotuloHora(dataHora: string): string {
 export function SerieHorariaPage() {
   const { id } = useParams({ from: '/fazendas/$id/serie' })
   const [mes, setMes] = useState(1)
-  const { data, isLoading, isError } = useSimulacao(id, true)
-
-  const rows = useMemo(() => (data ?? []).filter((r) => r.mes === mes), [data, mes])
+  const { data, isLoading, isError } = useSerie(id, mes)
+  const rows = data ?? []
   const parentRef = useRef<HTMLDivElement>(null)
   const virt = useVirtualizer({
     count: rows.length,
@@ -45,7 +44,7 @@ export function SerieHorariaPage() {
           <div>
             <h2 className="text-h3 font-medium text-surface-on-surface">Série horária</h2>
             <p className="text-span text-surface-on-surface-variant">
-              {id} · fatura de 8.760 h (filtrada por mês)
+              {id} · fatura hora a hora do mês
             </p>
           </div>
         </div>
@@ -63,10 +62,10 @@ export function SerieHorariaPage() {
 
       {isLoading ? (
         <div className="flex items-center gap-sizes-micro text-surface-on-surface-variant">
-          <Spinner /> Recomputando a série (8.760 h)…
+          <Spinner /> Simulando o ano no FEMS…
         </div>
       ) : isError ? (
-        <p className="text-span text-error-error">Falha ao carregar a série (backend no ar?).</p>
+        <p className="text-span text-error-error">Falha ao carregar a série (servidor no ar?).</p>
       ) : (
         <div className="rounded-radius-md border border-ui-outline/60">
           <div

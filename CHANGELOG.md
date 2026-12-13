@@ -10,6 +10,7 @@ Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*
 - `main.py --sem-dashboard` e `avaliacao.json` em cada run. Guia: `docs/guias/dashboard.md`.
 - Telas Ambiente, Controladores e Experimentos: config tipada editada na tela e gravada em `configs/`, várias seeds por vez e protocolo da Tabela II pela fila.
 - Resultados: explorar dia, máquinas, exportar figuras e tabelas para artigo, arquivar run em `resultados/runs/` e apagar run. `main.py` grava `trace_avaliacao.csv.gz`.
+- Dados e fazendas (FEMS sem Postgres): criar fazenda em `configs/fazendas/`, ver o ano simulado, a série horária e o catálogo, gerar dataset Parquet e treinar na fazenda nova.
 
 ## Etapa 10: plano do dashboard (em revisão)
 

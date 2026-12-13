@@ -4,12 +4,10 @@ import { AppLayout } from '@/app/layouts/AppLayout'
 import { PAGINAS } from '@/paginas/registro'
 
 // Rotas montadas a partir de src/paginas/*/pagina.ts (ver paginas/registro.ts).
-// As telas do FEMS (features/fazendas, features/catalogo) voltam na fase 10.3,
-// ligadas à nossa API.
 const rootRoute = createRootRoute({ component: AppLayout })
 
-const rotas = PAGINAS.map((p) =>
-  createRoute({ getParentRoute: () => rootRoute, path: p.rota, component: p.componente }),
+const rotas = PAGINAS.flatMap((p) => [{ rota: p.rota, componente: p.componente }, ...(p.subrotas ?? [])]).map(
+  (r) => createRoute({ getParentRoute: () => rootRoute, path: r.rota, component: r.componente }),
 )
 
 export const router = createRouter({ routeTree: rootRoute.addChildren(rotas) })

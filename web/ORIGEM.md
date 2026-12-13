@@ -32,11 +32,14 @@ telas do FEMS em `src/features/` (fazendas e catálogo).
 - Novos: `src/paginas/` (Início, Jobs, Resultados), `src/componentes/`, `src/infra/api/operacao.ts`,
   `src/infra/api/esquema.gen.ts` (gerado) e `openapi.json` (gerado).
 
-## O que ainda não está ligado
+## Telas do FEMS (fase 10.3)
 
-As telas de `src/features/fazendas` e `src/features/catalogo` continuam no código, mas fora do
-menu: elas falam com a API do FEMS (`/v1/...`, com Postgres), que não existe aqui. Elas voltam
-na fase 10.3, adaptadas às operações da nossa camada de serviço (plano, D8).
+`src/features/fazendas` e `src/features/catalogo` falam com as operações da nossa camada de
+serviço (`chamar(...)`) em vez da API `/v1/...` do FEMS. Mudanças: `api/` e `hooks/`
+reescritos; tipos de leitura vêm de `esquema.gen.ts` (o zod ficou só no formulário);
+catálogo só leitura (sem criar/apagar equipamento e gerador; perfil horário em miniatura);
+resumo e ranking numa consulta só; série horária pedida por mês; "Baixar dataset" virou
+"Gerar dataset" e há o botão "Treinar nesta fazenda"; fazendas de referência não se apagam.
 
 ## Trazer melhorias do fems-ui
 

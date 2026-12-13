@@ -75,6 +75,8 @@ Fontes de dados do ambiente: um contrato e as bases disponíveis.
 - `FontePlanilha` (classe): Planilha local no formato da base v8 (abas Tarifa, Geracao, Cargas).
 - `criar_fonte` (função): Instancia a fonte registrada `nome`; parâmetros vazios ou None ficam no padrão.
 - `tabelas_fems` (função): (consumo, geração, fatura) horários do FEMS, no formato do dataset Parquet.
+- `simular_fems` (função): Roda o motor do FEMS para uma fazenda (de referência ou cadastrada) com o catálogo padrão.
+- `ler_fazenda` (função): Cadastro de uma fazenda: de referência ou de configs/fazendas/<id>.json.
 
 ### `src/smarty_energy/dashboard.py`
 
@@ -321,6 +323,20 @@ Figuras e tabelas de um run prontas para artigo (gravadas em ``<run>/exportado/`
 
 - `exportar` (função): Gera as figuras e tabelas possíveis com o que o run tem. Devolve os nomes gerados.
 
+### `src/smarty_energy/servico/fems.py`
+
+Dados e fazendas (FEMS) sem Postgres: catálogo, cadastro, simulação e dataset (D8).
+
+- `catalogo` (função): (sem docstring)
+- `simular` (função): SimResult anual do FEMS (cacheado enquanto o cadastro não muda).
+- `fazenda` (função): (sem docstring)
+- `listar` (função): (sem docstring)
+- `criar` (função): Valida contra o catálogo e grava configs/fazendas/<FAZ-NNN>.json.
+- `apagar` (função): (sem docstring)
+- `resumo` (função): (sem docstring)
+- `serie` (função): (sem docstring)
+- `gerar_dataset` (função): Grava consumo/geracao/consumo_fatura.parquet em outputs/datasets/<id>_<ano>_<seed>/.
+
 ### `src/smarty_energy/servico/jobs.py`
 
 Fila de jobs própria e simples (plano da etapa 10, D5 e D14).
@@ -365,6 +381,24 @@ Modelos de entrada e saída das operações (Pydantic).
 - `Controlador` (classe): (sem docstring)
 - `ListaControladores` (classe): (sem docstring)
 - `OpcoesExperimento` (classe): (sem docstring)
+- `EquipamentoFEMS` (classe): (sem docstring)
+- `GeradorFEMS` (classe): (sem docstring)
+- `TarifaHoraFEMS` (classe): (sem docstring)
+- `CatalogoFEMS` (classe): Catálogo padrão do FEMS (só leitura: mudar muda os dados de referência).
+- `OverrideFEMS` (classe): (sem docstring)
+- `CargaFEMS` (classe): (sem docstring)
+- `EntradaFazenda` (classe): (sem docstring)
+- `Fazenda` (classe): (sem docstring)
+- `ListaFazendas` (classe): (sem docstring)
+- `EntradaIdFazenda` (classe): (sem docstring)
+- `ResumoMesFEMS` (classe): (sem docstring)
+- `ItemRankingFEMS` (classe): (sem docstring)
+- `SimulacaoFazenda` (classe): Resultado anual do FEMS para a fazenda: resumo mensal e ranking de equipamentos.
+- `EntradaSerieFazenda` (classe): (sem docstring)
+- `FaturaHoraFEMS` (classe): (sem docstring)
+- `SerieFazenda` (classe): (sem docstring)
+- `EntradaDataset` (classe): (sem docstring)
+- `Dataset` (classe): Dataset Parquet gerado (mesmo formato de dados/fems_faz_002).
 
 ### `src/smarty_energy/servico/operacoes.py`
 
@@ -391,6 +425,14 @@ Registro de operações: a "porta única" do plano da etapa 10 (D4).
 - `ler_config` (função): Lê um arquivo de configs/: os parâmetros que ele muda e a seção [dados].
 - `salvar_config` (função): Grava configs/<nome>.toml com os parâmetros diferentes do padrão e a seção [dados].
 - `listar_controladores` (função): Controladores do registro, com os parâmetros de cada um e se mudam por config ou por código.
+- `catalogo_fems` (função): Catálogo padrão do FEMS: equipamentos (com perfil horário), geradores e tarifa Azul.
+- `listar_fazendas` (função): Fazendas de referência (FAZ-001, FAZ-002) e as criadas no dashboard, com as cargas instanciadas.
+- `ler_fazenda` (função): Cadastro de uma fazenda e as cargas que o FEMS instancia para ela.
+- `criar_fazenda` (função): Cria uma fazenda (id FAZ-NNN) em configs/fazendas/; vira fonte de dados `fems` com esse id.
+- `apagar_fazenda` (função): Apaga uma fazenda criada no dashboard. As de referência não podem ser apagadas.
+- `simular_fazenda` (função): Simula o ano da fazenda no FEMS: resumo mensal (consumo, geração, custo) e ranking de equipamentos.
+- `serie_fazenda` (função): Fatura hora a hora de um mês da fazenda no FEMS (consumo, geração, tarifa, custo).
+- `gerar_dataset` (função): Gera o dataset Parquet da fazenda em outputs/datasets/ (para a fonte `fems-parquet`).
 
 ### `src/smarty_energy/servico/repositorio_runs.py`
 

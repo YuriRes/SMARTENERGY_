@@ -20,28 +20,36 @@ from ..config import _CHAVES_DADOS, BOMBA_HORAS_ON, TETOS_KW
 from ..controladores import CONTROLADORES
 from ..dados import FONTES
 from ..divisoes import DIVISOES
-from . import analise, configuracoes, exportar
+from . import analise, configuracoes, exportar, fems
 from .jobs import FilaDeJobs, listar_configs
 from .modelos import (
     ArquivoConfig,
     ArquivosGerados,
+    CatalogoFEMS,
     Controlador,
+    Dataset,
     DetalheRun,
     DiaRun,
     DiasRun,
     EntradaAtualizarRun,
     EntradaConfig,
     EntradaCriarJob,
+    EntradaDataset,
     EntradaDia,
+    EntradaFazenda,
+    EntradaIdFazenda,
     EntradaJob,
     EntradaLogJob,
     EntradaLote,
     EntradaMaquina,
     EntradaRun,
     EntradaSalvarConfig,
+    EntradaSerieFazenda,
     EsquemaConfig,
+    Fazenda,
     Job,
     ListaControladores,
+    ListaFazendas,
     ListaJobs,
     ListaRuns,
     MaquinaRun,
@@ -51,6 +59,8 @@ from .modelos import (
     ParametroControlador,
     ResumoRun,
     ScriptProtocolo,
+    SerieFazenda,
+    SimulacaoFazenda,
     TrechoLog,
 )
 from .repositorio_runs import RepositorioDeRuns
@@ -306,3 +316,61 @@ def listar_controladores() -> ListaControladores:
             for nome, cls in CONTROLADORES.items()
         ]
     )
+
+
+# ── Dados e fazendas (FEMS) ──────────────────────────────────────
+
+
+@operacao("leitura")
+def catalogo_fems() -> CatalogoFEMS:
+    """Catálogo padrão do FEMS: equipamentos (com perfil horário), geradores e tarifa Azul."""
+    return CatalogoFEMS(**fems.catalogo())
+
+
+@operacao("leitura")
+def listar_fazendas() -> ListaFazendas:
+    """Fazendas de referência (FAZ-001, FAZ-002) e as criadas no dashboard, com as cargas instanciadas."""
+    return ListaFazendas(fazendas=[Fazenda(**f) for f in fems.listar()])
+
+
+@operacao("leitura")
+def ler_fazenda(entrada: EntradaIdFazenda) -> Fazenda:
+    """Cadastro de uma fazenda e as cargas que o FEMS instancia para ela."""
+    return Fazenda(**fems.fazenda(entrada.id))
+
+
+@operacao("escrita")
+def criar_fazenda(entrada: EntradaFazenda) -> Fazenda:
+    """Cria uma fazenda (id FAZ-NNN) em configs/fazendas/; vira fonte de dados `fems` com esse id.
+
+    Overrides trocam quantidade e/ou potência de equipamentos do catálogo.
+    """
+    return Fazenda(**fems.criar(entrada))
+
+
+@operacao("escrita")
+def apagar_fazenda(entrada: EntradaIdFazenda) -> Ok:
+    """Apaga uma fazenda criada no dashboard. As de referência não podem ser apagadas."""
+    fems.apagar(entrada.id)
+    return Ok(mensagem=f"Fazenda {entrada.id} apagada.")
+
+
+@operacao("leitura")
+def simular_fazenda(entrada: EntradaIdFazenda) -> SimulacaoFazenda:
+    """Simula o ano da fazenda no FEMS: resumo mensal (consumo, geração, custo) e ranking de equipamentos."""
+    return SimulacaoFazenda(**fems.resumo(entrada.id))
+
+
+@operacao("leitura")
+def serie_fazenda(entrada: EntradaSerieFazenda) -> SerieFazenda:
+    """Fatura hora a hora de um mês da fazenda no FEMS (consumo, geração, tarifa, custo)."""
+    return SerieFazenda(horas=fems.serie(entrada.id, entrada.mes))
+
+
+@operacao("escrita")
+def gerar_dataset(entrada: EntradaDataset) -> Dataset:
+    """Gera o dataset Parquet da fazenda em outputs/datasets/ (para a fonte `fems-parquet`).
+
+    Para treinar não é preciso: a fonte `fems` gera os dados na hora com o id da fazenda.
+    """
+    return Dataset(**fems.gerar_dataset(entrada.id, entrada.ano, entrada.seed))

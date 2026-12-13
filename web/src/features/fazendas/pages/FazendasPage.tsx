@@ -33,12 +33,18 @@ export function FazendasPage() {
     <div className="flex flex-col gap-sizes-large">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-h3 font-medium text-surface-on-surface">Fazendas</h2>
+          <h2 className="text-h3 font-medium text-surface-on-surface">Dados e fazendas</h2>
           <p className="text-span text-surface-on-surface-variant">
-            Cadastro paramétrico — a simulação é recomputada sob demanda.
+            Fazendas do FEMS (gerador de dados). FAZ-001 e FAZ-002 são as de referência; as novas
+            ficam em configs/fazendas/ e viram fonte de dados para treino.
           </p>
         </div>
-        <CriarFazendaDialog />
+        <div className="flex gap-sizes-micro">
+          <Link to="/catalogo">
+            <Button variant="outline">Catálogo</Button>
+          </Link>
+          <CriarFazendaDialog />
+        </div>
       </div>
 
       {isLoading ? (
@@ -48,7 +54,7 @@ export function FazendasPage() {
       ) : isError ? (
         <div className="rounded-radius-md border border-error-error/40 bg-error-container/40 p-sizes-large text-error-on-container">
           Não foi possível carregar as fazendas ({error instanceof ApiError ? error.message : 'API indisponível'}).
-          Confira se o backend está rodando em <code>http://localhost:8000</code>.
+          Confira se o servidor está no ar (<code>python -m smarty_energy.api</code>).
         </div>
       ) : !data || data.length === 0 ? (
         <div className="rounded-radius-lg border border-ui-outline/60 bg-surface-surface-container p-sizes-giant text-center text-surface-on-surface-variant">
@@ -71,7 +77,9 @@ export function FazendasPage() {
               const ativas = f.cargas.filter((c) => c.status === 'Ativo').length
               return (
                 <TR key={f.id}>
-                  <TD className="font-medium">{f.id}</TD>
+                  <TD className="font-medium">
+                    {f.id} {f.referencia ? <Badge variant="neutral">referência</Badge> : null}
+                  </TD>
                   <TD>{f.nome}</TD>
                   <TD>
                     <Badge variant={PORTE_VARIANT[f.tipo]}>{f.tipo}</Badge>
@@ -85,14 +93,16 @@ export function FazendasPage() {
                           Abrir <ArrowRight className="size-4" />
                         </Button>
                       </Link>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Excluir ${f.id}`}
-                        onClick={() => handleDelete(f.id)}
-                      >
-                        <Trash2 className="size-4 text-error-error" />
-                      </Button>
+                      {f.referencia ? null : (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Excluir ${f.id}`}
+                          onClick={() => handleDelete(f.id)}
+                        >
+                          <Trash2 className="size-4 text-error-error" />
+                        </Button>
+                      )}
                     </div>
                   </TD>
                 </TR>

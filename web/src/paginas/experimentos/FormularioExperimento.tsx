@@ -1,8 +1,9 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Campo } from '@/componentes/Campo'
+import { useFazendas } from '@/features/fazendas/hooks/useFazendas'
 import { useCriarJob, useOpcoes, useRuns } from '@/componentes/hooks'
 import { ApiError } from '@/infra/api/client'
 import { chamar, type Modelo } from '@/infra/api/operacao'
@@ -32,11 +33,14 @@ export function FormularioExperimento() {
   const runs = useRuns()
   const criar = useCriarJob()
   const navegar = useNavigate()
+  const fazendas = useFazendas()
+  // A tela Dados e fazendas abre este formulário já com ?fonte=fems&fazenda=FAZ-NNN.
+  const busca = useSearch({ strict: false }) as { fonte?: string; fazenda?: string }
   const [tipo, setTipo] = useState<Tipo>('treino')
   const [config, setConfig] = useState('rapido.toml')
   const [seeds, setSeeds] = useState('')
-  const [fonte, setFonte] = useState('')
-  const [fazenda, setFazenda] = useState('')
+  const [fonte, setFonte] = useState(busca.fonte ?? '')
+  const [fazenda, setFazenda] = useState(busca.fazenda ?? '')
   const [divisao, setDivisao] = useState('')
   const [runId, setRunId] = useState('')
   const [script, setScript] = useState('braco_sa')
@@ -158,7 +162,19 @@ export function FormularioExperimento() {
               </Select>
             </Campo>
             <Campo rotulo="Fazenda (ex.: FAZ-002)">
-              <Input value={fazenda} onChange={(e) => setFazenda(e.target.value)} placeholder="da config / padrão" />
+              <Input
+                list="fazendas-fems"
+                value={fazenda}
+                onChange={(e) => setFazenda(e.target.value)}
+                placeholder="da config / padrão"
+              />
+              <datalist id="fazendas-fems">
+                {fazendas.data?.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.nome}
+                  </option>
+                ))}
+              </datalist>
             </Campo>
             <Campo rotulo="Divisão">
               <Select value={divisao} onChange={(e) => setDivisao(e.target.value)}>

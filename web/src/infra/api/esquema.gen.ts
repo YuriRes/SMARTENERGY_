@@ -390,6 +390,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/op/catalogo_fems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catálogo padrão do FEMS: equipamentos (com perfil horário), geradores e tarifa Azul.
+         * @description Catálogo padrão do FEMS: equipamentos (com perfil horário), geradores e tarifa Azul.
+         */
+        post: operations["catalogo_fems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/listar_fazendas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fazendas de referência (FAZ-001, FAZ-002) e as criadas no dashboard, com as cargas instanciadas.
+         * @description Fazendas de referência (FAZ-001, FAZ-002) e as criadas no dashboard, com as cargas instanciadas.
+         */
+        post: operations["listar_fazendas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/ler_fazenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cadastro de uma fazenda e as cargas que o FEMS instancia para ela.
+         * @description Cadastro de uma fazenda e as cargas que o FEMS instancia para ela.
+         */
+        post: operations["ler_fazenda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/criar_fazenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cria uma fazenda (id FAZ-NNN) em configs/fazendas/; vira fonte de dados `fems` com esse id.
+         * @description Cria uma fazenda (id FAZ-NNN) em configs/fazendas/; vira fonte de dados `fems` com esse id.
+         *
+         *     Overrides trocam quantidade e/ou potência de equipamentos do catálogo.
+         */
+        post: operations["criar_fazenda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/apagar_fazenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apaga uma fazenda criada no dashboard. As de referência não podem ser apagadas.
+         * @description Apaga uma fazenda criada no dashboard. As de referência não podem ser apagadas.
+         */
+        post: operations["apagar_fazenda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/simular_fazenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simula o ano da fazenda no FEMS: resumo mensal (consumo, geração, custo) e ranking de equipamentos.
+         * @description Simula o ano da fazenda no FEMS: resumo mensal (consumo, geração, custo) e ranking de equipamentos.
+         */
+        post: operations["simular_fazenda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/serie_fazenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fatura hora a hora de um mês da fazenda no FEMS (consumo, geração, tarifa, custo).
+         * @description Fatura hora a hora de um mês da fazenda no FEMS (consumo, geração, tarifa, custo).
+         */
+        post: operations["serie_fazenda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/gerar_dataset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gera o dataset Parquet da fazenda em outputs/datasets/ (para a fonte `fems-parquet`).
+         * @description Gera o dataset Parquet da fazenda em outputs/datasets/ (para a fonte `fems-parquet`).
+         *
+         *     Para treinar não é preciso: a fonte `fems` gera os dados na hora com o id da fazenda.
+         */
+        post: operations["gerar_dataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saude": {
         parameters: {
             query?: never;
@@ -464,6 +628,33 @@ export interface components {
             /** Arquivos */
             arquivos: string[];
         };
+        /** CargaFEMS */
+        CargaFEMS: {
+            /** Carga */
+            carga: string;
+            /** Tipo */
+            tipo: string;
+            /** Cons Max Kw */
+            cons_max_kw: number;
+            /** Cons Min Kw */
+            cons_min_kw: number;
+            /** Status */
+            status: string;
+        };
+        /**
+         * CatalogoFEMS
+         * @description Catálogo padrão do FEMS (só leitura: mudar muda os dados de referência).
+         */
+        CatalogoFEMS: {
+            /** Equipamentos */
+            equipamentos: components["schemas"]["EquipamentoFEMS"][];
+            /** Geracoes */
+            geracoes: components["schemas"]["GeradorFEMS"][];
+            /** Tarifa Nome */
+            tarifa_nome: string;
+            /** Tarifa */
+            tarifa: components["schemas"]["TarifaHoraFEMS"][];
+        };
         /** Controlador */
         Controlador: {
             /** Nome */
@@ -489,6 +680,21 @@ export interface components {
             episodios_por_ponto: number;
             /** N Episodios */
             n_episodios: number;
+        };
+        /**
+         * Dataset
+         * @description Dataset Parquet gerado (mesmo formato de dados/fems_faz_002).
+         */
+        Dataset: {
+            /**
+             * Caminho
+             * @description Relativo à raiz; use com a fonte fems-parquet.
+             */
+            caminho: string;
+            /** Arquivos */
+            arquivos: string[];
+            /** Dias */
+            dias: number;
         };
         /** DetalheRun */
         DetalheRun: {
@@ -559,6 +765,21 @@ export interface components {
             tipo: "treino" | "avaliacao" | "testes" | "protocolo";
             parametros?: components["schemas"]["ParametrosJob"];
         };
+        /** EntradaDataset */
+        EntradaDataset: {
+            /** Id */
+            id: string;
+            /**
+             * Ano
+             * @description Padrão: o do cadastro.
+             */
+            ano?: number | null;
+            /**
+             * Seed
+             * @description Padrão: a do cadastro.
+             */
+            seed?: number | null;
+        };
         /** EntradaDia */
         EntradaDia: {
             /** Run Id */
@@ -568,6 +789,64 @@ export interface components {
              * @description Índice do dia na avaliação (0 = primeiro).
              */
             dia: number;
+        };
+        /** EntradaFazenda */
+        EntradaFazenda: {
+            /** Nome */
+            nome: string;
+            /** Tamanho Ha */
+            tamanho_ha: number;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "Pequena" | "Média" | "Grande";
+            /**
+             * Tem Escritorio
+             * @default true
+             */
+            tem_escritorio: boolean;
+            /**
+             * Tem Cozinha
+             * @default true
+             */
+            tem_cozinha: boolean;
+            /**
+             * Tem Quarto
+             * @default true
+             */
+            tem_quarto: boolean;
+            /**
+             * Tem Irrigacao
+             * @default true
+             */
+            tem_irrigacao: boolean;
+            /** Id Solar */
+            id_solar?: string | null;
+            /** Id Eolica */
+            id_eolica?: string | null;
+            /**
+             * Id Bateria
+             * @default BAT-001
+             */
+            id_bateria: string | null;
+            /**
+             * Seed
+             * @default 20250101
+             */
+            seed: number;
+            /**
+             * Ano
+             * @default 2025
+             */
+            ano: number;
+            /** Overrides */
+            overrides?: components["schemas"]["OverrideFEMS"][];
+        };
+        /** EntradaIdFazenda */
+        EntradaIdFazenda: {
+            /** Id */
+            id: string;
         };
         /** EntradaJob */
         EntradaJob: {
@@ -630,6 +909,32 @@ export interface components {
              */
             descricao: string;
         };
+        /** EntradaSerieFazenda */
+        EntradaSerieFazenda: {
+            /** Id */
+            id: string;
+            /** Mes */
+            mes: number;
+        };
+        /** EquipamentoFEMS */
+        EquipamentoFEMS: {
+            /** Id */
+            id: string;
+            /** Area */
+            area: string;
+            /** Equipamento */
+            equipamento: string;
+            /** Potencia Kw */
+            potencia_kw: number;
+            /** Qtd Peq */
+            qtd_peq: number;
+            /** Qtd Med */
+            qtd_med: number;
+            /** Qtd Grande */
+            qtd_grande: number;
+            /** Perfil Horario */
+            perfil_horario: number[];
+        };
         /** EsquemaConfig */
         EsquemaConfig: {
             /** Parametros */
@@ -637,10 +942,136 @@ export interface components {
             /** Chaves Dados */
             chaves_dados: string[];
         };
+        /** FaturaHoraFEMS */
+        FaturaHoraFEMS: {
+            /** Id Fazenda */
+            id_fazenda: string;
+            /** Data Hora */
+            data_hora: string;
+            /** Mes */
+            mes: number;
+            /** Hora */
+            hora: number;
+            /** Consumo Kwh */
+            consumo_kwh: number;
+            /** Geracao Kwh */
+            geracao_kwh: number;
+            /** Saldo Rede Kwh */
+            saldo_rede_kwh: number;
+            /** Tarifa Rs */
+            tarifa_rs: number;
+            /** Custo Rs */
+            custo_rs: number;
+            /** Tipo Horario */
+            tipo_horario: string;
+            /** Bateria Descarga Kwh */
+            bateria_descarga_kwh: number;
+            /** Saldo Liquido Kwh */
+            saldo_liquido_kwh: number;
+        };
+        /** Fazenda */
+        Fazenda: {
+            /** Nome */
+            nome: string;
+            /** Tamanho Ha */
+            tamanho_ha: number;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "Pequena" | "Média" | "Grande";
+            /**
+             * Tem Escritorio
+             * @default true
+             */
+            tem_escritorio: boolean;
+            /**
+             * Tem Cozinha
+             * @default true
+             */
+            tem_cozinha: boolean;
+            /**
+             * Tem Quarto
+             * @default true
+             */
+            tem_quarto: boolean;
+            /**
+             * Tem Irrigacao
+             * @default true
+             */
+            tem_irrigacao: boolean;
+            /** Id Solar */
+            id_solar?: string | null;
+            /** Id Eolica */
+            id_eolica?: string | null;
+            /**
+             * Id Bateria
+             * @default BAT-001
+             */
+            id_bateria: string | null;
+            /**
+             * Seed
+             * @default 20250101
+             */
+            seed: number;
+            /**
+             * Ano
+             * @default 2025
+             */
+            ano: number;
+            /** Overrides */
+            overrides?: components["schemas"]["OverrideFEMS"][];
+            /** Id */
+            id: string;
+            /**
+             * Tarifa
+             * @default AZUL_HOROSSAZONAL
+             */
+            tarifa: string;
+            /**
+             * Referencia
+             * @description True para FAZ-001/FAZ-002 (não podem ser apagadas).
+             */
+            referencia: boolean;
+            /** Cargas */
+            cargas: components["schemas"]["CargaFEMS"][];
+        };
+        /** GeradorFEMS */
+        GeradorFEMS: {
+            /** Id */
+            id: string;
+            /** Tipo */
+            tipo: string;
+            /** Pot Nominal Kwp */
+            pot_nominal_kwp: number;
+            /** Eficiencia Pct */
+            eficiencia_pct: number;
+            /** Ref Conversao */
+            ref_conversao: number;
+            /** Gen Max Kw */
+            gen_max_kw: number;
+            /** Gen Min Kw */
+            gen_min_kw: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ItemRankingFEMS */
+        ItemRankingFEMS: {
+            /** Area */
+            area: string;
+            /** Equipamento Id */
+            equipamento_id: string;
+            /** Equipamento */
+            equipamento: string;
+            /** Kwh Ano */
+            kwh_ano: number;
+            /** Pct Area */
+            pct_area: number;
+            /** Custo Ano */
+            custo_ano: number;
         };
         /** Job */
         Job: {
@@ -681,6 +1112,11 @@ export interface components {
         ListaControladores: {
             /** Controladores */
             controladores: components["schemas"]["Controlador"][];
+        };
+        /** ListaFazendas */
+        ListaFazendas: {
+            /** Fazendas */
+            fazendas: components["schemas"]["Fazenda"][];
         };
         /** ListaJobs */
         ListaJobs: {
@@ -743,6 +1179,15 @@ export interface components {
             fontes: string[];
             /** Divisoes */
             divisoes: string[];
+        };
+        /** OverrideFEMS */
+        OverrideFEMS: {
+            /** Equipamento Id */
+            equipamento_id: string;
+            /** Qtd */
+            qtd?: number | null;
+            /** Potencia Kw */
+            potencia_kw?: number | null;
         };
         /** ParametroConfig */
         ParametroConfig: {
@@ -852,6 +1297,29 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ResumoMesFEMS */
+        ResumoMesFEMS: {
+            /** Id Fazenda */
+            id_fazenda: string;
+            /** Mes */
+            mes: number;
+            /** Consumo Kwh */
+            consumo_kwh: number;
+            /** Geracao Kwh */
+            geracao_kwh: number;
+            /** Saldo Rede Kwh */
+            saldo_rede_kwh: number;
+            /** Custo Total Rs */
+            custo_total_rs: number;
+            /** Custo Ponta Rs */
+            custo_ponta_rs: number;
+            /** Custo Fora Ponta Rs */
+            custo_fora_ponta_rs: number;
+            /** Bateria Descarga Kwh */
+            bateria_descarga_kwh: number;
+            /** Saldo Liquido Kwh */
+            saldo_liquido_kwh: number;
+        };
         /** ResumoRun */
         ResumoRun: {
             /** Run Id */
@@ -906,6 +1374,32 @@ export interface components {
              * @default false
              */
             arquivado: boolean;
+        };
+        /** SerieFazenda */
+        SerieFazenda: {
+            /** Horas */
+            horas: components["schemas"]["FaturaHoraFEMS"][];
+        };
+        /**
+         * SimulacaoFazenda
+         * @description Resultado anual do FEMS para a fazenda: resumo mensal e ranking de equipamentos.
+         */
+        SimulacaoFazenda: {
+            /** Resumo */
+            resumo: components["schemas"]["ResumoMesFEMS"][];
+            /** Ranking */
+            ranking: {
+                [key: string]: components["schemas"]["ItemRankingFEMS"][];
+            };
+        };
+        /** TarifaHoraFEMS */
+        TarifaHoraFEMS: {
+            /** Hora */
+            hora: number;
+            /** Preco Kwh */
+            preco_kwh: number;
+            /** Tipo */
+            tipo: string;
         };
         /** TrechoLog */
         TrechoLog: {
@@ -1498,6 +1992,244 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListaControladores"];
+                };
+            };
+        };
+    };
+    catalogo_fems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogoFEMS"];
+                };
+            };
+        };
+    };
+    listar_fazendas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaFazendas"];
+                };
+            };
+        };
+    };
+    ler_fazenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaIdFazenda"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fazenda"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_fazenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaFazenda"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fazenda"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apagar_fazenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaIdFazenda"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simular_fazenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaIdFazenda"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacaoFazenda"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    serie_fazenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaSerieFazenda"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerieFazenda"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gerar_dataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaDataset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dataset"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

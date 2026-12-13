@@ -315,3 +315,51 @@ def test_comando_do_protocolo():
     assert cmd[1:] == ["scripts/protocolo/braco_sa.py", "5"]
     with pytest.raises(EntradaInvalida):
         montar_comando("protocolo", ParametrosJob())
+
+
+# ── Dados e fazendas (FEMS) ─────────────────────────────────────
+
+
+def test_fazenda_criada_vira_fonte_fems_e_dataset(tmp_path, monkeypatch):
+    from smarty_energy import dados
+    from smarty_energy.servico import fems
+    from smarty_energy.servico.erros import Conflito
+    from smarty_energy.servico.modelos import EntradaFazenda, OverrideFEMS
+
+    monkeypatch.setattr(dados, "DIR_FAZENDAS", tmp_path / "fazendas")
+    monkeypatch.setattr(fems, "DIR_DATASETS", tmp_path / "datasets")
+    assert [f["id"] for f in fems.listar()] == ["FAZ-001", "FAZ-002"]
+
+    nova = fems.criar(
+        EntradaFazenda(
+            nome="Teste",
+            tamanho_ha=100,
+            tipo="Pequena",
+            id_solar="SOL-PEQ",
+            overrides=[OverrideFEMS(equipamento_id="IRR-01", qtd=3)],
+        )
+    )
+    assert nova["id"] == "FAZ-003" and not nova["referencia"]
+    with pytest.raises(EntradaInvalida):
+        fems.criar(EntradaFazenda(nome="X", tamanho_ha=1, tipo="Média", id_solar="EOL-MED"))
+
+    # A fonte `fems` lê o cadastro; o override muda o consumo em relação à fazenda sem ele.
+    base = dados.criar_fonte("fems", fazenda="FAZ-003").carregar()
+    ref = dados.criar_fonte("fems", fazenda="FAZ-001").carregar()
+    assert len(base.dias) == 365
+    assert base.dias[0]["pivo_kw"].sum() != ref.dias[0]["pivo_kw"].sum()
+
+    ds = fems.gerar_dataset("FAZ-003", None, None)
+    lida = dados.criar_fonte(
+        "fems-parquet",
+        caminho=str(tmp_path / "datasets" / "FAZ-003_2025_20250101"),
+        fazenda="FAZ-003",
+    ).carregar()
+    assert ds["dias"] == 365 and lida.dias[100].equals(base.dias[100])
+
+    assert len(fems.serie("FAZ-003", 2)) == 28 * 24
+    with pytest.raises(Conflito):
+        fems.apagar("FAZ-001")
+    fems.apagar("FAZ-003")
+    with pytest.raises(NaoEncontrado):
+        fems.fazenda("FAZ-003")
