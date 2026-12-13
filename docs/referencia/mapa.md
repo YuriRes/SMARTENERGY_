@@ -266,6 +266,7 @@ Versionamento de runs de treinamento.
 - `caminho_run` (função): (sem docstring)
 - `salvar_run` (função): Persiste um treino completo em ``outputs/runs/<run_id>/``.
 - `salvar_avaliacao` (função): Grava ``avaliacao.json`` no run: médias diárias de cada controlador no período avaliado.
+- `salvar_trace` (função): Grava ``trace_avaliacao.csv.gz``: uma linha por controlador, dia e hora da avaliação.
 - `carregar_run` (função): Carrega as Q-tables do run em ``agentes`` e devolve o histórico.
 - `verificar_compatibilidade` (função): Valida um run recarregado contra a discretização e a física atuais.
 - `ler_historico` (função): Carrega apenas o training_history.pkl do run (sem instanciar agentes).
@@ -282,6 +283,15 @@ Versionamento de runs de treinamento.
 - `alternar_favorito` (função): Inverte o status de favorito do run.
 - `deletar_run` (função): Remove um run do disco. Se era o `latest`, reaponta para o mais recente.
 
+### `src/smarty_energy/servico/analise.py`
+
+Análises de um run a partir do trace da avaliação (``trace_avaliacao.csv.gz``).
+
+- `ler_trace` (função): (sem docstring)
+- `resumo_dias` (função): Um item por dia: data e custo diário de cada controlador.
+- `dia` (função): Hora a hora de cada controlador num dia, mais a demanda nominal do dia.
+- `maquina` (função): Demanda nominal (dia × hora), perfil horário médio e consumo diário por controlador.
+
 ### `src/smarty_energy/servico/erros.py`
 
 Erros da camada de serviço. Os adaptadores traduzem para HTTP (404/400) e MCP.
@@ -296,6 +306,12 @@ Erros da camada de serviço. Os adaptadores traduzem para HTTP (404/400) e MCP.
 Executor de um job: roda o comando, grava a saída e o código de saída.
 
 - `main` (função): (sem docstring)
+
+### `src/smarty_energy/servico/exportar.py`
+
+Figuras e tabelas de um run prontas para artigo (gravadas em ``<run>/exportado/``).
+
+- `exportar` (função): Gera as figuras e tabelas possíveis com o que o run tem. Devolve os nomes gerados.
 
 ### `src/smarty_energy/servico/jobs.py`
 
@@ -316,6 +332,14 @@ Modelos de entrada e saída das operações (Pydantic).
 - `ListaRuns` (classe): (sem docstring)
 - `EntradaRun` (classe): (sem docstring)
 - `EntradaAtualizarRun` (classe): (sem docstring)
+- `EntradaDia` (classe): (sem docstring)
+- `EntradaMaquina` (classe): (sem docstring)
+- `ResumoDia` (classe): (sem docstring)
+- `DiasRun` (classe): (sem docstring)
+- `DiaRun` (classe): (sem docstring)
+- `MaquinaRun` (classe): (sem docstring)
+- `ArquivosGerados` (classe): (sem docstring)
+- `Ok` (classe): (sem docstring)
 - `ParametrosJob` (classe): Parâmetros aceitos pelos jobs. Cada um vira um argumento do ``main.py``.
 - `EntradaCriarJob` (classe): (sem docstring)
 - `Job` (classe): (sem docstring)
@@ -334,6 +358,12 @@ Registro de operações: a "porta única" do plano da etapa 10 (D4).
 - `listar_runs` (função): Lista os runs locais (outputs/runs) e arquivados (resultados/runs), do mais novo ao mais antigo.
 - `ler_run` (função): Lê um run: metadados, rastreio, avaliação por controlador e curva de aprendizado.
 - `atualizar_run` (função): Muda o rótulo e/ou o favorito de um run local.
+- `apagar_run` (função): Apaga um run local (outputs/runs). Não mexe em runs arquivados no git.
+- `listar_dias_run` (função): Dias da avaliação do run, com o custo diário de cada controlador, e as máquinas disponíveis.
+- `explorar_dia` (função): Hora a hora de um dia da avaliação: custo, geração, consumo, SoC, origem da energia e ações.
+- `analisar_maquina` (função): Uma máquina na avaliação: demanda nominal dia × hora, perfil horário e consumo diário.
+- `exportar_run` (função): Gera figuras (PNG e PDF) e tabelas (CSV e LaTeX) do run para artigo, com origem.json.
+- `arquivar_run` (função): Copia as partes leves de um run local para resultados/runs/<run_id>/, para versionar no git.
 - `opcoes_experimento` (função): Opções válidas para montar um job: configs de configs/, fontes de dados e divisões.
 - `criar_job` (função): Põe um job na fila: treino (main.py), avaliação de um run (main.py --run) ou testes (pytest).
 - `listar_jobs` (função): Lista os jobs, do mais novo ao mais antigo, com o estado de cada um.

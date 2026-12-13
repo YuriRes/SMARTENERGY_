@@ -41,6 +41,7 @@ class ResumoRun(BaseModel):
         default=None, description="Chaves: sem_agente, heuristico, rl (de avaliacao.json)."
     )
     periodo_avaliado: str | None = None
+    arquivado: bool = Field(default=False, description="Há cópia em resultados/runs (git).")
 
 
 class CurvaDeAprendizado(BaseModel):
@@ -72,6 +73,58 @@ class EntradaAtualizarRun(BaseModel):
     run_id: str
     rotulo: str | None = None
     favorito: bool | None = None
+
+
+class EntradaDia(BaseModel):
+    run_id: str
+    dia: int = Field(ge=0, description="Índice do dia na avaliação (0 = primeiro).")
+
+
+class EntradaMaquina(BaseModel):
+    run_id: str
+    maquina: str
+
+
+class ResumoDia(BaseModel):
+    dia: int
+    data: str
+    custos: dict[str, float] = Field(description="Custo do dia (R$) por controlador.")
+
+
+class DiasRun(BaseModel):
+    dias: list[ResumoDia]
+    maquinas: list[str]
+
+
+class DiaRun(BaseModel):
+    dia: int
+    data: str
+    controladores: dict[str, dict[str, list[float]]] = Field(
+        description="Por controlador: série horária (24 valores) de cada grandeza."
+    )
+    demanda_nominal: list[float] = Field(description="Demanda nominal somada das cargas (kW).")
+
+
+class MaquinaRun(BaseModel):
+    maquina: str
+    datas: list[str]
+    demanda_nominal: list[list[float]] = Field(description="kW nominal, dia × hora.")
+    perfil_demanda: list[float]
+    perfil_consumo: dict[str, list[float]] = Field(
+        description="kW médio por hora, por controlador."
+    )
+    consumo_diario: dict[str, list[float]] = Field(description="kWh por dia, por controlador.")
+
+
+class ArquivosGerados(BaseModel):
+    run_id: str
+    pasta: str
+    arquivos: list[str]
+
+
+class Ok(BaseModel):
+    ok: bool = True
+    mensagem: str = ""
 
 
 # ── Jobs ──────────────────────────────────────────────────────

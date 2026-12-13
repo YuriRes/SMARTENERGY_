@@ -11,15 +11,8 @@ import {
 
 import type { Modelo } from '@/infra/api/operacao'
 
-import { CORES_SERIES } from './cores'
+import { CORES_SERIES, dica, eixo } from './cores'
 
-const eixo = { fill: 'var(--surface-on-surface-variant)', fontSize: 12 }
-const dica = {
-  background: 'var(--surface-surface-container-highest)',
-  border: '1px solid var(--ui-outline)',
-  borderRadius: 8,
-  color: 'var(--surface-on-surface)',
-}
 
 type Curva = Modelo<'CurvaDeAprendizado'>
 type Metrica = 'custo' | 'reward' | 'epsilon'

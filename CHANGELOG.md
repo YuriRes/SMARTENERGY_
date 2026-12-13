@@ -8,6 +8,7 @@ Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*
 - Fila de jobs (treino, avaliação, testes), um por vez, com log ao vivo e cancelamento; sobrevive ao fechamento do navegador e do servidor.
 - Front em `web/` (cópia do fems-ui, ver `web/ORIGEM.md`) com as telas Início, Jobs e Resultados.
 - `main.py --sem-dashboard` e `avaliacao.json` em cada run. Guia: `docs/guias/dashboard.md`.
+- Resultados: explorar dia, máquinas, exportar figuras e tabelas para artigo, arquivar run em `resultados/runs/` e apagar run. `main.py` grava `trace_avaliacao.csv.gz`.
 
 ## Etapa 10: plano do dashboard (em revisão)
 

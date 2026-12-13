@@ -56,3 +56,11 @@ export function useCancelarJob() {
     onSuccess: () => qc.invalidateQueries({ queryKey: chaves.jobs }),
   })
 }
+
+export function useApagarRun() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (runId: string) => chamar('apagar_run', { run_id: runId }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: chaves.runs }),
+  })
+}

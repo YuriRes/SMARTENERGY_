@@ -17,8 +17,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from mcp.server.fastmcp import FastMCP
 
 from ..config import _ROOT
-from ..servico import operacoes
-from ..servico.erros import ErroDeServico
+from ..servico import exportar, operacoes
+from ..servico.erros import ErroDeServico, NaoEncontrado
 from ..servico.operacoes import REGISTRO, Operacao
 
 DIR_WEB = _ROOT / "web" / "dist"
@@ -114,6 +114,16 @@ def criar_app(com_fila: bool = True, dir_web: Path | None = None) -> FastAPI:
     def saude() -> dict:
         return {"ok": True, "operacoes": sorted(REGISTRO)}
 
+    @app.get("/api/runs/{run_id}/exportado/{nome}", tags=["leitura"], operation_id="baixar")
+    def baixar(run_id: str, nome: str):
+        """Baixa um arquivo gerado por `exportar_run`."""
+        _, pasta = operacoes.repositorio.pasta(run_id)
+        base = (pasta / exportar.PASTA).resolve()
+        arquivo = (base / nome).resolve()
+        if arquivo.parent != base or not arquivo.is_file():
+            raise NaoEncontrado(f"Arquivo '{nome}' não encontrado; exporte o run antes.")
+        return FileResponse(arquivo, filename=f"{run_id}_{nome}")
+
     app.mount("/mcp", app_mcp)
 
     dist = dir_web or DIR_WEB
@@ -121,6 +131,8 @@ def criar_app(com_fila: bool = True, dir_web: Path | None = None) -> FastAPI:
 
         @app.get("/{caminho:path}", include_in_schema=False)
         def front(caminho: str):
+            if caminho.startswith(("api/", "mcp")):
+                raise NaoEncontrado(f"Rota inexistente: /{caminho}")
             arquivo = (dist / caminho).resolve()
             if caminho and arquivo.is_file() and dist.resolve() in arquivo.parents:
                 return FileResponse(arquivo)
