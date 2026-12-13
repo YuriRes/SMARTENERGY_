@@ -263,3 +263,55 @@ def test_resultados_versionados_sao_leves():
         if p.is_file() and p.stat().st_size > 1_000_000
     ]
     assert grandes == []
+
+
+# ── Configuração e controladores (fase 10.2) ──────────────────
+
+
+def test_esquema_cobre_toda_a_config_com_secao():
+    from smarty_energy.config import Config
+    from smarty_energy.servico import configuracoes
+
+    esquema = configuracoes.esquema()
+    assert [p["nome"] for p in esquema] == list(Config().como_dict())
+    por_nome = {p["nome"]: p for p in esquema}
+    assert por_nome["alpha"]["pagina"] == "controladores"
+    assert por_nome["bateria_cap_kwh"]["secao"] == "Bateria"
+    assert por_nome["alpha"]["descricao"] == "taxa de aprendizado"
+
+
+def test_salvar_e_ler_config_so_com_mudancas(tmp_path, monkeypatch):
+    from smarty_energy.config import carregar_config
+    from smarty_energy.servico import configuracoes
+
+    monkeypatch.setattr(configuracoes, "DIR_CONFIGS", tmp_path)
+    c = configuracoes.salvar(
+        "bateria-maior",
+        {"bateria_cap_kwh": 48, "alpha": 0.1},  # alpha = padrão: não vai para o arquivo
+        {"fonte": "fems", "divisao": "fems-2025-mensal", "fazenda": ""},
+        "Bateria de 48 kWh",
+    )
+    assert c["valores"] == {"bateria_cap_kwh": 48.0}
+    assert c["dados"] == {"fonte": "fems", "divisao": "fems-2025-mensal"}
+    assert c["descricao"].startswith("Bateria de 48 kWh")
+    assert carregar_config(tmp_path / "bateria-maior.toml")["bateria_cap_kwh"] == 48.0
+    with pytest.raises(EntradaInvalida):
+        configuracoes.salvar("x", {"nao_existe": 1}, None)
+    with pytest.raises(EntradaInvalida):
+        configuracoes.salvar("../fora", {}, None)
+
+
+def test_controladores_listam_o_registro():
+    from smarty_energy.controladores import CONTROLADORES
+
+    lista = operacoes.listar_controladores().controladores
+    assert [c.nome for c in lista] == list(CONTROLADORES)
+    rl = next(c for c in lista if c.nome == "rl")
+    assert all(p.editavel_na_config for p in rl.parametros)
+
+
+def test_comando_do_protocolo():
+    cmd = montar_comando("protocolo", ParametrosJob(script="braco_sa", n_dias=5))
+    assert cmd[1:] == ["scripts/protocolo/braco_sa.py", "5"]
+    with pytest.raises(EntradaInvalida):
+        montar_comando("protocolo", ParametrosJob())

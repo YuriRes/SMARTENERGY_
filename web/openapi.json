@@ -428,6 +428,48 @@
         }
       }
     },
+    "/api/op/criar_lote": {
+      "post": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Põe na fila um job por seed, com os mesmos parâmetros (ex.: treino com 5 seeds).",
+        "description": "Põe na fila um job por seed, com os mesmos parâmetros (ex.: treino com 5 seeds).",
+        "operationId": "criar_lote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaLote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaJobs"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/op/listar_jobs": {
       "post": {
         "tags": [
@@ -534,6 +576,134 @@
         }
       }
     },
+    "/api/op/esquema_config": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Todos os parâmetros da config tipada (tipo, padrão, seção, descrição) e as chaves de [dados].",
+        "description": "Todos os parâmetros da config tipada (tipo, padrão, seção, descrição) e as chaves de [dados].",
+        "operationId": "esquema_config",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EsquemaConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/ler_config": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Lê um arquivo de configs/: os parâmetros que ele muda e a seção [dados].",
+        "description": "Lê um arquivo de configs/: os parâmetros que ele muda e a seção [dados].",
+        "operationId": "ler_config",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivoConfig"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/salvar_config": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Grava configs/<nome>.toml com os parâmetros diferentes do padrão e a seção [dados].",
+        "description": "Grava configs/<nome>.toml com os parâmetros diferentes do padrão e a seção [dados].\n\nValida nomes e tipos como o main.py. É o arquivo usado por um job com essa config.",
+        "operationId": "salvar_config",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaSalvarConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivoConfig"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/listar_controladores": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Controladores do registro, com os parâmetros de cada um e se mudam por config ou por código.",
+        "description": "Controladores do registro, com os parâmetros de cada um e se mudam por config ou por código.",
+        "operationId": "listar_controladores",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaControladores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/saude": {
       "get": {
         "tags": [
@@ -610,6 +780,48 @@
   },
   "components": {
     "schemas": {
+      "ArquivoConfig": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "valores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Valores",
+            "description": "Só os parâmetros que o arquivo muda."
+          },
+          "dados": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Dados",
+            "description": "Seção [dados]."
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "valores"
+        ],
+        "title": "ArquivoConfig"
+      },
       "ArquivosGerados": {
         "properties": {
           "run_id": {
@@ -635,6 +847,37 @@
           "arquivos"
         ],
         "title": "ArquivosGerados"
+      },
+      "Controlador": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "parametros": {
+            "items": {
+              "$ref": "#/components/schemas/ParametroControlador"
+            },
+            "type": "array",
+            "title": "Parametros"
+          },
+          "como_rodar": {
+            "type": "string",
+            "title": "Como Rodar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "descricao",
+          "parametros",
+          "como_rodar"
+        ],
+        "title": "Controlador"
       },
       "CurvaDeAprendizado": {
         "properties": {
@@ -853,6 +1096,20 @@
         ],
         "title": "EntradaAtualizarRun"
       },
+      "EntradaConfig": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome",
+            "description": "Nome do arquivo em configs/ (com ou sem .toml)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "title": "EntradaConfig"
+      },
       "EntradaCriarJob": {
         "properties": {
           "tipo": {
@@ -860,7 +1117,8 @@
             "enum": [
               "treino",
               "avaliacao",
-              "testes"
+              "testes",
+              "protocolo"
             ],
             "title": "Tipo"
           },
@@ -927,6 +1185,39 @@
         ],
         "title": "EntradaLogJob"
       },
+      "EntradaLote": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "treino",
+              "avaliacao",
+              "testes",
+              "protocolo"
+            ],
+            "title": "Tipo",
+            "default": "treino"
+          },
+          "parametros": {
+            "$ref": "#/components/schemas/ParametrosJob"
+          },
+          "seeds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Seeds",
+            "description": "Um job por seed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "seeds"
+        ],
+        "title": "EntradaLote"
+      },
       "EntradaMaquina": {
         "properties": {
           "run_id": {
@@ -958,6 +1249,77 @@
         ],
         "title": "EntradaRun"
       },
+      "EntradaSalvarConfig": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "valores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Valores"
+          },
+          "dados": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dados"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "valores"
+        ],
+        "title": "EntradaSalvarConfig"
+      },
+      "EsquemaConfig": {
+        "properties": {
+          "parametros": {
+            "items": {
+              "$ref": "#/components/schemas/ParametroConfig"
+            },
+            "type": "array",
+            "title": "Parametros"
+          },
+          "chaves_dados": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chaves Dados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parametros",
+          "chaves_dados"
+        ],
+        "title": "EsquemaConfig"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -982,7 +1344,8 @@
             "enum": [
               "treino",
               "avaliacao",
-              "testes"
+              "testes",
+              "protocolo"
             ],
             "title": "Tipo"
           },
@@ -1090,6 +1453,22 @@
           "criado_em"
         ],
         "title": "Job"
+      },
+      "ListaControladores": {
+        "properties": {
+          "controladores": {
+            "items": {
+              "$ref": "#/components/schemas/Controlador"
+            },
+            "type": "array",
+            "title": "Controladores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "controladores"
+        ],
+        "title": "ListaControladores"
       },
       "ListaJobs": {
         "properties": {
@@ -1213,6 +1592,13 @@
             "type": "array",
             "title": "Configs"
           },
+          "scripts_protocolo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scripts Protocolo"
+          },
           "fontes": {
             "items": {
               "type": "string"
@@ -1231,10 +1617,91 @@
         "type": "object",
         "required": [
           "configs",
+          "scripts_protocolo",
           "fontes",
           "divisoes"
         ],
         "title": "OpcoesExperimento"
+      },
+      "ParametroConfig": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "int",
+              "float"
+            ],
+            "title": "Tipo"
+          },
+          "padrao": {
+            "type": "number",
+            "title": "Padrao"
+          },
+          "secao": {
+            "type": "string",
+            "title": "Secao"
+          },
+          "pagina": {
+            "type": "string",
+            "enum": [
+              "ambiente",
+              "controladores"
+            ],
+            "title": "Pagina"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao",
+            "default": ""
+          },
+          "nota": {
+            "type": "string",
+            "title": "Nota",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "tipo",
+          "padrao",
+          "secao",
+          "pagina"
+        ],
+        "title": "ParametroConfig"
+      },
+      "ParametroControlador": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "valor": {
+            "type": "string",
+            "title": "Valor"
+          },
+          "editavel_na_config": {
+            "type": "boolean",
+            "title": "Editavel Na Config",
+            "description": "True: muda pela config; False: só por proposta de código."
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "valor",
+          "editavel_na_config"
+        ],
+        "title": "ParametroControlador"
       },
       "ParametrosJob": {
         "properties": {
@@ -1295,6 +1762,37 @@
               }
             ],
             "title": "Divisao"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "avaliar_controladores",
+                  "braco_sa",
+                  "agregar"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Script",
+            "description": "Só para protocolo: script de scripts/protocolo (Tabela II)."
+          },
+          "n_dias": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 92.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Dias",
+            "description": "Só para protocolo braco_sa: dias de teste (até 92)."
           },
           "run_id": {
             "anyOf": [

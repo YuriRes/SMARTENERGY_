@@ -231,3 +231,17 @@ Diferenças conscientes em relação ao plano, a rever:
   a ≤ 5.000 pontos (`.csv.gz`) e Q-tables em `.npz`. Teste barra arquivo acima de 1 MB.
 - Fica para depois: CI do front e aposentar Tkinter e Dash (quando a equipe validar a tela nova).
 
+### 13/12/2026: fase 10.2 (`etapa-10/ambiente-experimentos`)
+
+- `servico/configuracoes.py`: esquema da `Config` (tipo, padrão, seção e descrição tirados
+  dos comentários do `config.py`, §5), leitura e gravação de `configs/<nome>.toml` só com o
+  que muda, validado como o `main.py`.
+- Telas **Ambiente** (física, limites, metas, recompensa e `[dados]`), **Controladores**
+  (registro, parâmetros por controlador, hiperparâmetros do IQL no mesmo editor) e
+  **Experimentos** (treino com várias seeds, avaliação, testes e protocolo da Tabela II).
+  O formulário de novo job saiu de Jobs e foi para Experimentos.
+- Operações novas: `esquema_config`, `ler_config`, `salvar_config`, `listar_controladores`,
+  `criar_lote`; job `protocolo` (`avaliar_controladores`, `braco_sa`, `agregar`).
+- A tarifa não é parâmetro: vem da base (tela Dados e fazendas, fase 10.3). Parâmetros do
+  SA e das regras são constantes no código: mudam só por proposta (D7).
+

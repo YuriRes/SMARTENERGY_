@@ -11,33 +11,46 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel
 
+from .. import simulated_annealing
+from ..config import _CHAVES_DADOS, BOMBA_HORAS_ON, TETOS_KW
+from ..controladores import CONTROLADORES
 from ..dados import FONTES
 from ..divisoes import DIVISOES
-from . import analise, exportar
+from . import analise, configuracoes, exportar
 from .jobs import FilaDeJobs, listar_configs
 from .modelos import (
+    ArquivoConfig,
     ArquivosGerados,
+    Controlador,
     DetalheRun,
     DiaRun,
     DiasRun,
     EntradaAtualizarRun,
+    EntradaConfig,
     EntradaCriarJob,
     EntradaDia,
     EntradaJob,
     EntradaLogJob,
+    EntradaLote,
     EntradaMaquina,
     EntradaRun,
+    EntradaSalvarConfig,
+    EsquemaConfig,
     Job,
+    ListaControladores,
     ListaJobs,
     ListaRuns,
     MaquinaRun,
     Ok,
     OpcoesExperimento,
+    ParametroConfig,
+    ParametroControlador,
     ResumoRun,
+    ScriptProtocolo,
     TrechoLog,
 )
 from .repositorio_runs import RepositorioDeRuns
@@ -166,7 +179,10 @@ def arquivar_run(entrada: EntradaRun) -> ArquivosGerados:
 def opcoes_experimento() -> OpcoesExperimento:
     """Opções válidas para montar um job: configs de configs/, fontes de dados e divisões."""
     return OpcoesExperimento(
-        configs=listar_configs(), fontes=sorted(FONTES), divisoes=sorted(DIVISOES)
+        configs=listar_configs(),
+        fontes=sorted(FONTES),
+        divisoes=sorted(DIVISOES),
+        scripts_protocolo=list(get_args(ScriptProtocolo)),
     )
 
 
@@ -177,6 +193,16 @@ def criar_job(entrada: EntradaCriarJob) -> Job:
     Um job roda por vez; os demais esperam na fila.
     """
     return fila.criar(entrada.tipo, entrada.parametros)
+
+
+@operacao("job")
+def criar_lote(entrada: EntradaLote) -> ListaJobs:
+    """Põe na fila um job por seed, com os mesmos parâmetros (ex.: treino com 5 seeds)."""
+    jobs = [
+        fila.criar(entrada.tipo, entrada.parametros.model_copy(update={"seed": s}))
+        for s in entrada.seeds
+    ]
+    return ListaJobs(jobs=jobs)
 
 
 @operacao("leitura")
@@ -195,3 +221,88 @@ def ler_log_job(entrada: EntradaLogJob) -> TrechoLog:
 def cancelar_job(entrada: EntradaJob) -> Job:
     """Cancela um job na fila ou em execução (encerra o processo e os filhos)."""
     return fila.cancelar(entrada.job_id)
+
+
+# ── Configuração (Ambiente e Controladores) ──────────────────────
+
+
+@operacao("leitura")
+def esquema_config() -> EsquemaConfig:
+    """Todos os parâmetros da config tipada (tipo, padrão, seção, descrição) e as chaves de [dados]."""
+    return EsquemaConfig(
+        parametros=[ParametroConfig(**p) for p in configuracoes.esquema()],
+        chaves_dados=sorted(_CHAVES_DADOS),
+    )
+
+
+@operacao("leitura")
+def ler_config(entrada: EntradaConfig) -> ArquivoConfig:
+    """Lê um arquivo de configs/: os parâmetros que ele muda e a seção [dados]."""
+    return ArquivoConfig(**configuracoes.ler(entrada.nome))
+
+
+@operacao("escrita")
+def salvar_config(entrada: EntradaSalvarConfig) -> ArquivoConfig:
+    """Grava configs/<nome>.toml com os parâmetros diferentes do padrão e a seção [dados].
+
+    Valida nomes e tipos como o main.py. É o arquivo usado por um job com essa config.
+    """
+    return ArquivoConfig(
+        **configuracoes.salvar(entrada.nome, entrada.valores, entrada.dados, entrada.descricao)
+    )
+
+
+@operacao("leitura")
+def listar_controladores() -> ListaControladores:
+    """Controladores do registro, com os parâmetros de cada um e se mudam por config ou por código."""
+    treino = [p for p in configuracoes.esquema() if p["pagina"] == "controladores"]
+    sa_simples = {
+        k: v for k, v in simulated_annealing.SA.items() if isinstance(v, (int, float, str, bool))
+    }
+    params: dict[str, list[ParametroControlador]] = {
+        "rl": [
+            ParametroControlador(
+                nome=p["nome"],
+                valor=str(p["padrao"]),
+                editavel_na_config=True,
+                descricao=p["descricao"],
+            )
+            for p in treino
+        ],
+        "regras": [
+            ParametroControlador(
+                nome="TETOS_KW",
+                valor=str(TETOS_KW),
+                editavel_na_config=False,
+                descricao="teto de consumo por decisão do gerente (config.py)",
+            ),
+            ParametroControlador(
+                nome="BOMBA_HORAS_ON",
+                valor=str(sorted(BOMBA_HORAS_ON)),
+                editavel_na_config=False,
+                descricao="horas fixas da bomba de captação (config.py)",
+            ),
+        ],
+        "plano": [
+            ParametroControlador(nome=k, valor=str(v), editavel_na_config=False)
+            for k, v in sa_simples.items()
+        ],
+    }
+    como = {
+        "sem-agente": "Entra em toda avaliação (main.py) como referência.",
+        "regras": "Entra em toda avaliação (main.py) como heurístico.",
+        "rl": "Treino em Experimentos (job treino); a física e a recompensa vêm da tela Ambiente.",
+        "llm": "Protocolo da Tabela II (scripts/protocolo/braco_mcp.py); modelo e endpoint no .env.",
+        "plano": "Plano do SA (previsão perfeita): Experimentos → protocolo braco_sa.",
+    }
+    return ListaControladores(
+        controladores=[
+            Controlador(
+                nome=nome,
+                descricao=(cls.__doc__ or "").strip().splitlines()[0],
+                parametros=params.get(nome, []),
+                como_rodar=como.get(nome, ""),
+            )
+            for nome, cls in CONTROLADORES.items()
+        ]
+    )

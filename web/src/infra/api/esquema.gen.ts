@@ -228,6 +228,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/op/criar_lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Põe na fila um job por seed, com os mesmos parâmetros (ex.: treino com 5 seeds).
+         * @description Põe na fila um job por seed, com os mesmos parâmetros (ex.: treino com 5 seeds).
+         */
+        post: operations["criar_lote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/op/listar_jobs": {
         parameters: {
             query?: never;
@@ -288,6 +308,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/op/esquema_config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Todos os parâmetros da config tipada (tipo, padrão, seção, descrição) e as chaves de [dados].
+         * @description Todos os parâmetros da config tipada (tipo, padrão, seção, descrição) e as chaves de [dados].
+         */
+        post: operations["esquema_config"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/ler_config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lê um arquivo de configs/: os parâmetros que ele muda e a seção [dados].
+         * @description Lê um arquivo de configs/: os parâmetros que ele muda e a seção [dados].
+         */
+        post: operations["ler_config"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/salvar_config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grava configs/<nome>.toml com os parâmetros diferentes do padrão e a seção [dados].
+         * @description Grava configs/<nome>.toml com os parâmetros diferentes do padrão e a seção [dados].
+         *
+         *     Valida nomes e tipos como o main.py. É o arquivo usado por um job com essa config.
+         */
+        post: operations["salvar_config"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/listar_controladores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Controladores do registro, com os parâmetros de cada um e se mudam por config ou por código.
+         * @description Controladores do registro, com os parâmetros de cada um e se mudam por config ou por código.
+         */
+        post: operations["listar_controladores"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saude": {
         parameters: {
             query?: never;
@@ -329,6 +431,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ArquivoConfig */
+        ArquivoConfig: {
+            /** Nome */
+            nome: string;
+            /**
+             * Valores
+             * @description Só os parâmetros que o arquivo muda.
+             */
+            valores: {
+                [key: string]: number;
+            };
+            /**
+             * Dados
+             * @description Seção [dados].
+             */
+            dados?: {
+                [key: string]: string | number;
+            };
+            /**
+             * Descricao
+             * @default
+             */
+            descricao: string;
+        };
         /** ArquivosGerados */
         ArquivosGerados: {
             /** Run Id */
@@ -337,6 +463,17 @@ export interface components {
             pasta: string;
             /** Arquivos */
             arquivos: string[];
+        };
+        /** Controlador */
+        Controlador: {
+            /** Nome */
+            nome: string;
+            /** Descricao */
+            descricao: string;
+            /** Parametros */
+            parametros: components["schemas"]["ParametroControlador"][];
+            /** Como Rodar */
+            como_rodar: string;
         };
         /** CurvaDeAprendizado */
         CurvaDeAprendizado: {
@@ -405,13 +542,21 @@ export interface components {
             /** Favorito */
             favorito?: boolean | null;
         };
+        /** EntradaConfig */
+        EntradaConfig: {
+            /**
+             * Nome
+             * @description Nome do arquivo em configs/ (com ou sem .toml).
+             */
+            nome: string;
+        };
         /** EntradaCriarJob */
         EntradaCriarJob: {
             /**
              * Tipo
              * @enum {string}
              */
-            tipo: "treino" | "avaliacao" | "testes";
+            tipo: "treino" | "avaliacao" | "testes" | "protocolo";
             parametros?: components["schemas"]["ParametrosJob"];
         };
         /** EntradaDia */
@@ -440,6 +585,21 @@ export interface components {
              */
             desde: number;
         };
+        /** EntradaLote */
+        EntradaLote: {
+            /**
+             * Tipo
+             * @default treino
+             * @enum {string}
+             */
+            tipo: "treino" | "avaliacao" | "testes" | "protocolo";
+            parametros?: components["schemas"]["ParametrosJob"];
+            /**
+             * Seeds
+             * @description Um job por seed.
+             */
+            seeds: number[];
+        };
         /** EntradaMaquina */
         EntradaMaquina: {
             /** Run Id */
@@ -451,6 +611,31 @@ export interface components {
         EntradaRun: {
             /** Run Id */
             run_id: string;
+        };
+        /** EntradaSalvarConfig */
+        EntradaSalvarConfig: {
+            /** Nome */
+            nome: string;
+            /** Valores */
+            valores: {
+                [key: string]: number;
+            };
+            /** Dados */
+            dados?: {
+                [key: string]: string | number;
+            } | null;
+            /**
+             * Descricao
+             * @default
+             */
+            descricao: string;
+        };
+        /** EsquemaConfig */
+        EsquemaConfig: {
+            /** Parametros */
+            parametros: components["schemas"]["ParametroConfig"][];
+            /** Chaves Dados */
+            chaves_dados: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -465,7 +650,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "treino" | "avaliacao" | "testes";
+            tipo: "treino" | "avaliacao" | "testes" | "protocolo";
             parametros: components["schemas"]["ParametrosJob"];
             /**
              * Estado
@@ -491,6 +676,11 @@ export interface components {
             run_id?: string | null;
             /** Erro */
             erro?: string | null;
+        };
+        /** ListaControladores */
+        ListaControladores: {
+            /** Controladores */
+            controladores: components["schemas"]["Controlador"][];
         };
         /** ListaJobs */
         ListaJobs: {
@@ -547,10 +737,58 @@ export interface components {
         OpcoesExperimento: {
             /** Configs */
             configs: string[];
+            /** Scripts Protocolo */
+            scripts_protocolo: string[];
             /** Fontes */
             fontes: string[];
             /** Divisoes */
             divisoes: string[];
+        };
+        /** ParametroConfig */
+        ParametroConfig: {
+            /** Nome */
+            nome: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "int" | "float";
+            /** Padrao */
+            padrao: number;
+            /** Secao */
+            secao: string;
+            /**
+             * Pagina
+             * @enum {string}
+             */
+            pagina: "ambiente" | "controladores";
+            /**
+             * Descricao
+             * @default
+             */
+            descricao: string;
+            /**
+             * Nota
+             * @default
+             */
+            nota: string;
+        };
+        /** ParametroControlador */
+        ParametroControlador: {
+            /** Nome */
+            nome: string;
+            /** Valor */
+            valor: string;
+            /**
+             * Editavel Na Config
+             * @description True: muda pela config; False: só por proposta de código.
+             */
+            editavel_na_config: boolean;
+            /**
+             * Descricao
+             * @default
+             */
+            descricao: string;
         };
         /**
          * ParametrosJob
@@ -570,6 +808,16 @@ export interface components {
             fazenda?: string | null;
             /** Divisao */
             divisao?: string | null;
+            /**
+             * Script
+             * @description Só para protocolo: script de scripts/protocolo (Tabela II).
+             */
+            script?: ("avaliar_controladores" | "braco_sa" | "agregar") | null;
+            /**
+             * N Dias
+             * @description Só para protocolo braco_sa: dias de teste (até 92).
+             */
+            n_dias?: number | null;
             /**
              * Run Id
              * @description Só para avaliação: run a reavaliar.
@@ -1029,6 +1277,39 @@ export interface operations {
             };
         };
     };
+    criar_lote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaLote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaJobs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_jobs: {
         parameters: {
             query?: never;
@@ -1111,6 +1392,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    esquema_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsquemaConfig"];
+                };
+            };
+        };
+    };
+    ler_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArquivoConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    salvar_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaSalvarConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArquivoConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_controladores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaControladores"];
                 };
             };
         };

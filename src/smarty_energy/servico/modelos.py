@@ -129,7 +129,8 @@ class Ok(BaseModel):
 
 # ── Jobs ──────────────────────────────────────────────────────
 
-TipoJob = Literal["treino", "avaliacao", "testes"]
+TipoJob = Literal["treino", "avaliacao", "testes", "protocolo"]
+ScriptProtocolo = Literal["avaliar_controladores", "braco_sa", "agregar"]
 EstadoJob = Literal["na_fila", "rodando", "concluido", "falhou", "cancelado", "interrompido"]
 
 
@@ -143,6 +144,12 @@ class ParametrosJob(BaseModel):
     fonte: str | None = None
     fazenda: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_\-]{1,32}$")
     divisao: str | None = None
+    script: ScriptProtocolo | None = Field(
+        default=None, description="Só para protocolo: script de scripts/protocolo (Tabela II)."
+    )
+    n_dias: int | None = Field(
+        default=None, ge=1, le=92, description="Só para protocolo braco_sa: dias de teste (até 92)."
+    )
     run_id: str | None = Field(
         default=None,
         description="Só para avaliação: run a reavaliar.",
@@ -174,6 +181,12 @@ class ListaJobs(BaseModel):
     jobs: list[Job]
 
 
+class EntradaLote(BaseModel):
+    tipo: TipoJob = "treino"
+    parametros: ParametrosJob = Field(default_factory=ParametrosJob)
+    seeds: list[int] = Field(min_length=1, max_length=20, description="Um job por seed.")
+
+
 class EntradaJob(BaseModel):
     job_id: str
 
@@ -189,10 +202,67 @@ class TrechoLog(BaseModel):
     proximo: int = Field(description="Posição a passar em `desde` na próxima leitura.")
 
 
+# ── Configuração e controladores ──────────────────────────────
+
+
+class ParametroConfig(BaseModel):
+    nome: str
+    tipo: Literal["int", "float"]
+    padrao: float
+    secao: str
+    pagina: Literal["ambiente", "controladores"]
+    descricao: str = ""
+    nota: str = ""
+
+
+class EsquemaConfig(BaseModel):
+    parametros: list[ParametroConfig]
+    chaves_dados: list[str]
+
+
+class EntradaConfig(BaseModel):
+    nome: str = Field(description="Nome do arquivo em configs/ (com ou sem .toml).")
+
+
+class ArquivoConfig(BaseModel):
+    nome: str
+    valores: dict[str, float] = Field(description="Só os parâmetros que o arquivo muda.")
+    dados: dict[str, str | int] = Field(default_factory=dict, description="Seção [dados].")
+    descricao: str = ""
+
+
+class EntradaSalvarConfig(BaseModel):
+    nome: str
+    valores: dict[str, float]
+    dados: dict[str, str | int] | None = None
+    descricao: str = ""
+
+
+class ParametroControlador(BaseModel):
+    nome: str
+    valor: str
+    editavel_na_config: bool = Field(
+        description="True: muda pela config; False: só por proposta de código."
+    )
+    descricao: str = ""
+
+
+class Controlador(BaseModel):
+    nome: str
+    descricao: str
+    parametros: list[ParametroControlador]
+    como_rodar: str
+
+
+class ListaControladores(BaseModel):
+    controladores: list[Controlador]
+
+
 # ── Opções para formulários ───────────────────────────────────
 
 
 class OpcoesExperimento(BaseModel):
     configs: list[str]
+    scripts_protocolo: list[str]
     fontes: list[str]
     divisoes: list[str]
