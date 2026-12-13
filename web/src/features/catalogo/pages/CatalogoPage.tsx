@@ -10,7 +10,7 @@ export function CatalogoPage() {
       <div>
         <h2 className="text-h3 font-medium text-surface-on-surface">Catálogo</h2>
         <p className="text-span text-surface-on-surface-variant">
-          Equipamentos padrão, geração e tarifa — a fonte do cadastro paramétrico.
+          Equipamentos padrão, geração e tarifa do FEMS: a base de toda fazenda. Só leitura aqui, porque mudar o catálogo muda os dados de referência; para variar uma fazenda, use os ajustes (overrides) ao criá-la.
         </p>
       </div>
       <Tabs defaultValue="equipamentos">

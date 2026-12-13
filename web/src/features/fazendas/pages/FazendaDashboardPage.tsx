@@ -1,9 +1,9 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { ArrowLeft, Download, LineChart } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { ArrowLeft, Database, FlaskConical, LineChart } from 'lucide-react'
+import { type ReactNode } from 'react'
 import { toast } from 'sonner'
 
-import { ApiError, downloadBlob } from '@/infra/api/client'
+import { ApiError } from '@/infra/api/client'
 import { Badge } from '@/shadcn/ui/badge'
 import { Button } from '@/shadcn/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/ui/card'
@@ -14,26 +14,23 @@ import { CargasTable } from '../components/CargasTable'
 import { ConsumoGeracaoChart } from '../components/ConsumoGeracaoChart'
 import { CustoMensalChart } from '../components/CustoMensalChart'
 import { RankingPorArea } from '../components/RankingPorArea'
-import { useFazenda, useRanking, useResumo } from '../hooks/useFazendas'
+import { useFazenda, useGerarDataset, useSimulacao } from '../hooks/useFazendas'
 
 const PORTE_VARIANT = { Pequena: 'success', Média: 'primary', Grande: 'premium' } as const
 
 export function FazendaDashboardPage() {
   const { id } = useParams({ from: '/fazendas/$id' })
   const fazenda = useFazenda(id)
-  const resumo = useResumo(id)
-  const ranking = useRanking(id)
-  const [baixando, setBaixando] = useState(false)
+  const sim = useSimulacao(id)
+  const resumo = { ...sim, data: sim.data?.resumo }
+  const ranking = { ...sim, data: sim.data?.ranking }
+  const dataset = useGerarDataset()
 
-  async function baixarDataset() {
-    setBaixando(true)
-    try {
-      await downloadBlob(`/v1/fazendas/${id}/dataset`, `${id}_consumo_fatura.parquet`)
-    } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Falha ao baixar dataset')
-    } finally {
-      setBaixando(false)
-    }
+  function gerarDataset() {
+    dataset.mutate(id, {
+      onSuccess: (d) => toast.success(`Dataset (${d.dias} dias) em ${d.caminho}. Use a fonte fems-parquet com esse caminho.`),
+      onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Falha ao gerar dataset'),
+    })
   }
 
   const totais = resumo.data?.reduce(
@@ -50,7 +47,7 @@ export function FazendaDashboardPage() {
     <div className="flex flex-col gap-sizes-large">
       <div className="flex flex-wrap items-center justify-between gap-sizes-base">
         <div className="flex items-center gap-sizes-base">
-          <Link to="/">
+          <Link to="/fazendas">
             <Button variant="ghost" size="icon" aria-label="Voltar">
               <ArrowLeft className="size-5" />
             </Button>
@@ -68,8 +65,13 @@ export function FazendaDashboardPage() {
           </div>
         </div>
         <div className="flex items-center gap-sizes-micro">
-          <Button variant="outline" onClick={baixarDataset} disabled={baixando}>
-            <Download className="size-4" /> {baixando ? 'Baixando…' : 'Baixar dataset'}
+          <Link to="/experimentos" search={{ fonte: 'fems', fazenda: id }}>
+            <Button>
+              <FlaskConical className="size-4" /> Treinar nesta fazenda
+            </Button>
+          </Link>
+          <Button variant="outline" onClick={gerarDataset} disabled={dataset.isPending}>
+            <Database className="size-4" /> {dataset.isPending ? 'Gerando…' : 'Gerar dataset'}
           </Button>
           <Link to="/fazendas/$id/serie" params={{ id }}>
             <Button variant="outline">
@@ -141,5 +143,5 @@ function Loading() {
 }
 
 function Erro() {
-  return <p className="text-span text-error-error">Falha ao carregar (backend no ar?).</p>
+  return <p className="text-span text-error-error">Falha ao carregar (servidor no ar?).</p>
 }

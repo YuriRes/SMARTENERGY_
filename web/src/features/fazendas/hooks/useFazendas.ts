@@ -6,9 +6,8 @@ import { type FazendaCreateInput, type OverrideInput } from '../types/fazenda'
 export const fazendaKeys = {
   all: ['fazendas'] as const,
   detail: (id: string) => ['fazendas', id] as const,
-  resumo: (id: string) => ['fazendas', id, 'resumo'] as const,
-  ranking: (id: string) => ['fazendas', id, 'ranking'] as const,
   simulacao: (id: string) => ['fazendas', id, 'simulacao'] as const,
+  serie: (id: string, mes: number) => ['fazendas', id, 'serie', mes] as const,
 }
 
 export function useFazendas() {
@@ -19,20 +18,13 @@ export function useFazenda(id: string) {
   return useQuery({ queryKey: fazendaKeys.detail(id), queryFn: () => fazendasApi.getFazenda(id) })
 }
 
-export function useResumo(id: string) {
-  return useQuery({ queryKey: fazendaKeys.resumo(id), queryFn: () => fazendasApi.getResumo(id) })
+/** Resumo mensal e ranking saem da mesma simulação anual. */
+export function useSimulacao(id: string) {
+  return useQuery({ queryKey: fazendaKeys.simulacao(id), queryFn: () => fazendasApi.getSimulacao(id) })
 }
 
-export function useRanking(id: string) {
-  return useQuery({ queryKey: fazendaKeys.ranking(id), queryFn: () => fazendasApi.getRanking(id) })
-}
-
-export function useSimulacao(id: string, enabled: boolean) {
-  return useQuery({
-    queryKey: fazendaKeys.simulacao(id),
-    queryFn: () => fazendasApi.getSimulacao(id),
-    enabled,
-  })
+export function useSerie(id: string, mes: number) {
+  return useQuery({ queryKey: fazendaKeys.serie(id, mes), queryFn: () => fazendasApi.getSerie(id, mes) })
 }
 
 export function useCreateFazenda() {
@@ -50,4 +42,8 @@ export function useDeleteFazenda() {
     mutationFn: (id: string) => fazendasApi.deleteFazenda(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: fazendaKeys.all }),
   })
+}
+
+export function useGerarDataset() {
+  return useMutation({ mutationFn: (id: string) => fazendasApi.gerarDataset(id) })
 }

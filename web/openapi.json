@@ -704,6 +704,302 @@
         }
       }
     },
+    "/api/op/catalogo_fems": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Catálogo padrão do FEMS: equipamentos (com perfil horário), geradores e tarifa Azul.",
+        "description": "Catálogo padrão do FEMS: equipamentos (com perfil horário), geradores e tarifa Azul.",
+        "operationId": "catalogo_fems",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogoFEMS"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/listar_fazendas": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Fazendas de referência (FAZ-001, FAZ-002) e as criadas no dashboard, com as cargas instanciadas.",
+        "description": "Fazendas de referência (FAZ-001, FAZ-002) e as criadas no dashboard, com as cargas instanciadas.",
+        "operationId": "listar_fazendas",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaFazendas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/ler_fazenda": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Cadastro de uma fazenda e as cargas que o FEMS instancia para ela.",
+        "description": "Cadastro de uma fazenda e as cargas que o FEMS instancia para ela.",
+        "operationId": "ler_fazenda",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaIdFazenda"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fazenda"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/criar_fazenda": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Cria uma fazenda (id FAZ-NNN) em configs/fazendas/; vira fonte de dados `fems` com esse id.",
+        "description": "Cria uma fazenda (id FAZ-NNN) em configs/fazendas/; vira fonte de dados `fems` com esse id.\n\nOverrides trocam quantidade e/ou potência de equipamentos do catálogo.",
+        "operationId": "criar_fazenda",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaFazenda"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fazenda"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/apagar_fazenda": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Apaga uma fazenda criada no dashboard. As de referência não podem ser apagadas.",
+        "description": "Apaga uma fazenda criada no dashboard. As de referência não podem ser apagadas.",
+        "operationId": "apagar_fazenda",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaIdFazenda"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/simular_fazenda": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Simula o ano da fazenda no FEMS: resumo mensal (consumo, geração, custo) e ranking de equipamentos.",
+        "description": "Simula o ano da fazenda no FEMS: resumo mensal (consumo, geração, custo) e ranking de equipamentos.",
+        "operationId": "simular_fazenda",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaIdFazenda"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacaoFazenda"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/serie_fazenda": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Fatura hora a hora de um mês da fazenda no FEMS (consumo, geração, tarifa, custo).",
+        "description": "Fatura hora a hora de um mês da fazenda no FEMS (consumo, geração, tarifa, custo).",
+        "operationId": "serie_fazenda",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaSerieFazenda"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieFazenda"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/gerar_dataset": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Gera o dataset Parquet da fazenda em outputs/datasets/ (para a fonte `fems-parquet`).",
+        "description": "Gera o dataset Parquet da fazenda em outputs/datasets/ (para a fonte `fems-parquet`).\n\nPara treinar não é preciso: a fonte `fems` gera os dados na hora com o id da fazenda.",
+        "operationId": "gerar_dataset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaDataset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/saude": {
       "get": {
         "tags": [
@@ -848,6 +1144,77 @@
         ],
         "title": "ArquivosGerados"
       },
+      "CargaFEMS": {
+        "properties": {
+          "carga": {
+            "type": "string",
+            "title": "Carga"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "cons_max_kw": {
+            "type": "number",
+            "title": "Cons Max Kw"
+          },
+          "cons_min_kw": {
+            "type": "number",
+            "title": "Cons Min Kw"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carga",
+          "tipo",
+          "cons_max_kw",
+          "cons_min_kw",
+          "status"
+        ],
+        "title": "CargaFEMS"
+      },
+      "CatalogoFEMS": {
+        "properties": {
+          "equipamentos": {
+            "items": {
+              "$ref": "#/components/schemas/EquipamentoFEMS"
+            },
+            "type": "array",
+            "title": "Equipamentos"
+          },
+          "geracoes": {
+            "items": {
+              "$ref": "#/components/schemas/GeradorFEMS"
+            },
+            "type": "array",
+            "title": "Geracoes"
+          },
+          "tarifa_nome": {
+            "type": "string",
+            "title": "Tarifa Nome"
+          },
+          "tarifa": {
+            "items": {
+              "$ref": "#/components/schemas/TarifaHoraFEMS"
+            },
+            "type": "array",
+            "title": "Tarifa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "equipamentos",
+          "geracoes",
+          "tarifa_nome",
+          "tarifa"
+        ],
+        "title": "CatalogoFEMS",
+        "description": "Catálogo padrão do FEMS (só leitura: mudar muda os dados de referência)."
+      },
       "Controlador": {
         "properties": {
           "nome": {
@@ -946,6 +1313,34 @@
           "n_episodios"
         ],
         "title": "CurvaDeAprendizado"
+      },
+      "Dataset": {
+        "properties": {
+          "caminho": {
+            "type": "string",
+            "title": "Caminho",
+            "description": "Relativo à raiz; use com a fonte fems-parquet."
+          },
+          "arquivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Arquivos"
+          },
+          "dias": {
+            "type": "integer",
+            "title": "Dias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "caminho",
+          "arquivos",
+          "dias"
+        ],
+        "title": "Dataset",
+        "description": "Dataset Parquet gerado (mesmo formato de dados/fems_faz_002)."
       },
       "DetalheRun": {
         "properties": {
@@ -1132,6 +1527,43 @@
         ],
         "title": "EntradaCriarJob"
       },
+      "EntradaDataset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano",
+            "description": "Padrão: o do cadastro."
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Padrão: a do cadastro."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "EntradaDataset"
+      },
       "EntradaDia": {
         "properties": {
           "run_id": {
@@ -1151,6 +1583,124 @@
           "dia"
         ],
         "title": "EntradaDia"
+      },
+      "EntradaFazenda": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Nome"
+          },
+          "tamanho_ha": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Tamanho Ha"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "Pequena",
+              "Média",
+              "Grande"
+            ],
+            "title": "Tipo"
+          },
+          "tem_escritorio": {
+            "type": "boolean",
+            "title": "Tem Escritorio",
+            "default": true
+          },
+          "tem_cozinha": {
+            "type": "boolean",
+            "title": "Tem Cozinha",
+            "default": true
+          },
+          "tem_quarto": {
+            "type": "boolean",
+            "title": "Tem Quarto",
+            "default": true
+          },
+          "tem_irrigacao": {
+            "type": "boolean",
+            "title": "Tem Irrigacao",
+            "default": true
+          },
+          "id_solar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Solar"
+          },
+          "id_eolica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Eolica"
+          },
+          "id_bateria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Bateria",
+            "default": "BAT-001"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 20250101
+          },
+          "ano": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 1970.0,
+            "title": "Ano",
+            "default": 2025
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/OverrideFEMS"
+            },
+            "type": "array",
+            "title": "Overrides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "tamanho_ha",
+          "tipo"
+        ],
+        "title": "EntradaFazenda"
+      },
+      "EntradaIdFazenda": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "EntradaIdFazenda"
       },
       "EntradaJob": {
         "properties": {
@@ -1296,6 +1846,77 @@
         ],
         "title": "EntradaSalvarConfig"
       },
+      "EntradaSerieFazenda": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "mes": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Mes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mes"
+        ],
+        "title": "EntradaSerieFazenda"
+      },
+      "EquipamentoFEMS": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "equipamento": {
+            "type": "string",
+            "title": "Equipamento"
+          },
+          "potencia_kw": {
+            "type": "number",
+            "title": "Potencia Kw"
+          },
+          "qtd_peq": {
+            "type": "number",
+            "title": "Qtd Peq"
+          },
+          "qtd_med": {
+            "type": "number",
+            "title": "Qtd Med"
+          },
+          "qtd_grande": {
+            "type": "number",
+            "title": "Qtd Grande"
+          },
+          "perfil_horario": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Perfil Horario"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "area",
+          "equipamento",
+          "potencia_kw",
+          "qtd_peq",
+          "qtd_med",
+          "qtd_grande",
+          "perfil_horario"
+        ],
+        "title": "EquipamentoFEMS"
+      },
       "EsquemaConfig": {
         "properties": {
           "parametros": {
@@ -1320,6 +1941,246 @@
         ],
         "title": "EsquemaConfig"
       },
+      "FaturaHoraFEMS": {
+        "properties": {
+          "id_fazenda": {
+            "type": "string",
+            "title": "Id Fazenda"
+          },
+          "data_hora": {
+            "type": "string",
+            "title": "Data Hora"
+          },
+          "mes": {
+            "type": "integer",
+            "title": "Mes"
+          },
+          "hora": {
+            "type": "integer",
+            "title": "Hora"
+          },
+          "consumo_kwh": {
+            "type": "number",
+            "title": "Consumo Kwh"
+          },
+          "geracao_kwh": {
+            "type": "number",
+            "title": "Geracao Kwh"
+          },
+          "saldo_rede_kwh": {
+            "type": "number",
+            "title": "Saldo Rede Kwh"
+          },
+          "tarifa_rs": {
+            "type": "number",
+            "title": "Tarifa Rs"
+          },
+          "custo_rs": {
+            "type": "number",
+            "title": "Custo Rs"
+          },
+          "tipo_horario": {
+            "type": "string",
+            "title": "Tipo Horario"
+          },
+          "bateria_descarga_kwh": {
+            "type": "number",
+            "title": "Bateria Descarga Kwh"
+          },
+          "saldo_liquido_kwh": {
+            "type": "number",
+            "title": "Saldo Liquido Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_fazenda",
+          "data_hora",
+          "mes",
+          "hora",
+          "consumo_kwh",
+          "geracao_kwh",
+          "saldo_rede_kwh",
+          "tarifa_rs",
+          "custo_rs",
+          "tipo_horario",
+          "bateria_descarga_kwh",
+          "saldo_liquido_kwh"
+        ],
+        "title": "FaturaHoraFEMS"
+      },
+      "Fazenda": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Nome"
+          },
+          "tamanho_ha": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Tamanho Ha"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "Pequena",
+              "Média",
+              "Grande"
+            ],
+            "title": "Tipo"
+          },
+          "tem_escritorio": {
+            "type": "boolean",
+            "title": "Tem Escritorio",
+            "default": true
+          },
+          "tem_cozinha": {
+            "type": "boolean",
+            "title": "Tem Cozinha",
+            "default": true
+          },
+          "tem_quarto": {
+            "type": "boolean",
+            "title": "Tem Quarto",
+            "default": true
+          },
+          "tem_irrigacao": {
+            "type": "boolean",
+            "title": "Tem Irrigacao",
+            "default": true
+          },
+          "id_solar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Solar"
+          },
+          "id_eolica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Eolica"
+          },
+          "id_bateria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Bateria",
+            "default": "BAT-001"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 20250101
+          },
+          "ano": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 1970.0,
+            "title": "Ano",
+            "default": 2025
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/OverrideFEMS"
+            },
+            "type": "array",
+            "title": "Overrides"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tarifa": {
+            "type": "string",
+            "title": "Tarifa",
+            "default": "AZUL_HOROSSAZONAL"
+          },
+          "referencia": {
+            "type": "boolean",
+            "title": "Referencia",
+            "description": "True para FAZ-001/FAZ-002 (não podem ser apagadas)."
+          },
+          "cargas": {
+            "items": {
+              "$ref": "#/components/schemas/CargaFEMS"
+            },
+            "type": "array",
+            "title": "Cargas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "tamanho_ha",
+          "tipo",
+          "id",
+          "referencia",
+          "cargas"
+        ],
+        "title": "Fazenda"
+      },
+      "GeradorFEMS": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "pot_nominal_kwp": {
+            "type": "number",
+            "title": "Pot Nominal Kwp"
+          },
+          "eficiencia_pct": {
+            "type": "number",
+            "title": "Eficiencia Pct"
+          },
+          "ref_conversao": {
+            "type": "number",
+            "title": "Ref Conversao"
+          },
+          "gen_max_kw": {
+            "type": "number",
+            "title": "Gen Max Kw"
+          },
+          "gen_min_kw": {
+            "type": "number",
+            "title": "Gen Min Kw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "pot_nominal_kwp",
+          "eficiencia_pct",
+          "ref_conversao",
+          "gen_max_kw",
+          "gen_min_kw"
+        ],
+        "title": "GeradorFEMS"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1332,6 +2193,44 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ItemRankingFEMS": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "equipamento_id": {
+            "type": "string",
+            "title": "Equipamento Id"
+          },
+          "equipamento": {
+            "type": "string",
+            "title": "Equipamento"
+          },
+          "kwh_ano": {
+            "type": "number",
+            "title": "Kwh Ano"
+          },
+          "pct_area": {
+            "type": "number",
+            "title": "Pct Area"
+          },
+          "custo_ano": {
+            "type": "number",
+            "title": "Custo Ano"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "equipamento_id",
+          "equipamento",
+          "kwh_ano",
+          "pct_area",
+          "custo_ano"
+        ],
+        "title": "ItemRankingFEMS"
       },
       "Job": {
         "properties": {
@@ -1469,6 +2368,22 @@
           "controladores"
         ],
         "title": "ListaControladores"
+      },
+      "ListaFazendas": {
+        "properties": {
+          "fazendas": {
+            "items": {
+              "$ref": "#/components/schemas/Fazenda"
+            },
+            "type": "array",
+            "title": "Fazendas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fazendas"
+        ],
+        "title": "ListaFazendas"
       },
       "ListaJobs": {
         "properties": {
@@ -1622,6 +2537,43 @@
           "divisoes"
         ],
         "title": "OpcoesExperimento"
+      },
+      "OverrideFEMS": {
+        "properties": {
+          "equipamento_id": {
+            "type": "string",
+            "title": "Equipamento Id"
+          },
+          "qtd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qtd"
+          },
+          "potencia_kw": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia Kw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "equipamento_id"
+        ],
+        "title": "OverrideFEMS"
       },
       "ParametroConfig": {
         "properties": {
@@ -1868,6 +2820,64 @@
         ],
         "title": "ResumoDia"
       },
+      "ResumoMesFEMS": {
+        "properties": {
+          "id_fazenda": {
+            "type": "string",
+            "title": "Id Fazenda"
+          },
+          "mes": {
+            "type": "integer",
+            "title": "Mes"
+          },
+          "consumo_kwh": {
+            "type": "number",
+            "title": "Consumo Kwh"
+          },
+          "geracao_kwh": {
+            "type": "number",
+            "title": "Geracao Kwh"
+          },
+          "saldo_rede_kwh": {
+            "type": "number",
+            "title": "Saldo Rede Kwh"
+          },
+          "custo_total_rs": {
+            "type": "number",
+            "title": "Custo Total Rs"
+          },
+          "custo_ponta_rs": {
+            "type": "number",
+            "title": "Custo Ponta Rs"
+          },
+          "custo_fora_ponta_rs": {
+            "type": "number",
+            "title": "Custo Fora Ponta Rs"
+          },
+          "bateria_descarga_kwh": {
+            "type": "number",
+            "title": "Bateria Descarga Kwh"
+          },
+          "saldo_liquido_kwh": {
+            "type": "number",
+            "title": "Saldo Liquido Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_fazenda",
+          "mes",
+          "consumo_kwh",
+          "geracao_kwh",
+          "saldo_rede_kwh",
+          "custo_total_rs",
+          "custo_ponta_rs",
+          "custo_fora_ponta_rs",
+          "bateria_descarga_kwh",
+          "saldo_liquido_kwh"
+        ],
+        "title": "ResumoMesFEMS"
+      },
       "ResumoRun": {
         "properties": {
           "run_id": {
@@ -2041,6 +3051,73 @@
           "origem"
         ],
         "title": "ResumoRun"
+      },
+      "SerieFazenda": {
+        "properties": {
+          "horas": {
+            "items": {
+              "$ref": "#/components/schemas/FaturaHoraFEMS"
+            },
+            "type": "array",
+            "title": "Horas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horas"
+        ],
+        "title": "SerieFazenda"
+      },
+      "SimulacaoFazenda": {
+        "properties": {
+          "resumo": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoMesFEMS"
+            },
+            "type": "array",
+            "title": "Resumo"
+          },
+          "ranking": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/ItemRankingFEMS"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Ranking"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resumo",
+          "ranking"
+        ],
+        "title": "SimulacaoFazenda",
+        "description": "Resultado anual do FEMS para a fazenda: resumo mensal e ranking de equipamentos."
+      },
+      "TarifaHoraFEMS": {
+        "properties": {
+          "hora": {
+            "type": "integer",
+            "title": "Hora"
+          },
+          "preco_kwh": {
+            "type": "number",
+            "title": "Preco Kwh"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hora",
+          "preco_kwh",
+          "tipo"
+        ],
+        "title": "TarifaHoraFEMS"
       },
       "TrechoLog": {
         "properties": {

@@ -10,6 +10,7 @@ no ambiente (ADR-0002).
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -115,15 +116,9 @@ def criar_fonte(nome: str, **parametros) -> FonteDeDados:
 
 def tabelas_fems(fazenda: str, ano: int, seed: int):
     """(consumo, geração, fatura) horários do FEMS, no formato do dataset Parquet."""
-    from fems.data.catalog_seed import EQUIPAMENTOS, GERADORES, TARIFA_AZUL
     from fems.data.clima import carregar_clima
-    from fems.domain.simulation.engine import simular_fazenda
 
-    spec = _spec_fazenda(fazenda, ano, seed)
-    geradores = {g.id: g for g in GERADORES}
-    r = simular_fazenda(
-        spec, EQUIPAMENTOS, geradores, TARIFA_AZUL, carregar_clima(ano), detalhado=True
-    )
+    r = simular_fems(fazenda, ano, seed, carregar_clima(ano), detalhado=True)
     car = pd.DataFrame(
         {
             "id_fazenda": c.id_fazenda,
@@ -154,8 +149,35 @@ def tabelas_fems(fazenda: str, ano: int, seed: int):
     return car, ger, fat
 
 
+def simular_fems(fazenda: str, ano: int, seed: int, clima, detalhado: bool = False):
+    """Roda o motor do FEMS para uma fazenda (de referência ou cadastrada) com o catálogo padrão."""
+    from fems.data.catalog_seed import EQUIPAMENTOS, GERADORES, TARIFA_AZUL
+    from fems.domain.simulation.engine import simular_fazenda
+    from fems.domain.simulation.types import OverrideSpec
+
+    cadastro = ler_fazenda(fazenda)
+    overrides = [
+        OverrideSpec(
+            equipamento_id=o["equipamento_id"],
+            qtd=o.get("qtd"),
+            potencia_kw=o.get("potencia_kw"),
+        )
+        for o in cadastro.get("overrides", [])
+    ]
+    return simular_fazenda(
+        _spec_fazenda(fazenda, cadastro, ano, seed),
+        EQUIPAMENTOS,
+        {g.id: g for g in GERADORES},
+        TARIFA_AZUL,
+        clima,
+        overrides,
+        detalhado=detalhado,
+    )
+
+
 # Fazendas de referência do FEMS (mesmos parâmetros de tests/fems/test_baseline.py).
-_FAZENDAS = {
+# Fazendas novas (criadas no dashboard) ficam em configs/fazendas/<id>.json, versionadas.
+FAZENDAS_REFERENCIA = {
     "FAZ-001": {
         "nome": "Fazenda Boa Vista",
         "tamanho_ha": 80.0,
@@ -171,29 +193,38 @@ _FAZENDAS = {
         "id_eolica": "EOL-MED",
     },
 }
+DIR_FAZENDAS = RAIZ / "configs" / "fazendas"
 
 
-def _spec_fazenda(fazenda: str, ano: int, seed: int):
+def ler_fazenda(fazenda: str) -> dict:
+    """Cadastro de uma fazenda: de referência ou de configs/fazendas/<id>.json."""
+    if fazenda in FAZENDAS_REFERENCIA:
+        return FAZENDAS_REFERENCIA[fazenda]
+    arquivo = DIR_FAZENDAS / f"{fazenda}.json"
+    if not arquivo.is_file():
+        disponiveis = sorted(FAZENDAS_REFERENCIA) + sorted(
+            p.stem for p in DIR_FAZENDAS.glob("*.json")
+        )
+        raise ValueError(f"Fazenda desconhecida no FEMS: {fazenda!r}. Disponíveis: {disponiveis}")
+    return json.loads(arquivo.read_text(encoding="utf-8"))
+
+
+def _spec_fazenda(fazenda: str, f: dict, ano: int, seed: int):
     from fems.domain.configuration.enums import Porte
     from fems.domain.simulation.types import FazendaSpec
 
-    if fazenda not in _FAZENDAS:
-        raise ValueError(
-            f"Fazenda desconhecida no FEMS: {fazenda!r}. Disponíveis: {sorted(_FAZENDAS)}"
-        )
-    f = _FAZENDAS[fazenda]
     return FazendaSpec(
         id=fazenda,
         nome=f["nome"],
         tamanho_ha=f["tamanho_ha"],
         porte=Porte[f["porte"]],
-        tem_escritorio=True,
-        tem_cozinha=True,
-        tem_quarto=True,
-        tem_irrigacao=True,
+        tem_escritorio=f.get("tem_escritorio", True),
+        tem_cozinha=f.get("tem_cozinha", True),
+        tem_quarto=f.get("tem_quarto", True),
+        tem_irrigacao=f.get("tem_irrigacao", True),
         id_solar=f["id_solar"],
         id_eolica=f["id_eolica"],
-        id_bateria="BAT-001",
+        id_bateria=f.get("id_bateria", "BAT-001"),
         tarifa="AZUL_HOROSSAZONAL",
         seed=seed,
         ano=ano,

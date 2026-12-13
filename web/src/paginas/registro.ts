@@ -13,6 +13,8 @@ export interface Pagina {
   /** Ordem no menu (menor primeiro). */
   posicao: number
   componente: FunctionComponent
+  /** Rotas extras da página, fora do menu (ex.: '/fazendas/$id'). */
+  subrotas?: { rota: string; componente: FunctionComponent }[]
 }
 
 const modulos = import.meta.glob<{ default: Pagina }>('./*/pagina.ts', { eager: true })

@@ -245,3 +245,22 @@ Diferenças conscientes em relação ao plano, a rever:
 - A tarifa não é parâmetro: vem da base (tela Dados e fazendas, fase 10.3). Parâmetros do
   SA e das regras são constantes no código: mudam só por proposta (D7).
 
+### 13/12/2026: fase 10.3 (`etapa-10/dados-fazendas`)
+
+- `servico/fems.py` sobre o núcleo copiado (`src/fems`, intacto): catálogo, cadastro,
+  simulação anual (resumo mensal, ranking, série horária) e dataset Parquet, sem Postgres (D8).
+- Fazendas novas ficam em `configs/fazendas/<FAZ-NNN>.json` (versionadas; só parâmetros e
+  ajustes de equipamento). `dados.ler_fazenda` lê as de referência (FAZ-001, FAZ-002, sem
+  mudança de comportamento) e as do arquivo, então a fonte `fems` treina em qualquer uma.
+- **Catálogo só leitura.** Mudar um equipamento, gerador ou a tarifa mudaria os dados das
+  fazendas de referência e os resultados já citados. Para variar uma fazenda usam-se os
+  ajustes (quantidade e potência por equipamento) ao criá-la. Se um dia precisarmos de
+  catálogo editável, entra como catálogo alternativo com nome, por ADR.
+- Telas do fems-ui (`web/src/features/`) ligadas às operações: Dados e fazendas (lista,
+  criar, apagar), painel da fazenda, série horária e catálogo. Botão *Treinar nesta fazenda*
+  abre Experimentos com fonte `fems` e a fazenda preenchidas. O registro de páginas ganhou
+  `subrotas` (rotas fora do menu).
+- Operações novas: `catalogo_fems`, `listar_fazendas`, `ler_fazenda`, `criar_fazenda`,
+  `apagar_fazenda`, `simular_fazenda`, `serie_fazenda`, `gerar_dataset`
+  (`outputs/datasets/<id>_<ano>_<seed>/`, para a fonte `fems-parquet`).
+

@@ -266,3 +266,157 @@ class OpcoesExperimento(BaseModel):
     scripts_protocolo: list[str]
     fontes: list[str]
     divisoes: list[str]
+
+
+# ── Dados e fazendas (FEMS) ───────────────────────────────────
+# Formatos espelham os da API do FEMS, para reaproveitar as telas do fems-ui.
+
+Porte = Literal["Pequena", "Média", "Grande"]
+
+
+class EquipamentoFEMS(BaseModel):
+    id: str
+    area: str
+    equipamento: str
+    potencia_kw: float
+    qtd_peq: float
+    qtd_med: float
+    qtd_grande: float
+    perfil_horario: list[float]
+
+
+class GeradorFEMS(BaseModel):
+    id: str
+    tipo: str
+    pot_nominal_kwp: float
+    eficiencia_pct: float
+    ref_conversao: float
+    gen_max_kw: float
+    gen_min_kw: float
+
+
+class TarifaHoraFEMS(BaseModel):
+    hora: int
+    preco_kwh: float
+    tipo: str
+
+
+class CatalogoFEMS(BaseModel):
+    """Catálogo padrão do FEMS (só leitura: mudar muda os dados de referência)."""
+
+    equipamentos: list[EquipamentoFEMS]
+    geracoes: list[GeradorFEMS]
+    tarifa_nome: str
+    tarifa: list[TarifaHoraFEMS]
+
+
+class OverrideFEMS(BaseModel):
+    equipamento_id: str
+    qtd: float | None = Field(default=None, ge=0)
+    potencia_kw: float | None = Field(default=None, gt=0)
+
+
+class CargaFEMS(BaseModel):
+    carga: str
+    tipo: str
+    cons_max_kw: float
+    cons_min_kw: float
+    status: str
+
+
+class EntradaFazenda(BaseModel):
+    nome: str = Field(min_length=1, max_length=150)
+    tamanho_ha: float = Field(gt=0)
+    tipo: Porte
+    tem_escritorio: bool = True
+    tem_cozinha: bool = True
+    tem_quarto: bool = True
+    tem_irrigacao: bool = True
+    id_solar: str | None = None
+    id_eolica: str | None = None
+    id_bateria: str | None = "BAT-001"
+    seed: int = Field(default=20250101, ge=0)
+    ano: int = Field(default=2025, ge=1970, le=9999)
+    overrides: list[OverrideFEMS] = Field(default_factory=list)
+
+
+class Fazenda(EntradaFazenda):
+    id: str
+    tarifa: str = "AZUL_HOROSSAZONAL"
+    referencia: bool = Field(description="True para FAZ-001/FAZ-002 (não podem ser apagadas).")
+    cargas: list[CargaFEMS]
+
+
+class ListaFazendas(BaseModel):
+    fazendas: list[Fazenda]
+
+
+class EntradaIdFazenda(BaseModel):
+    id: str
+
+
+class ResumoMesFEMS(BaseModel):
+    id_fazenda: str
+    mes: int
+    consumo_kwh: float
+    geracao_kwh: float
+    saldo_rede_kwh: float
+    custo_total_rs: float
+    custo_ponta_rs: float
+    custo_fora_ponta_rs: float
+    bateria_descarga_kwh: float
+    saldo_liquido_kwh: float
+
+
+class ItemRankingFEMS(BaseModel):
+    area: str
+    equipamento_id: str
+    equipamento: str
+    kwh_ano: float
+    pct_area: float
+    custo_ano: float
+
+
+class SimulacaoFazenda(BaseModel):
+    """Resultado anual do FEMS para a fazenda: resumo mensal e ranking de equipamentos."""
+
+    resumo: list[ResumoMesFEMS]
+    ranking: dict[str, list[ItemRankingFEMS]]
+
+
+class EntradaSerieFazenda(BaseModel):
+    id: str
+    mes: int = Field(ge=1, le=12)
+
+
+class FaturaHoraFEMS(BaseModel):
+    id_fazenda: str
+    data_hora: str
+    mes: int
+    hora: int
+    consumo_kwh: float
+    geracao_kwh: float
+    saldo_rede_kwh: float
+    tarifa_rs: float
+    custo_rs: float
+    tipo_horario: str
+    bateria_descarga_kwh: float
+    saldo_liquido_kwh: float
+
+
+class SerieFazenda(BaseModel):
+    horas: list[FaturaHoraFEMS]
+
+
+class EntradaDataset(BaseModel):
+    id: str
+    ano: int | None = Field(default=None, description="Padrão: o do cadastro.")
+    seed: int | None = Field(default=None, description="Padrão: a do cadastro.")
+
+
+class Dataset(BaseModel):
+    """Dataset Parquet gerado (mesmo formato de dados/fems_faz_002)."""
+
+    caminho: str = Field(description="Relativo à raiz; use com a fonte fems-parquet.")
+    arquivos: list[str]
+    dias: int

@@ -158,7 +158,7 @@ export function CriarFazendaDialog() {
               <Input {...register('id_bateria')} />
             </Field>
             <Field label="Tarifa">
-              <Input {...register('tarifa')} />
+              <Input disabled {...register('tarifa')} />
             </Field>
             <Field label="Seed">
               <Input type="number" {...register('seed', { valueAsNumber: true })} />

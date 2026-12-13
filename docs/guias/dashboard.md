@@ -82,6 +82,17 @@ Os jobs ficam em `outputs/jobs/<id>/` (`job.json` e `saida.log`) e os runs em
    ponha na fila. O protocolo da Tabela II (`avaliar_controladores`, `braco_sa`, `agregar`)
    também roda daqui.
 
+## Criar uma fazenda e treinar nela
+
+1. **Dados e fazendas** → *Nova fazenda*: porte, tamanho, áreas, geradores do catálogo e,
+   se quiser, ajustes de quantidade ou potência por equipamento. Ela vira
+   `configs/fazendas/FAZ-NNN.json` (commite se for usar num experimento citável).
+2. *Abrir* mostra o ano simulado pelo FEMS (custo mensal, consumo × geração, cargas e
+   ranking de equipamentos); *Série horária* mostra a fatura hora a hora por mês.
+3. *Treinar nesta fazenda* abre Experimentos com a fonte `fems` e a fazenda preenchidas.
+   *Gerar dataset* grava os Parquet em `outputs/datasets/` (fonte `fems-parquet`).
+4. O **Catálogo** (botão na mesma tela) é só leitura: equipamentos, geradores e tarifa Azul.
+
 ## Mexer no front
 
 Com o servidor Python rodando, em outro terminal:
