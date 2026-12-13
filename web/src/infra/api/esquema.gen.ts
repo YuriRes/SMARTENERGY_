@@ -554,6 +554,231 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/op/esperar_job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Espera um job terminar (ou o tempo acabar) e devolve o estado. Útil para agentes de IA.
+         * @description Espera um job terminar (ou o tempo acabar) e devolve o estado. Útil para agentes de IA.
+         */
+        post: operations["esperar_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/criar_proposta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra uma proposta de mudança (config ou diff de código) para uma pessoa aprovar.
+         * @description Registra uma proposta de mudança (config ou diff de código) para uma pessoa aprovar.
+         *
+         *     Nada é aplicado agora. Config: `valores` sobre `config_base`, gravada como `config_nome`.
+         *     Código: diff unificado contra o repositório (checado com `git apply --check`).
+         */
+        post: operations["criar_proposta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/listar_propostas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propostas, da mais nova à mais antiga, com o estado (pendente, aprovada, rejeitada).
+         * @description Propostas, da mais nova à mais antiga, com o estado (pendente, aprovada, rejeitada).
+         */
+        post: operations["listar_propostas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/aprovar_proposta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprova: config vira configs/<nome>.toml; código vira o branch local proposta/<id>.
+         * @description Aprova: config vira configs/<nome>.toml; código vira o branch local proposta/<id>.
+         *
+         *     Só pela tela (não é ferramenta MCP nem da LLM).
+         */
+        post: operations["aprovar_proposta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/rejeitar_proposta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rejeita uma proposta pendente, com o motivo. Só pela tela.
+         * @description Rejeita uma proposta pendente, com o motivo. Só pela tela.
+         */
+        post: operations["rejeitar_proposta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/opcoes_llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Provedores de LLM (configurados ou não no .env) e o objetivo padrão da revisora.
+         * @description Provedores de LLM (configurados ou não no .env) e o objetivo padrão da revisora.
+         */
+        post: operations["opcoes_llm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/listar_sessoes_llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sessões de LLM (chat e revisora), da mais nova à mais antiga.
+         * @description Sessões de LLM (chat e revisora), da mais nova à mais antiga.
+         */
+        post: operations["listar_sessoes_llm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/iniciar_llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abre uma sessão de LLM (chat ou revisora) e envia a primeira mensagem; responde em segundo plano.
+         * @description Abre uma sessão de LLM (chat ou revisora) e envia a primeira mensagem; responde em segundo plano.
+         */
+        post: operations["iniciar_llm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/enviar_llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manda mais uma mensagem numa sessão que já respondeu.
+         * @description Manda mais uma mensagem numa sessão que já respondeu.
+         */
+        post: operations["enviar_llm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/ler_llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Eventos da sessão a partir de `desde` (mensagens, chamadas de ferramenta e resultados).
+         * @description Eventos da sessão a partir de `desde` (mensagens, chamadas de ferramenta e resultados).
+         */
+        post: operations["ler_llm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/op/parar_llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pede para a sessão parar depois da chamada em andamento.
+         * @description Pede para a sessão parar depois da chamada em andamento.
+         */
+        post: operations["parar_llm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saude": {
         parameters: {
             query?: never;
@@ -790,6 +1015,16 @@ export interface components {
              */
             dia: number;
         };
+        /** EntradaEsperarJob */
+        EntradaEsperarJob: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Timeout S
+             * @default 600
+             */
+            timeout_s: number;
+        };
         /** EntradaFazenda */
         EntradaFazenda: {
             /** Nome */
@@ -848,10 +1083,49 @@ export interface components {
             /** Id */
             id: string;
         };
+        /** EntradaIdLLM */
+        EntradaIdLLM: {
+            /** Id */
+            id: string;
+        };
+        /** EntradaIdProposta */
+        EntradaIdProposta: {
+            /** Id */
+            id: string;
+        };
+        /** EntradaIniciarLLM */
+        EntradaIniciarLLM: {
+            /**
+             * Provedor
+             * @enum {string}
+             */
+            provedor: "openai-compativel" | "openai" | "anthropic" | "gemini";
+            /** Modelo */
+            modelo?: string | null;
+            /**
+             * Modo
+             * @default chat
+             * @enum {string}
+             */
+            modo: "chat" | "revisora";
+            /** Mensagem */
+            mensagem: string;
+        };
         /** EntradaJob */
         EntradaJob: {
             /** Job Id */
             job_id: string;
+        };
+        /** EntradaLerLLM */
+        EntradaLerLLM: {
+            /** Id */
+            id: string;
+            /**
+             * Desde
+             * @description Índice do primeiro evento a devolver.
+             * @default 0
+             */
+            desde: number;
         };
         /** EntradaLogJob */
         EntradaLogJob: {
@@ -885,6 +1159,68 @@ export interface components {
             run_id: string;
             /** Maquina */
             maquina: string;
+        };
+        /** EntradaMensagemLLM */
+        EntradaMensagemLLM: {
+            /** Id */
+            id: string;
+            /** Mensagem */
+            mensagem: string;
+        };
+        /**
+         * EntradaProposta
+         * @description Mudança sugerida. Config: `valores` sobre `config_base`, gravada como `config_nome`.
+         *     Código: `diff` unificado relativo à raiz do repositório (vira branch ao aprovar).
+         */
+        EntradaProposta: {
+            /** Titulo */
+            titulo: string;
+            /**
+             * Justificativa
+             * @description Por quê, com a evidência (run, números).
+             */
+            justificativa: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "config" | "codigo";
+            /**
+             * Config Base
+             * @description Config de configs/ usada de base.
+             */
+            config_base?: string | null;
+            /**
+             * Config Nome
+             * @description Nome da config nova (tipo config).
+             */
+            config_nome?: string | null;
+            /**
+             * Valores
+             * @description Parâmetros que mudam.
+             */
+            valores?: {
+                [key: string]: number;
+            } | null;
+            /** Dados */
+            dados?: {
+                [key: string]: string | number;
+            } | null;
+            /**
+             * Diff
+             * @description Diff unificado (tipo codigo).
+             */
+            diff?: string | null;
+        };
+        /** EntradaRejeitar */
+        EntradaRejeitar: {
+            /** Id */
+            id: string;
+            /**
+             * Motivo
+             * @default
+             */
+            motivo: string;
         };
         /** EntradaRun */
         EntradaRun: {
@@ -941,6 +1277,23 @@ export interface components {
             parametros: components["schemas"]["ParametroConfig"][];
             /** Chaves Dados */
             chaves_dados: string[];
+        };
+        /** EventoLLM */
+        EventoLLM: {
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "usuario" | "assistente" | "ferramenta" | "resultado" | "erro" | "fim";
+            /** Texto */
+            texto: string;
+            /**
+             * Nome
+             * @default
+             */
+            nome: string;
+            /** Hora */
+            hora: string;
         };
         /** FaturaHoraFEMS */
         FaturaHoraFEMS: {
@@ -1123,10 +1476,20 @@ export interface components {
             /** Jobs */
             jobs: components["schemas"]["Job"][];
         };
+        /** ListaPropostas */
+        ListaPropostas: {
+            /** Propostas */
+            propostas: components["schemas"]["Proposta"][];
+        };
         /** ListaRuns */
         ListaRuns: {
             /** Runs */
             runs: components["schemas"]["ResumoRun"][];
+        };
+        /** ListaSessoesLLM */
+        ListaSessoesLLM: {
+            /** Sessoes */
+            sessoes: components["schemas"]["SessaoLLM"][];
         };
         /** MaquinaRun */
         MaquinaRun: {
@@ -1179,6 +1542,13 @@ export interface components {
             fontes: string[];
             /** Divisoes */
             divisoes: string[];
+        };
+        /** OpcoesLLM */
+        OpcoesLLM: {
+            /** Provedores */
+            provedores: components["schemas"]["ProvedorLLM"][];
+            /** Objetivo Revisora */
+            objetivo_revisora: string;
         };
         /** OverrideFEMS */
         OverrideFEMS: {
@@ -1268,6 +1638,82 @@ export interface components {
              * @description Só para avaliação: run a reavaliar.
              */
             run_id?: string | null;
+        };
+        /** Proposta */
+        Proposta: {
+            /** Titulo */
+            titulo: string;
+            /**
+             * Justificativa
+             * @description Por quê, com a evidência (run, números).
+             */
+            justificativa: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "config" | "codigo";
+            /**
+             * Config Base
+             * @description Config de configs/ usada de base.
+             */
+            config_base?: string | null;
+            /**
+             * Config Nome
+             * @description Nome da config nova (tipo config).
+             */
+            config_nome?: string | null;
+            /**
+             * Valores
+             * @description Parâmetros que mudam.
+             */
+            valores?: {
+                [key: string]: number;
+            } | null;
+            /** Dados */
+            dados?: {
+                [key: string]: string | number;
+            } | null;
+            /**
+             * Diff
+             * @description Diff unificado (tipo codigo).
+             */
+            diff?: string | null;
+            /** Id */
+            id: string;
+            /** Criada Em */
+            criada_em: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendente" | "aprovada" | "rejeitada";
+            /**
+             * Origem
+             * @description Sessão de LLM que criou, se houver.
+             * @default
+             */
+            origem: string;
+            /**
+             * Resultado
+             * @description Config gravada, branch criado ou motivo.
+             * @default
+             */
+            resultado: string;
+        };
+        /** ProvedorLLM */
+        ProvedorLLM: {
+            /**
+             * Nome
+             * @enum {string}
+             */
+            nome: "openai-compativel" | "openai" | "anthropic" | "gemini";
+            /** Disponivel */
+            disponivel: boolean;
+            /** Modelo Padrao */
+            modelo_padrao: string;
+            /** Como Configurar */
+            como_configurar: string;
         };
         /**
          * ResumoControlador
@@ -1380,6 +1826,26 @@ export interface components {
             /** Horas */
             horas: components["schemas"]["FaturaHoraFEMS"][];
         };
+        /** SessaoLLM */
+        SessaoLLM: {
+            /** Id */
+            id: string;
+            /** Provedor */
+            provedor: string;
+            /** Modelo */
+            modelo: string;
+            /** Modo */
+            modo: string;
+            /** Criada Em */
+            criada_em: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "rodando" | "aguardando" | "erro" | "parada";
+            /** Titulo */
+            titulo: string;
+        };
         /**
          * SimulacaoFazenda
          * @description Resultado anual do FEMS para a fazenda: resumo mensal e ranking de equipamentos.
@@ -1400,6 +1866,14 @@ export interface components {
             preco_kwh: number;
             /** Tipo */
             tipo: string;
+        };
+        /** TrechoLLM */
+        TrechoLLM: {
+            sessao: components["schemas"]["SessaoLLM"];
+            /** Eventos */
+            eventos: components["schemas"]["EventoLLM"][];
+            /** Proximo */
+            proximo: number;
         };
         /** TrechoLog */
         TrechoLog: {
@@ -2221,6 +2695,330 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dataset"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    esperar_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaEsperarJob"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_proposta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaProposta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_propostas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPropostas"];
+                };
+            };
+        };
+    };
+    aprovar_proposta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaIdProposta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rejeitar_proposta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaRejeitar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    opcoes_llm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpcoesLLM"];
+                };
+            };
+        };
+    };
+    listar_sessoes_llm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaSessoesLLM"];
+                };
+            };
+        };
+    };
+    iniciar_llm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaIniciarLLM"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessaoLLM"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enviar_llm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaMensagemLLM"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessaoLLM"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_llm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaLerLLM"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrechoLLM"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parar_llm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaIdLLM"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessaoLLM"];
                 };
             };
             /** @description Validation Error */

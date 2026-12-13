@@ -93,6 +93,18 @@ Os jobs ficam em `outputs/jobs/<id>/` (`job.json` e `saida.log`) e os runs em
    *Gerar dataset* grava os Parquet em `outputs/datasets/` (fonte `fems-parquet`).
 4. O **Catálogo** (botão na mesma tela) é só leitura: equipamentos, geradores e tarifa Azul.
 
+## LLM e propostas
+
+1. No `.env`, configure ao menos um provedor: `LLM_BASE_URL` e `LLM_MODEL` (vLLM ou outro
+   endpoint compatível com OpenAI), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` ou `GEMINI_API_KEY`.
+   Reinicie o servidor depois de mudar o `.env`.
+2. **LLM** → escolha provedor, modelo e modo. *chat* responde perguntas usando as operações
+   da bancada; *revisora* já vem com um objetivo: olhar os runs, rodar o que precisar e
+   terminar com uma proposta. A conversa mostra cada ferramenta chamada e o resultado.
+3. **Propostas** → aprove ou rejeite. Config aprovada vira `configs/<nome>.toml` (use em
+   Experimentos). Código aprovado vira o branch local `proposta/<id>`: revise com
+   `git diff main...proposta/<id>`, rode os testes e abra o PR se fizer sentido.
+
 ## Mexer no front
 
 Com o servidor Python rodando, em outro terminal:

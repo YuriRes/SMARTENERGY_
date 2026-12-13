@@ -22,6 +22,7 @@ Sobe o servidor do dashboard.
 
 Servidor do dashboard: HTTP (FastAPI) + MCP na mesma porta, gerados do registro.
 
+- `operacoes_mcp` (função): Operações expostas no MCP: todas menos as de aprovação, que são só pela tela (D7).
 - `criar_app` (função): Monta o app. ``com_fila=False`` não liga a thread da fila (testes).
 
 ### `src/smarty_energy/battery.py`
@@ -345,6 +346,15 @@ Fila de jobs própria e simples (plano da etapa 10, D5 e D14).
 - `montar_comando` (função): Traduz o pedido num comando. Valida tudo o que vem da tela antes.
 - `FilaDeJobs` (classe): Fila de jobs com estado em disco. Uma instância por servidor.
 
+### `src/smarty_energy/servico/llm.py`
+
+Sessões de LLM no dashboard (plano da etapa 10, tela 8): chat e LLM revisora.
+
+- `provedores` (função): Provedores e se estão configurados no .env.
+- `ferramentas` (função): Ferramentas em formato neutro: nome, descrição e esquema da entrada.
+- `executar_ferramenta` (função): (sem docstring)
+- `SessoesLLM` (classe): Sessões gravadas em disco; cada rodada de conversa roda numa thread.
+
 ### `src/smarty_energy/servico/modelos.py`
 
 Modelos de entrada e saída das operações (Pydantic).
@@ -399,6 +409,22 @@ Modelos de entrada e saída das operações (Pydantic).
 - `SerieFazenda` (classe): (sem docstring)
 - `EntradaDataset` (classe): (sem docstring)
 - `Dataset` (classe): Dataset Parquet gerado (mesmo formato de dados/fems_faz_002).
+- `EntradaProposta` (classe): Mudança sugerida. Config: `valores` sobre `config_base`, gravada como `config_nome`.
+- `Proposta` (classe): (sem docstring)
+- `ListaPropostas` (classe): (sem docstring)
+- `EntradaIdProposta` (classe): (sem docstring)
+- `EntradaRejeitar` (classe): (sem docstring)
+- `ProvedorLLM` (classe): (sem docstring)
+- `OpcoesLLM` (classe): (sem docstring)
+- `EntradaIniciarLLM` (classe): (sem docstring)
+- `EventoLLM` (classe): (sem docstring)
+- `SessaoLLM` (classe): (sem docstring)
+- `ListaSessoesLLM` (classe): (sem docstring)
+- `EntradaLerLLM` (classe): (sem docstring)
+- `TrechoLLM` (classe): (sem docstring)
+- `EntradaMensagemLLM` (classe): (sem docstring)
+- `EntradaIdLLM` (classe): (sem docstring)
+- `EntradaEsperarJob` (classe): (sem docstring)
 
 ### `src/smarty_energy/servico/operacoes.py`
 
@@ -433,6 +459,23 @@ Registro de operações: a "porta única" do plano da etapa 10 (D4).
 - `simular_fazenda` (função): Simula o ano da fazenda no FEMS: resumo mensal (consumo, geração, custo) e ranking de equipamentos.
 - `serie_fazenda` (função): Fatura hora a hora de um mês da fazenda no FEMS (consumo, geração, tarifa, custo).
 - `gerar_dataset` (função): Gera o dataset Parquet da fazenda em outputs/datasets/ (para a fonte `fems-parquet`).
+- `esperar_job` (função): Espera um job terminar (ou o tempo acabar) e devolve o estado. Útil para agentes de IA.
+- `criar_proposta` (função): Registra uma proposta de mudança (config ou diff de código) para uma pessoa aprovar.
+- `listar_propostas` (função): Propostas, da mais nova à mais antiga, com o estado (pendente, aprovada, rejeitada).
+- `aprovar_proposta` (função): Aprova: config vira configs/<nome>.toml; código vira o branch local proposta/<id>.
+- `rejeitar_proposta` (função): Rejeita uma proposta pendente, com o motivo. Só pela tela.
+- `opcoes_llm` (função): Provedores de LLM (configurados ou não no .env) e o objetivo padrão da revisora.
+- `listar_sessoes_llm` (função): Sessões de LLM (chat e revisora), da mais nova à mais antiga.
+- `iniciar_llm` (função): Abre uma sessão de LLM (chat ou revisora) e envia a primeira mensagem; responde em segundo plano.
+- `enviar_llm` (função): Manda mais uma mensagem numa sessão que já respondeu.
+- `ler_llm` (função): Eventos da sessão a partir de `desde` (mensagens, chamadas de ferramenta e resultados).
+- `parar_llm` (função): Pede para a sessão parar depois da chamada em andamento.
+
+### `src/smarty_energy/servico/propostas.py`
+
+Propostas de mudança (plano da etapa 10, D7): nada é aplicado em silêncio.
+
+- `Propostas` (classe): (sem docstring)
 
 ### `src/smarty_energy/servico/repositorio_runs.py`
 

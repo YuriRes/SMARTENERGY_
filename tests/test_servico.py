@@ -363,3 +363,146 @@ def test_fazenda_criada_vira_fonte_fems_e_dataset(tmp_path, monkeypatch):
     fems.apagar("FAZ-003")
     with pytest.raises(NaoEncontrado):
         fems.fazenda("FAZ-003")
+
+
+# ── Propostas e LLM (fase 10.4) ─────────────────────────────────
+
+
+def test_proposta_de_config_vira_toml_so_ao_aprovar(tmp_path, monkeypatch):
+    from smarty_energy.servico import configuracoes
+    from smarty_energy.servico.erros import Conflito
+    from smarty_energy.servico.modelos import EntradaProposta
+    from smarty_energy.servico.propostas import Propostas
+
+    monkeypatch.setattr(configuracoes, "DIR_CONFIGS", tmp_path / "configs")
+    configuracoes.salvar("base", {"n_episodios": 3000}, {}, "")
+    props = Propostas(tmp_path / "propostas")
+    with pytest.raises(EntradaInvalida):
+        props.criar(
+            EntradaProposta(
+                titulo="ruim",
+                justificativa="parâmetro que não existe",
+                tipo="config",
+                config_nome="x",
+                valores={"nao_existe": 1},
+            )
+        )
+    p = props.criar(
+        EntradaProposta(
+            titulo="Bateria maior",
+            justificativa="o RL esvazia a bateria antes da ponta",
+            tipo="config",
+            config_base="base",
+            config_nome="bateria-maior",
+            valores={"bateria_cap_kwh": 60},
+        )
+    )
+    assert not (tmp_path / "configs" / "bateria-maior.toml").exists()
+    aprovada = props.aprovar(p.id)
+    texto = (tmp_path / "configs" / "bateria-maior.toml").read_text(encoding="utf-8")
+    assert aprovada.estado == "aprovada" and "n_episodios = 3000" in texto
+    assert "bateria_cap_kwh = 60" in texto
+    with pytest.raises(Conflito):
+        props.rejeitar(p.id, "tarde demais")
+
+
+def test_proposta_de_codigo_vira_branch_sem_mexer_na_pasta(tmp_path, monkeypatch):
+    import subprocess
+
+    from smarty_energy.servico.modelos import EntradaProposta
+    from smarty_energy.servico.propostas import Propostas
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git = ["git", "-c", "user.name=T", "-c", "user.email=t@t"]
+    subprocess.run([*git, "init", "-q", "-b", "main"], cwd=repo, check=True)
+    (repo / "a.py").write_text("x = 1\n")
+    subprocess.run([*git, "add", "."], cwd=repo, check=True)
+    subprocess.run([*git, "commit", "-qm", "base"], cwd=repo, check=True)
+    diff = "--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-x = 1\n+x = 2\n"
+
+    props = Propostas(tmp_path / "propostas", repo=repo)
+    with pytest.raises(EntradaInvalida):
+        props.criar(
+            EntradaProposta(
+                titulo="lixo", justificativa="diff que não aplica", tipo="codigo", diff="lixo"
+            )
+        )
+    p = props.criar(
+        EntradaProposta(titulo="x vira 2", justificativa="teste do fluxo", tipo="codigo", diff=diff)
+    )
+    for var in ("GIT_AUTHOR", "GIT_COMMITTER"):
+        monkeypatch.setenv(f"{var}_NAME", "T")
+        monkeypatch.setenv(f"{var}_EMAIL", "t@t")
+    aprovada = props.aprovar(p.id)
+    assert aprovada.resultado == f"proposta/{p.id}"
+    mostrado = subprocess.run(
+        ["git", "show", f"{aprovada.resultado}:a.py"], cwd=repo, capture_output=True, text=True
+    )
+    assert mostrado.stdout == "x = 2\n"
+    assert (repo / "a.py").read_text() == "x = 1\n"  # pasta de trabalho intacta
+    status = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True
+    )
+    assert status.stdout == ""
+
+
+class _ClienteFalso:
+    """Pede `listar_runs` e depois responde com texto."""
+
+    def __init__(self):
+        self.passos = 0
+
+    def mensagem_usuario(self, texto):
+        return {"role": "user", "content": texto}
+
+    def passo(self, sistema, historico, tools):
+        self.passos += 1
+        nomes = {t["nome"] for t in tools}
+        assert "aprovar_proposta" not in nomes and "salvar_config" not in nomes
+        assert {"criar_proposta", "esperar_job", "listar_runs"} <= nomes
+        if self.passos == 1:
+            return (
+                "vou olhar",
+                [("c1", "listar_runs", {})],
+                [{"role": "assistant", "content": "vou olhar"}],
+            )
+        return "há 1 run", [], [{"role": "assistant", "content": "há 1 run"}]
+
+    def respostas(self, resultados):
+        return [{"role": "tool", "tool_call_id": i, "content": t} for i, t in resultados]
+
+
+def test_sessao_llm_usa_operacoes_como_ferramentas(tmp_path, monkeypatch, repo):
+    from smarty_energy.servico.llm import SessoesLLM
+
+    monkeypatch.setattr(operacoes, "repositorio", repo)
+    monkeypatch.setenv("LLM_BASE_URL", "http://exemplo.invalido/v1")
+    monkeypatch.setenv("LLM_MODEL", "falso")
+    sessoes = SessoesLLM(operacoes.REGISTRO, operacoes._permitida_para_llm, tmp_path)
+    sessoes.fabrica_cliente = lambda *_: _ClienteFalso()
+
+    s = sessoes.iniciar("openai-compativel", None, "revisora", "Quantos runs há?")
+    sessoes.esperar(s.id)
+    sessao, eventos = sessoes.eventos(s.id)
+    assert sessao.estado == "aguardando" and sessao.modelo == "falso"
+    assert [e.tipo for e in eventos] == [
+        "usuario",
+        "assistente",
+        "ferramenta",
+        "resultado",
+        "assistente",
+    ]
+    assert "2026-12-13_100000" in eventos[3].texto
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(EntradaInvalida, match="ANTHROPIC_API_KEY"):
+        sessoes.iniciar("anthropic", None, "chat", "oi")
+
+
+def test_aprovar_proposta_fica_fora_do_mcp():
+    from smarty_energy.api.app import operacoes_mcp
+
+    nomes = {op.nome for op in operacoes_mcp()}
+    assert "criar_proposta" in nomes
+    assert not {"aprovar_proposta", "rejeitar_proposta"} & nomes

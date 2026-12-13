@@ -264,3 +264,21 @@ Diferenças conscientes em relação ao plano, a rever:
   `apagar_fazenda`, `simular_fazenda`, `serie_fazenda`, `gerar_dataset`
   (`outputs/datasets/<id>_<ano>_<seed>/`, para a fonte `fems-parquet`).
 
+### 13/12/2026: fase 10.4 (`etapa-10/llm-propostas`)
+
+- `servico/llm.py`: sessões de chat e de LLM revisora em threads do servidor (não na fila,
+  para a LLM poder disparar jobs e esperar por eles), gravadas em `outputs/llm/<id>/`.
+  Provedores (D11): endpoint compatível com OpenAI (vLLM), OpenAI, Anthropic e Gemini
+  (endpoint compatível do Google); chaves e modelos no `.env`.
+- Ferramentas da LLM = operações do registro de leitura e de job, mais `esperar_job` e
+  `criar_proposta`. Ela não grava config, código nem apaga nada.
+- `servico/propostas.py` (D7): proposta de config (valores sobre uma config base; ao aprovar
+  vira `configs/<nome>.toml`) ou de código (diff checado com `git apply --check`; ao aprovar
+  vira o branch local `proposta/<id>`, commit montado num índice temporário, sem mexer na
+  pasta de trabalho; push e PR ficam com a pessoa). Ficam em `outputs/propostas/<id>/`.
+- Novo efeito `aprovacao`: `aprovar_proposta` e `rejeitar_proposta` existem na API da tela,
+  mas não no MCP nem para a LLM (teste garante).
+- Telas **LLM** (nova sessão, lista, conversa ao vivo com as chamadas de ferramenta) e
+  **Propostas** (detalhe com tabela de valores ou diff colorido; aprovar ou rejeitar).
+- As 8 páginas do Streamlit (§2) estão cobertas. A remoção do `mcp/dashboard` e dos
+  dashboards Tkinter e Dash fica para depois de a equipe validar a tela nova (PR próprio).

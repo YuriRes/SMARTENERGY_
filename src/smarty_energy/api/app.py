@@ -74,10 +74,15 @@ def _ferramenta_mcp(op: Operacao):
     return ferramenta
 
 
+def operacoes_mcp() -> list[Operacao]:
+    """Operações expostas no MCP: todas menos as de aprovação, que são só pela tela (D7)."""
+    return [op for op in REGISTRO.values() if op.efeito != "aprovacao"]
+
+
 def criar_app(com_fila: bool = True, dir_web: Path | None = None) -> FastAPI:
     """Monta o app. ``com_fila=False`` não liga a thread da fila (testes)."""
     mcp = FastMCP("smartenergy-bancada", streamable_http_path="/")
-    for op in REGISTRO.values():
+    for op in operacoes_mcp():
         mcp.add_tool(_ferramenta_mcp(op), name=op.nome, description=f"[{op.efeito}] {op.descricao}")
     app_mcp = mcp.streamable_http_app()
 

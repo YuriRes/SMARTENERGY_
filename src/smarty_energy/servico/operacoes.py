@@ -9,6 +9,7 @@ aparece nos dois sem código extra.
 from __future__ import annotations
 
 import inspect
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, get_args
@@ -20,8 +21,9 @@ from ..config import _CHAVES_DADOS, BOMBA_HORAS_ON, TETOS_KW
 from ..controladores import CONTROLADORES
 from ..dados import FONTES
 from ..divisoes import DIVISOES
-from . import analise, configuracoes, exportar, fems
+from . import analise, configuracoes, exportar, fems, llm
 from .jobs import FilaDeJobs, listar_configs
+from .llm import SessoesLLM
 from .modelos import (
     ArquivoConfig,
     ArquivosGerados,
@@ -36,12 +38,20 @@ from .modelos import (
     EntradaCriarJob,
     EntradaDataset,
     EntradaDia,
+    EntradaEsperarJob,
     EntradaFazenda,
     EntradaIdFazenda,
+    EntradaIdLLM,
+    EntradaIdProposta,
+    EntradaIniciarLLM,
     EntradaJob,
+    EntradaLerLLM,
     EntradaLogJob,
     EntradaLote,
     EntradaMaquina,
+    EntradaMensagemLLM,
+    EntradaProposta,
+    EntradaRejeitar,
     EntradaRun,
     EntradaSalvarConfig,
     EntradaSerieFazenda,
@@ -51,21 +61,30 @@ from .modelos import (
     ListaControladores,
     ListaFazendas,
     ListaJobs,
+    ListaPropostas,
     ListaRuns,
+    ListaSessoesLLM,
     MaquinaRun,
     Ok,
     OpcoesExperimento,
+    OpcoesLLM,
     ParametroConfig,
     ParametroControlador,
+    Proposta,
+    ProvedorLLM,
     ResumoRun,
     ScriptProtocolo,
     SerieFazenda,
+    SessaoLLM,
     SimulacaoFazenda,
+    TrechoLLM,
     TrechoLog,
 )
+from .propostas import Propostas
 from .repositorio_runs import RepositorioDeRuns
 
-Efeito = Literal["leitura", "escrita", "job"]
+# "aprovacao": só pela tela; fica fora do MCP e da LLM (D7).
+Efeito = Literal["leitura", "escrita", "job", "aprovacao"]
 
 
 @dataclass(frozen=True)
@@ -374,3 +393,113 @@ def gerar_dataset(entrada: EntradaDataset) -> Dataset:
     Para treinar não é preciso: a fonte `fems` gera os dados na hora com o id da fazenda.
     """
     return Dataset(**fems.gerar_dataset(entrada.id, entrada.ano, entrada.seed))
+
+
+@operacao("leitura")
+def esperar_job(entrada: EntradaEsperarJob) -> Job:
+    """Espera um job terminar (ou o tempo acabar) e devolve o estado. Útil para agentes de IA."""
+    limite = time.monotonic() + entrada.timeout_s
+    job = fila.ler(entrada.job_id)
+    while job.estado in ("na_fila", "rodando") and time.monotonic() < limite:
+        time.sleep(2)
+        job = fila.ler(entrada.job_id)
+    return job
+
+
+# ── Propostas (D7) ───────────────────────────────────────────────
+
+propostas = Propostas()
+
+
+@operacao("escrita")
+def criar_proposta(entrada: EntradaProposta) -> Proposta:
+    """Registra uma proposta de mudança (config ou diff de código) para uma pessoa aprovar.
+
+    Nada é aplicado agora. Config: `valores` sobre `config_base`, gravada como `config_nome`.
+    Código: diff unificado contra o repositório (checado com `git apply --check`).
+    """
+    return propostas.criar(entrada, origem=llm.SESSAO_ATUAL.get())
+
+
+@operacao("leitura")
+def listar_propostas() -> ListaPropostas:
+    """Propostas, da mais nova à mais antiga, com o estado (pendente, aprovada, rejeitada)."""
+    return ListaPropostas(propostas=propostas.listar())
+
+
+@operacao("aprovacao")
+def aprovar_proposta(entrada: EntradaIdProposta) -> Proposta:
+    """Aprova: config vira configs/<nome>.toml; código vira o branch local proposta/<id>.
+
+    Só pela tela (não é ferramenta MCP nem da LLM).
+    """
+    return propostas.aprovar(entrada.id)
+
+
+@operacao("aprovacao")
+def rejeitar_proposta(entrada: EntradaRejeitar) -> Proposta:
+    """Rejeita uma proposta pendente, com o motivo. Só pela tela."""
+    return propostas.rejeitar(entrada.id, entrada.motivo)
+
+
+# ── LLM (chat e revisora) ────────────────────────────────────────
+
+_OPS_DA_LLM = {"criar_proposta"}
+_FORA_DA_LLM = {
+    "opcoes_llm",
+    "listar_sessoes_llm",
+    "iniciar_llm",
+    "enviar_llm",
+    "ler_llm",
+    "parar_llm",
+}
+
+
+def _permitida_para_llm(op: Operacao) -> bool:
+    """Leitura e jobs, mais criar_proposta. Nada que grave config, código ou apague."""
+    if op.nome in _FORA_DA_LLM:
+        return False
+    return op.efeito in ("leitura", "job") or op.nome in _OPS_DA_LLM
+
+
+sessoes_llm = SessoesLLM(REGISTRO, _permitida_para_llm)
+
+
+@operacao("leitura")
+def opcoes_llm() -> OpcoesLLM:
+    """Provedores de LLM (configurados ou não no .env) e o objetivo padrão da revisora."""
+    return OpcoesLLM(
+        provedores=[ProvedorLLM(**p) for p in llm.provedores()],
+        objetivo_revisora=llm.OBJETIVO_REVISORA,
+    )
+
+
+@operacao("leitura")
+def listar_sessoes_llm() -> ListaSessoesLLM:
+    """Sessões de LLM (chat e revisora), da mais nova à mais antiga."""
+    return ListaSessoesLLM(sessoes=sessoes_llm.listar())
+
+
+@operacao("escrita")
+def iniciar_llm(entrada: EntradaIniciarLLM) -> SessaoLLM:
+    """Abre uma sessão de LLM (chat ou revisora) e envia a primeira mensagem; responde em segundo plano."""
+    return sessoes_llm.iniciar(entrada.provedor, entrada.modelo, entrada.modo, entrada.mensagem)
+
+
+@operacao("escrita")
+def enviar_llm(entrada: EntradaMensagemLLM) -> SessaoLLM:
+    """Manda mais uma mensagem numa sessão que já respondeu."""
+    return sessoes_llm.enviar(entrada.id, entrada.mensagem)
+
+
+@operacao("leitura")
+def ler_llm(entrada: EntradaLerLLM) -> TrechoLLM:
+    """Eventos da sessão a partir de `desde` (mensagens, chamadas de ferramenta e resultados)."""
+    sessao, eventos = sessoes_llm.eventos(entrada.id, entrada.desde)
+    return TrechoLLM(sessao=sessao, eventos=eventos, proximo=entrada.desde + len(eventos))
+
+
+@operacao("escrita")
+def parar_llm(entrada: EntradaIdLLM) -> SessaoLLM:
+    """Pede para a sessão parar depois da chamada em andamento."""
+    return sessoes_llm.parar(entrada.id)

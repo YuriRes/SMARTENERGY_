@@ -1000,6 +1000,408 @@
         }
       }
     },
+    "/api/op/esperar_job": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Espera um job terminar (ou o tempo acabar) e devolve o estado. Útil para agentes de IA.",
+        "description": "Espera um job terminar (ou o tempo acabar) e devolve o estado. Útil para agentes de IA.",
+        "operationId": "esperar_job",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaEsperarJob"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/criar_proposta": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Registra uma proposta de mudança (config ou diff de código) para uma pessoa aprovar.",
+        "description": "Registra uma proposta de mudança (config ou diff de código) para uma pessoa aprovar.\n\nNada é aplicado agora. Config: `valores` sobre `config_base`, gravada como `config_nome`.\nCódigo: diff unificado contra o repositório (checado com `git apply --check`).",
+        "operationId": "criar_proposta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaProposta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/listar_propostas": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Propostas, da mais nova à mais antiga, com o estado (pendente, aprovada, rejeitada).",
+        "description": "Propostas, da mais nova à mais antiga, com o estado (pendente, aprovada, rejeitada).",
+        "operationId": "listar_propostas",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaPropostas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/aprovar_proposta": {
+      "post": {
+        "tags": [
+          "aprovacao"
+        ],
+        "summary": "Aprova: config vira configs/<nome>.toml; código vira o branch local proposta/<id>.",
+        "description": "Aprova: config vira configs/<nome>.toml; código vira o branch local proposta/<id>.\n\nSó pela tela (não é ferramenta MCP nem da LLM).",
+        "operationId": "aprovar_proposta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaIdProposta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/rejeitar_proposta": {
+      "post": {
+        "tags": [
+          "aprovacao"
+        ],
+        "summary": "Rejeita uma proposta pendente, com o motivo. Só pela tela.",
+        "description": "Rejeita uma proposta pendente, com o motivo. Só pela tela.",
+        "operationId": "rejeitar_proposta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaRejeitar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/opcoes_llm": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Provedores de LLM (configurados ou não no .env) e o objetivo padrão da revisora.",
+        "description": "Provedores de LLM (configurados ou não no .env) e o objetivo padrão da revisora.",
+        "operationId": "opcoes_llm",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcoesLLM"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/listar_sessoes_llm": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Sessões de LLM (chat e revisora), da mais nova à mais antiga.",
+        "description": "Sessões de LLM (chat e revisora), da mais nova à mais antiga.",
+        "operationId": "listar_sessoes_llm",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaSessoesLLM"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/iniciar_llm": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Abre uma sessão de LLM (chat ou revisora) e envia a primeira mensagem; responde em segundo plano.",
+        "description": "Abre uma sessão de LLM (chat ou revisora) e envia a primeira mensagem; responde em segundo plano.",
+        "operationId": "iniciar_llm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaIniciarLLM"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoLLM"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/enviar_llm": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Manda mais uma mensagem numa sessão que já respondeu.",
+        "description": "Manda mais uma mensagem numa sessão que já respondeu.",
+        "operationId": "enviar_llm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaMensagemLLM"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoLLM"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/ler_llm": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Eventos da sessão a partir de `desde` (mensagens, chamadas de ferramenta e resultados).",
+        "description": "Eventos da sessão a partir de `desde` (mensagens, chamadas de ferramenta e resultados).",
+        "operationId": "ler_llm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaLerLLM"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrechoLLM"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/parar_llm": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Pede para a sessão parar depois da chamada em andamento.",
+        "description": "Pede para a sessão parar depois da chamada em andamento.",
+        "operationId": "parar_llm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaIdLLM"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoLLM"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/saude": {
       "get": {
         "tags": [
@@ -1584,6 +1986,26 @@
         ],
         "title": "EntradaDia"
       },
+      "EntradaEsperarJob": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "timeout_s": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 1.0,
+            "title": "Timeout S",
+            "default": 600
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id"
+        ],
+        "title": "EntradaEsperarJob"
+      },
       "EntradaFazenda": {
         "properties": {
           "nome": {
@@ -1702,6 +2124,77 @@
         ],
         "title": "EntradaIdFazenda"
       },
+      "EntradaIdLLM": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "EntradaIdLLM"
+      },
+      "EntradaIdProposta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "EntradaIdProposta"
+      },
+      "EntradaIniciarLLM": {
+        "properties": {
+          "provedor": {
+            "type": "string",
+            "enum": [
+              "openai-compativel",
+              "openai",
+              "anthropic",
+              "gemini"
+            ],
+            "title": "Provedor"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "revisora"
+            ],
+            "title": "Modo",
+            "default": "chat"
+          },
+          "mensagem": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Mensagem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provedor",
+          "mensagem"
+        ],
+        "title": "EntradaIniciarLLM"
+      },
       "EntradaJob": {
         "properties": {
           "job_id": {
@@ -1714,6 +2207,26 @@
           "job_id"
         ],
         "title": "EntradaJob"
+      },
+      "EntradaLerLLM": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "desde": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Desde",
+            "description": "Índice do primeiro evento a devolver.",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "EntradaLerLLM"
       },
       "EntradaLogJob": {
         "properties": {
@@ -1785,6 +2298,147 @@
           "maquina"
         ],
         "title": "EntradaMaquina"
+      },
+      "EntradaMensagemLLM": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "mensagem": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Mensagem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mensagem"
+        ],
+        "title": "EntradaMensagemLLM"
+      },
+      "EntradaProposta": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Titulo"
+          },
+          "justificativa": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Justificativa",
+            "description": "Por quê, com a evidência (run, números)."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "config",
+              "codigo"
+            ],
+            "title": "Tipo"
+          },
+          "config_base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Base",
+            "description": "Config de configs/ usada de base."
+          },
+          "config_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Nome",
+            "description": "Nome da config nova (tipo config)."
+          },
+          "valores": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valores",
+            "description": "Parâmetros que mudam."
+          },
+          "dados": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dados"
+          },
+          "diff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diff",
+            "description": "Diff unificado (tipo codigo)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo",
+          "justificativa",
+          "tipo"
+        ],
+        "title": "EntradaProposta",
+        "description": "Mudança sugerida. Config: `valores` sobre `config_base`, gravada como `config_nome`.\nCódigo: `diff` unificado relativo à raiz do repositório (vira branch ao aprovar)."
+      },
+      "EntradaRejeitar": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "EntradaRejeitar"
       },
       "EntradaRun": {
         "properties": {
@@ -1940,6 +2594,42 @@
           "chaves_dados"
         ],
         "title": "EsquemaConfig"
+      },
+      "EventoLLM": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "usuario",
+              "assistente",
+              "ferramenta",
+              "resultado",
+              "erro",
+              "fim"
+            ],
+            "title": "Tipo"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome",
+            "default": ""
+          },
+          "hora": {
+            "type": "string",
+            "title": "Hora"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "texto",
+          "hora"
+        ],
+        "title": "EventoLLM"
       },
       "FaturaHoraFEMS": {
         "properties": {
@@ -2401,6 +3091,22 @@
         ],
         "title": "ListaJobs"
       },
+      "ListaPropostas": {
+        "properties": {
+          "propostas": {
+            "items": {
+              "$ref": "#/components/schemas/Proposta"
+            },
+            "type": "array",
+            "title": "Propostas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "propostas"
+        ],
+        "title": "ListaPropostas"
+      },
       "ListaRuns": {
         "properties": {
           "runs": {
@@ -2416,6 +3122,22 @@
           "runs"
         ],
         "title": "ListaRuns"
+      },
+      "ListaSessoesLLM": {
+        "properties": {
+          "sessoes": {
+            "items": {
+              "$ref": "#/components/schemas/SessaoLLM"
+            },
+            "type": "array",
+            "title": "Sessoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessoes"
+        ],
+        "title": "ListaSessoesLLM"
       },
       "MaquinaRun": {
         "properties": {
@@ -2537,6 +3259,27 @@
           "divisoes"
         ],
         "title": "OpcoesExperimento"
+      },
+      "OpcoesLLM": {
+        "properties": {
+          "provedores": {
+            "items": {
+              "$ref": "#/components/schemas/ProvedorLLM"
+            },
+            "type": "array",
+            "title": "Provedores"
+          },
+          "objetivo_revisora": {
+            "type": "string",
+            "title": "Objetivo Revisora"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provedores",
+          "objetivo_revisora"
+        ],
+        "title": "OpcoesLLM"
       },
       "OverrideFEMS": {
         "properties": {
@@ -2763,6 +3506,175 @@
         "type": "object",
         "title": "ParametrosJob",
         "description": "Parâmetros aceitos pelos jobs. Cada um vira um argumento do ``main.py``."
+      },
+      "Proposta": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Titulo"
+          },
+          "justificativa": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Justificativa",
+            "description": "Por quê, com a evidência (run, números)."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "config",
+              "codigo"
+            ],
+            "title": "Tipo"
+          },
+          "config_base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Base",
+            "description": "Config de configs/ usada de base."
+          },
+          "config_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Nome",
+            "description": "Nome da config nova (tipo config)."
+          },
+          "valores": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valores",
+            "description": "Parâmetros que mudam."
+          },
+          "dados": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dados"
+          },
+          "diff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diff",
+            "description": "Diff unificado (tipo codigo)."
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "criada_em": {
+            "type": "string",
+            "title": "Criada Em"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "aprovada",
+              "rejeitada"
+            ],
+            "title": "Estado"
+          },
+          "origem": {
+            "type": "string",
+            "title": "Origem",
+            "description": "Sessão de LLM que criou, se houver.",
+            "default": ""
+          },
+          "resultado": {
+            "type": "string",
+            "title": "Resultado",
+            "description": "Config gravada, branch criado ou motivo.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo",
+          "justificativa",
+          "tipo",
+          "id",
+          "criada_em",
+          "estado"
+        ],
+        "title": "Proposta"
+      },
+      "ProvedorLLM": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "enum": [
+              "openai-compativel",
+              "openai",
+              "anthropic",
+              "gemini"
+            ],
+            "title": "Nome"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel"
+          },
+          "modelo_padrao": {
+            "type": "string",
+            "title": "Modelo Padrao"
+          },
+          "como_configurar": {
+            "type": "string",
+            "title": "Como Configurar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "disponivel",
+          "modelo_padrao",
+          "como_configurar"
+        ],
+        "title": "ProvedorLLM"
       },
       "ResumoControlador": {
         "properties": {
@@ -3068,6 +3980,55 @@
         ],
         "title": "SerieFazenda"
       },
+      "SessaoLLM": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "provedor": {
+            "type": "string",
+            "title": "Provedor"
+          },
+          "modelo": {
+            "type": "string",
+            "title": "Modelo"
+          },
+          "modo": {
+            "type": "string",
+            "title": "Modo"
+          },
+          "criada_em": {
+            "type": "string",
+            "title": "Criada Em"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "rodando",
+              "aguardando",
+              "erro",
+              "parada"
+            ],
+            "title": "Estado"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provedor",
+          "modelo",
+          "modo",
+          "criada_em",
+          "estado",
+          "titulo"
+        ],
+        "title": "SessaoLLM"
+      },
       "SimulacaoFazenda": {
         "properties": {
           "resumo": {
@@ -3118,6 +4079,31 @@
           "tipo"
         ],
         "title": "TarifaHoraFEMS"
+      },
+      "TrechoLLM": {
+        "properties": {
+          "sessao": {
+            "$ref": "#/components/schemas/SessaoLLM"
+          },
+          "eventos": {
+            "items": {
+              "$ref": "#/components/schemas/EventoLLM"
+            },
+            "type": "array",
+            "title": "Eventos"
+          },
+          "proximo": {
+            "type": "integer",
+            "title": "Proximo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessao",
+          "eventos",
+          "proximo"
+        ],
+        "title": "TrechoLLM"
       },
       "TrechoLog": {
         "properties": {

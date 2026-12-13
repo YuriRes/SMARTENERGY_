@@ -62,3 +62,6 @@ htmlcov/
 
 # Jobs do dashboard (estado e log de cada job)
 outputs/jobs/
+outputs/llm/
+outputs/propostas/
+outputs/datasets/
