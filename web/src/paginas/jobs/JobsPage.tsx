@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -7,10 +9,10 @@ import { dataHora } from '@/componentes/formatos'
 import { useCancelarJob, useJobs } from '@/componentes/hooks'
 import { ApiError } from '@/infra/api/client'
 import { cn } from '@/shadcn/lib/utils'
+import { Button } from '@/shadcn/ui/button'
 import { TBody, TD, TH, THead, TR, Table } from '@/shadcn/ui/table'
 
 import { LogDoJob } from './LogDoJob'
-import { NovoJob } from './NovoJob'
 
 export function JobsPage() {
   const jobs = useJobs()
@@ -29,19 +31,25 @@ export function JobsPage() {
 
   return (
     <div className="flex flex-col gap-sizes-large">
-      <div>
-        <h2 className="text-h3 font-medium text-surface-on-surface">Jobs</h2>
-        <p className="text-span text-surface-on-surface-variant">
-          Treinos, avaliações e testes rodam aqui, um por vez. Fechar o navegador não interrompe nada.
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-h3 font-medium text-surface-on-surface">Jobs</h2>
+          <p className="text-span text-surface-on-surface-variant">
+            Treinos, avaliações, testes e protocolo rodam aqui, um por vez. Fechar o navegador não interrompe nada.
+          </p>
+        </div>
+        <Link to="/experimentos">
+          <Button>
+            <Plus className="size-4" /> Novo experimento
+          </Button>
+        </Link>
       </div>
-      <NovoJob aoCriar={setSelecionado} />
       {jobs.isLoading ? (
         <Carregando />
       ) : jobs.isError ? (
         <ErroApi erro={jobs.error} />
       ) : lista.length === 0 ? (
-        <Vazio>Nenhum job ainda. Crie o primeiro acima (sugestão: treino com rapido.toml).</Vazio>
+        <Vazio>Nenhum job ainda. Crie o primeiro em Experimentos (sugestão: treino com rapido.toml).</Vazio>
       ) : (
         <div className="grid gap-sizes-large xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Table>

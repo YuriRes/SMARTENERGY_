@@ -8,8 +8,8 @@ O dashboard (etapa 10) tem duas partes que rodam na sua máquina:
 - **front React** (`web/`): as telas. Depois de compilado (`npm run build`), o próprio servidor
   Python o serve em http://127.0.0.1:8020.
 
-Fase atual: **10.1**, com as telas Início, Jobs e Resultados (detalhe, explorar dia,
-máquinas, exportar para artigo e arquivar no git). Plano completo em
+Telas: Início, Ambiente, Controladores, Experimentos, Jobs e Resultados (detalhe, explorar
+dia, máquinas, exportar para artigo e arquivar no git). Plano completo em
 `docs/plano/etapa-10-dashboard.md`.
 
 ## Pré-requisitos
@@ -50,7 +50,7 @@ rodando **continua** rodando; ao subir o servidor de novo, ele reaparece na tela
 
 ## Roteiro de teste (5 minutos)
 
-1. **Jobs** → tipo *Treino*, config `rapido.toml` → *Pôr na fila*. O log aparece ao vivo
+1. **Experimentos** → tipo *Treino*, config `rapido.toml` → *Pôr na fila*. O log aparece ao vivo
    e o treino de 3.000 episódios termina em segundos ou poucos minutos.
 2. Ponha um segundo treino na fila enquanto o primeiro roda: ele fica *na fila* e começa sozinho.
 3. Ponha um job *Testes* e clique em *Cancelar*: o estado vira *cancelado*.
@@ -70,6 +70,17 @@ rodando **continua** rodando; ao subir o servidor de novo, ele reaparece na tela
 
 Os jobs ficam em `outputs/jobs/<id>/` (`job.json` e `saida.log`) e os runs em
 `outputs/runs/<id>/`, os dois fora do git.
+
+## Mudar o ambiente e os hiperparâmetros
+
+1. **Ambiente**: abra uma config (ou parta dos padrões), mude por exemplo `bateria_cap_kwh`,
+   escolha a base e a divisão em *[dados]*, dê um nome e *Salvar*. O arquivo vai para
+   `configs/<nome>.toml`, só com o que muda.
+2. **Controladores**: veja cada controlador e os parâmetros; os do RL (IQL) são editados no
+   mesmo arquivo. Parâmetros marcados "proposta de código" (SA, regras) não mudam por config.
+3. **Experimentos**: escolha a config salva, uma ou várias seeds (`11, 29, 47` = três jobs) e
+   ponha na fila. O protocolo da Tabela II (`avaliar_controladores`, `braco_sa`, `agregar`)
+   também roda daqui.
 
 ## Mexer no front
 

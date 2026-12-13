@@ -292,6 +292,14 @@ Análises de um run a partir do trace da avaliação (``trace_avaliacao.csv.gz``
 - `dia` (função): Hora a hora de cada controlador num dia, mais a demanda nominal do dia.
 - `maquina` (função): Demanda nominal (dia × hora), perfil horário médio e consumo diário por controlador.
 
+### `src/smarty_energy/servico/configuracoes.py`
+
+Configuração tipada para a tela (plano da etapa 10, D6 e §5).
+
+- `esquema` (função): Um item por parâmetro: nome, tipo, padrão, seção, página e descrição.
+- `ler` (função): Valores que o arquivo muda, a seção [dados] e o comentário de cabeçalho.
+- `salvar` (função): Valida (nomes e tipos, como o ``main.py``) e grava ``configs/<nome>.toml``.
+
 ### `src/smarty_energy/servico/erros.py`
 
 Erros da camada de serviço. Os adaptadores traduzem para HTTP (404/400) e MCP.
@@ -344,9 +352,18 @@ Modelos de entrada e saída das operações (Pydantic).
 - `EntradaCriarJob` (classe): (sem docstring)
 - `Job` (classe): (sem docstring)
 - `ListaJobs` (classe): (sem docstring)
+- `EntradaLote` (classe): (sem docstring)
 - `EntradaJob` (classe): (sem docstring)
 - `EntradaLogJob` (classe): (sem docstring)
 - `TrechoLog` (classe): (sem docstring)
+- `ParametroConfig` (classe): (sem docstring)
+- `EsquemaConfig` (classe): (sem docstring)
+- `EntradaConfig` (classe): (sem docstring)
+- `ArquivoConfig` (classe): (sem docstring)
+- `EntradaSalvarConfig` (classe): (sem docstring)
+- `ParametroControlador` (classe): (sem docstring)
+- `Controlador` (classe): (sem docstring)
+- `ListaControladores` (classe): (sem docstring)
 - `OpcoesExperimento` (classe): (sem docstring)
 
 ### `src/smarty_energy/servico/operacoes.py`
@@ -366,9 +383,14 @@ Registro de operações: a "porta única" do plano da etapa 10 (D4).
 - `arquivar_run` (função): Copia as partes leves de um run local para resultados/runs/<run_id>/, para versionar no git.
 - `opcoes_experimento` (função): Opções válidas para montar um job: configs de configs/, fontes de dados e divisões.
 - `criar_job` (função): Põe um job na fila: treino (main.py), avaliação de um run (main.py --run) ou testes (pytest).
+- `criar_lote` (função): Põe na fila um job por seed, com os mesmos parâmetros (ex.: treino com 5 seeds).
 - `listar_jobs` (função): Lista os jobs, do mais novo ao mais antigo, com o estado de cada um.
 - `ler_log_job` (função): Lê o job e o trecho do log a partir da posição `desde` (para acompanhar ao vivo).
 - `cancelar_job` (função): Cancela um job na fila ou em execução (encerra o processo e os filhos).
+- `esquema_config` (função): Todos os parâmetros da config tipada (tipo, padrão, seção, descrição) e as chaves de [dados].
+- `ler_config` (função): Lê um arquivo de configs/: os parâmetros que ele muda e a seção [dados].
+- `salvar_config` (função): Grava configs/<nome>.toml com os parâmetros diferentes do padrão e a seção [dados].
+- `listar_controladores` (função): Controladores do registro, com os parâmetros de cada um e se mudam por config ou por código.
 
 ### `src/smarty_energy/servico/repositorio_runs.py`
 

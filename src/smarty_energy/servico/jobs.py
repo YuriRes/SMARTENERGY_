@@ -49,6 +49,15 @@ def montar_comando(tipo: TipoJob, p: ParametrosJob) -> list[str]:
     """Traduz o pedido num comando. Valida tudo o que vem da tela antes."""
     if tipo == "testes":
         return [sys.executable, "-m", "pytest", "tests", "-m", "not slow", "-q"]
+    if tipo == "protocolo":
+        if not p.script:
+            raise EntradaInvalida(
+                "Protocolo precisa do script (avaliar_controladores, braco_sa ou agregar)."
+            )
+        cmd = [sys.executable, f"scripts/protocolo/{p.script}.py"]
+        if p.script == "braco_sa" and p.n_dias:
+            cmd.append(str(p.n_dias))
+        return cmd
 
     cmd = [sys.executable, "main.py", "--sem-dashboard"]
     if p.config:
