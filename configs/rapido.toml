@@ -1,0 +1,5 @@
+# Treino curto para testar o dashboard e a fila de jobs (segundos a poucos minutos).
+# NÃO é um experimento citável: poucos episódios e janeiro do FEMS (sem divisão).
+# Uso: python main.py --config configs/rapido.toml --sem-dashboard
+
+n_episodios = 3000

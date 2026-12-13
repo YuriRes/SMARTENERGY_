@@ -1,0 +1,1066 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SmartEnergy: bancada",
+    "description": "Operações da camada de serviço (as mesmas expostas no MCP em /mcp/).",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/op/listar_runs": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Lista os runs locais (outputs/runs) e arquivados (resultados/runs), do mais novo ao mais antigo.",
+        "description": "Lista os runs locais (outputs/runs) e arquivados (resultados/runs), do mais novo ao mais antigo.",
+        "operationId": "listar_runs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaRuns"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/ler_run": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Lê um run: metadados, rastreio, avaliação por controlador e curva de aprendizado.",
+        "description": "Lê um run: metadados, rastreio, avaliação por controlador e curva de aprendizado.",
+        "operationId": "ler_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/atualizar_run": {
+      "post": {
+        "tags": [
+          "escrita"
+        ],
+        "summary": "Muda o rótulo e/ou o favorito de um run local.",
+        "description": "Muda o rótulo e/ou o favorito de um run local.",
+        "operationId": "atualizar_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaAtualizarRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/opcoes_experimento": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Opções válidas para montar um job: configs de configs/, fontes de dados e divisões.",
+        "description": "Opções válidas para montar um job: configs de configs/, fontes de dados e divisões.",
+        "operationId": "opcoes_experimento",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcoesExperimento"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/criar_job": {
+      "post": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Põe um job na fila: treino (main.py), avaliação de um run (main.py --run) ou testes (pytest).",
+        "description": "Põe um job na fila: treino (main.py), avaliação de um run (main.py --run) ou testes (pytest).\n\nUm job roda por vez; os demais esperam na fila.",
+        "operationId": "criar_job",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaCriarJob"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/listar_jobs": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Lista os jobs, do mais novo ao mais antigo, com o estado de cada um.",
+        "description": "Lista os jobs, do mais novo ao mais antigo, com o estado de cada um.",
+        "operationId": "listar_jobs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaJobs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/ler_log_job": {
+      "post": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Lê o job e o trecho do log a partir da posição `desde` (para acompanhar ao vivo).",
+        "description": "Lê o job e o trecho do log a partir da posição `desde` (para acompanhar ao vivo).",
+        "operationId": "ler_log_job",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaLogJob"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrechoLog"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/op/cancelar_job": {
+      "post": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Cancela um job na fila ou em execução (encerra o processo e os filhos).",
+        "description": "Cancela um job na fila ou em execução (encerra o processo e os filhos).",
+        "operationId": "cancelar_job",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaJob"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/saude": {
+      "get": {
+        "tags": [
+          "leitura"
+        ],
+        "summary": "Saude",
+        "operationId": "saude",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CurvaDeAprendizado": {
+        "properties": {
+          "episodio": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Episodio"
+          },
+          "reward": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward"
+          },
+          "custo": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo"
+          },
+          "epsilon": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epsilon"
+          },
+          "episodios_por_ponto": {
+            "type": "integer",
+            "title": "Episodios Por Ponto"
+          },
+          "n_episodios": {
+            "type": "integer",
+            "title": "N Episodios"
+          }
+        },
+        "type": "object",
+        "required": [
+          "episodio",
+          "episodios_por_ponto",
+          "n_episodios"
+        ],
+        "title": "CurvaDeAprendizado"
+      },
+      "DetalheRun": {
+        "properties": {
+          "resumo": {
+            "$ref": "#/components/schemas/ResumoRun"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta"
+          },
+          "avaliacao": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avaliacao"
+          },
+          "curva": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurvaDeAprendizado"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arquivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Arquivos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resumo",
+          "meta",
+          "arquivos"
+        ],
+        "title": "DetalheRun"
+      },
+      "EntradaAtualizarRun": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo"
+          },
+          "favorito": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favorito"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id"
+        ],
+        "title": "EntradaAtualizarRun"
+      },
+      "EntradaCriarJob": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "treino",
+              "avaliacao",
+              "testes"
+            ],
+            "title": "Tipo"
+          },
+          "parametros": {
+            "$ref": "#/components/schemas/ParametrosJob"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo"
+        ],
+        "title": "EntradaCriarJob"
+      },
+      "EntradaJob": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id"
+        ],
+        "title": "EntradaJob"
+      },
+      "EntradaLogJob": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "desde": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Desde",
+            "description": "Posição (bytes) a partir da qual ler o log.",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id"
+        ],
+        "title": "EntradaLogJob"
+      },
+      "EntradaRun": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id"
+        ],
+        "title": "EntradaRun"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Job": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "treino",
+              "avaliacao",
+              "testes"
+            ],
+            "title": "Tipo"
+          },
+          "parametros": {
+            "$ref": "#/components/schemas/ParametrosJob"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "na_fila",
+              "rodando",
+              "concluido",
+              "falhou",
+              "cancelado",
+              "interrompido"
+            ],
+            "title": "Estado"
+          },
+          "comando": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Comando"
+          },
+          "criado_em": {
+            "type": "string",
+            "title": "Criado Em"
+          },
+          "iniciado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iniciado Em"
+          },
+          "terminado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminado Em"
+          },
+          "pid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pid"
+          },
+          "codigo_saida": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo Saida"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Run criado ou avaliado pelo job."
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "tipo",
+          "parametros",
+          "estado",
+          "comando",
+          "criado_em"
+        ],
+        "title": "Job"
+      },
+      "ListaJobs": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "type": "array",
+            "title": "Jobs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs"
+        ],
+        "title": "ListaJobs"
+      },
+      "ListaRuns": {
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoRun"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs"
+        ],
+        "title": "ListaRuns"
+      },
+      "OpcoesExperimento": {
+        "properties": {
+          "configs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Configs"
+          },
+          "fontes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fontes"
+          },
+          "divisoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Divisoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configs",
+          "fontes",
+          "divisoes"
+        ],
+        "title": "OpcoesExperimento"
+      },
+      "ParametrosJob": {
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config",
+            "description": "Arquivo .toml dentro de configs/ (ex.: rapido.toml)."
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte"
+          },
+          "fazenda": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_\\-]{1,32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fazenda"
+          },
+          "divisao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divisao"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.\\-]{1,80}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Só para avaliação: run a reavaliar."
+          }
+        },
+        "type": "object",
+        "title": "ParametrosJob",
+        "description": "Parâmetros aceitos pelos jobs. Cada um vira um argumento do ``main.py``."
+      },
+      "ResumoControlador": {
+        "properties": {
+          "custo_r_dia": {
+            "type": "number",
+            "title": "Custo R Dia"
+          },
+          "rede_kwh_dia": {
+            "type": "number",
+            "title": "Rede Kwh Dia"
+          },
+          "violacoes_soc_dia": {
+            "type": "number",
+            "title": "Violacoes Soc Dia"
+          },
+          "reward_dia": {
+            "type": "number",
+            "title": "Reward Dia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "custo_r_dia",
+          "rede_kwh_dia",
+          "violacoes_soc_dia",
+          "reward_dia"
+        ],
+        "title": "ResumoControlador",
+        "description": "Médias diárias de um controlador no período avaliado."
+      },
+      "ResumoRun": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "local",
+              "arquivado"
+            ],
+            "title": "Origem"
+          },
+          "criado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criado Em"
+          },
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo",
+            "default": ""
+          },
+          "favorito": {
+            "type": "boolean",
+            "title": "Favorito",
+            "default": false
+          },
+          "n_episodios": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Episodios"
+          },
+          "duracao_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracao S"
+          },
+          "custo_final": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo Final"
+          },
+          "melhor_custo_medio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Melhor Custo Medio"
+          },
+          "fonte_dados": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Dados"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "sujo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sujo"
+          },
+          "citavel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citavel"
+          },
+          "avaliacao": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ResumoControlador"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avaliacao",
+            "description": "Chaves: sem_agente, heuristico, rl (de avaliacao.json)."
+          },
+          "periodo_avaliado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodo Avaliado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "origem"
+        ],
+        "title": "ResumoRun"
+      },
+      "TrechoLog": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "proximo": {
+            "type": "integer",
+            "title": "Proximo",
+            "description": "Posição a passar em `desde` na próxima leitura."
+          }
+        },
+        "type": "object",
+        "required": [
+          "job",
+          "texto",
+          "proximo"
+        ],
+        "title": "TrechoLog"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

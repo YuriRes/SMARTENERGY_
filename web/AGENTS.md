@@ -1,67 +1,31 @@
-# Agent Instructions — fems-web
+# Front do dashboard (`web/`): instruções para agentes
 
-Frontend de visualização do **FEMS** (Farm Energy Management System). Consome a API
-FastAPI do backend `../fems`. Ao construir/alterar UI, **siga o [`.designrules`](./.designrules)
-e o [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md)** — tokens semânticos, sem hex/magic numbers.
+Complementa o `AGENTS.md` da raiz. Origem do código: `ORIGEM.md` (cópia do fems-ui).
+Plano: `docs/plano/etapa-10-dashboard.md`. Guia: `docs/guias/dashboard.md`.
 
-## Stack
+## Regras
 
-React 19 + Vite + TypeScript · Tailwind v4 (tokens em `src/index.css`) · shadcn-style
-primitives (`src/shadcn/ui`) · TanStack Query (server state) · TanStack Router · Zustand
-(estado global de UI) · Zod + React Hook Form · lucide-react · framer-motion · Recharts.
+1. **O front não calcula nada.** Todo dado vem de uma operação da camada de serviço
+   (`src/smarty_energy/servico/operacoes.py`) chamada por `chamar('<operacao>', entrada)`
+   (`src/infra/api/operacao.ts`). Se falta um dado, crie a operação no Python.
+2. **Tipos gerados, não escritos à mão.** Depois de mudar uma operação ou modelo no Python:
+   `npm run gerar-cliente` (atualiza `openapi.json` e `src/infra/api/esquema.gen.ts`). Use
+   `Modelo<'NomeDoModelo'>` para tipar.
+3. **Página nova = pasta nova** em `src/paginas/<nome>/` com `pagina.ts` (nome, rota, ícone,
+   posição, componente). Menu e rotas se montam sozinhos; não há lista central.
+4. **Componentes reutilizáveis** em `src/componentes/` (gráfico de curvas, tabela de
+   controladores, avisos, hooks do TanStack Query).
+5. **Design system do fems-ui:** só tokens semânticos (`.designrules`, `DESIGN_SYSTEM.md`):
+   sem hex, sem `p-6`/`rounded-lg`/`bg-blue-500`.
+6. Server state sempre via TanStack Query (`src/componentes/hooks.ts`).
+7. Antes de entregar: `npm run build` (tipos + build) e `npm run lint` sem avisos novos.
 
-`pnpm` (pinado). Scripts: `pnpm dev`, `pnpm build`, `pnpm lint`.
+## Mapa
 
-## Core Principles
-
-1. **Corrija lint antes de entregar.** Nunca commite com `--no-verify`.
-2. **Não invente estilos.** Sem hex/spacing/tamanhos crus — só tokens (`bg-primary-primary`,
-   `p-sizes-base`, `rounded-radius-lg`, `text-h4`).
-3. **Consistência de cor por família** (`primary`, `secondary`, `error`, `warning`, `success`,
-   `premium`, `neutral`, `surface`). Não misture famílias em hover/active.
-4. **Hierarquia tipográfica**: `text-title` → `text-span-micro`.
-5. **Escala de espaçamento** (`sizes-nano` … `sizes-giant`) para margin/padding/gap.
-6. **Estética & movimento**: hover/active/focus em todo interativo; transições suaves.
-
-## Coding Standards
-
-1. **SRP**: um componente por arquivo (exceto primitives shadcn, que agrupam subpartes por convenção).
-2. **Encapsulamento**: arquivos de um componente ficam juntos.
-3. **Nomes**: evite `index.ts` como entrypoint; o arquivo tem o nome do componente.
-
-## Arquitetura — Feature-Based + Clean Arch leve
-
-```
-src/
-  app/layouts/            # AppLayout (estrutura da aplicação)
-  components/             # UI reutilizável (layout/*) — depende de shadcn
-  shadcn/ui, shadcn/lib   # primitives + cn()
-  infra/                  # api/client, router, stores (Zustand), providers
-  shared/                 # domínio compartilhado (enums, formatadores)
-  features/<feat>/        # api · hooks (TanStack Query) · types (Zod) · components · pages
-```
-
-- **Comece simples, escale quando precisar.** Só crie `domain/` quando houver lógica de negócio real.
-- **Server state**: SEMPRE via TanStack Query, em hooks por feature (`features/<feat>/hooks/`).
-- **UI global** (tema): Zustand em `infra/stores/`.
-- **Validação**: Zod. Respostas da API são parseadas por schema (decimais chegam como string →
-  `z.coerce.number()`); formulários usam `z.number()` + `valueAsNumber` no input.
-- **Forms**: React Hook Form + `zodResolver`, com os primitives de `src/shadcn/ui`.
-
-## Conexão com o backend
-
-Dev usa **proxy do Vite** (`/v1` e `/health` → `http://localhost:8000`); o `client` chama
-caminhos relativos, sem CORS. Suba o backend antes (`../fems`: `docker compose up -d` →
-`alembic upgrade head` → `seed_catalog.py` → `uvicorn`).
-
-## A11y & Performance
-
-- HTML semântico, foco visível, alvos de toque ≥ 44px, contraste WCAG AA (via tokens).
-- `lucide-react` (tree-shakable); avaliar bundle antes de adicionar dependências; code-split rotas pesadas quando fizer sentido.
-
-## Don't
-
-- Hex/spacing crus — só tokens semânticos.
-- `index.ts` como entrypoint de componente; múltiplos componentes por arquivo.
-- `style={{ }}` inline ad-hoc pulando tokens.
-- Alterar o backend daqui — coordenar no repo `../fems`.
+| Caminho | O que é |
+|---|---|
+| `src/paginas/` | Telas (Início, Jobs, Resultados) e `registro.ts` |
+| `src/componentes/` | Peças reutilizáveis e hooks de dados |
+| `src/infra/api/` | `client.ts` (fetch), `operacao.ts` (cliente tipado), `esquema.gen.ts` (gerado) |
+| `src/shadcn/`, `src/index.css` | Primitives e tokens (vindos do fems-ui) |
+| `src/features/` | Telas do FEMS, fora do menu até a fase 10.3 |

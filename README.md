@@ -53,7 +53,18 @@ python main.py                 # treina um novo run e abre o dashboard
 python main.py --replot        # reabre o run mais recente sem treinar
 python main.py --run <run_id>  # reabre um run específico
 python main.py --web           # dashboard web (Dash) em localhost:8050
+python main.py --sem-dashboard # só treina e avalia (é o que os jobs do dashboard novo usam)
 ```
+
+### Dashboard novo (etapa 10, em construção)
+
+```bash
+pip install -e . && (cd web && npm install && npm run build)
+python -m smarty_energy.api    # http://127.0.0.1:8020 (API em /docs, MCP em /mcp/)
+```
+
+Telas Início, Jobs e Resultados; passo a passo e roteiro de teste em
+[docs/guias/dashboard.md](docs/guias/dashboard.md).
 
 ### Servidor MCP + dashboard Streamlit
 

@@ -13,6 +13,7 @@ python main.py                 # treina um novo run e abre o dashboard
 python main.py --replot        # reabre o run mais recente sem treinar
 python main.py --run <run_id>  # reabre um run específico
 python main.py --web           # dashboard web (Dash) em localhost:8050
+python main.py --sem-dashboard # só treina e avalia (é o que os jobs do dashboard novo usam)
 ```
 
 O sistema treina os agentes e, ao final, abre o **dashboard** automaticamente.

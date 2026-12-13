@@ -59,3 +59,6 @@ htmlcov/
 # Pastas originais dos dois repos, mantidas so ate a validacao da juncao
 /Smart_Energy/
 /mcp-smartenergy/
+
+# Jobs do dashboard (estado e log de cada job)
+outputs/jobs/

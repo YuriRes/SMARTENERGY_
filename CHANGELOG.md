@@ -2,6 +2,13 @@
 
 Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*.md`.
 
+## Etapa 10: dashboard, primeira fase (em revisão)
+
+- Servidor da bancada (`python -m smarty_energy.api`, porta 8020): operações da camada de serviço expostas ao mesmo tempo na API (`/api/op/...`) e no MCP (`/mcp/`).
+- Fila de jobs (treino, avaliação, testes), um por vez, com log ao vivo e cancelamento; sobrevive ao fechamento do navegador e do servidor.
+- Front em `web/` (cópia do fems-ui, ver `web/ORIGEM.md`) com as telas Início, Jobs e Resultados.
+- `main.py --sem-dashboard` e `avaliacao.json` em cada run. Guia: `docs/guias/dashboard.md`.
+
 ## Etapa 10: plano do dashboard (em revisão)
 
 - Plano do dashboard único (`docs/plano/etapa-10-dashboard.md`): front React a partir do fems-ui, operações expostas por MCP e API, fila de jobs própria, runs arquivados no git. Sem código.

@@ -46,7 +46,6 @@ from smarty_energy import visualization as viz
 from smarty_energy.agents import construir_agentes
 from smarty_energy.config import CONFIG, ajustar_decay, carregar_config, carregar_secao_dados
 from smarty_energy.dados import FONTES, criar_fonte
-from smarty_energy.dashboard import abrir_dashboard
 from smarty_energy.data_loader import carregar_dados, descrever_base
 from smarty_energy.divisoes import DIVISOES, dividir
 from smarty_energy.evaluation import (
@@ -61,6 +60,16 @@ from smarty_energy.training import treinar
 
 def _data(dia) -> str:
     return dia["data"].iloc[0].strftime("%d/%m/%Y")
+
+
+def _resumo_dict(custo, rede, violacoes, reward) -> dict:
+    """Médias diárias de um controlador, no formato gravado em ``avaliacao.json``."""
+    return {
+        "custo_r_dia": float(custo),
+        "rede_kwh_dia": float(rede),
+        "violacoes_soc_dia": float(violacoes),
+        "reward_dia": float(reward),
+    }
 
 
 _NOMES_CENARIOS = {
@@ -149,6 +158,7 @@ def main(
     seed: int | None = None,
     config: str | None = None,
     dados: dict | None = None,
+    sem_dashboard: bool = False,
 ) -> None:
     # ── 0. Config do experimento (arquivo TOML sobre os padrões) ───
     # A config é passada explicitamente a treino, avaliação e artefatos;
@@ -279,6 +289,20 @@ def main(
         f"  {'Reward médio / dia':<26} {RWS:>12.2f} {RWH:>12.2f} {RWR:>10.2f} {delta_pct(RWS, RWR):>12}"
     )
     print(f"{'═' * 78}")
+    runs.salvar_avaliacao(
+        run_atual,
+        {
+            "periodo": PERIODO,
+            "n_dias": len(DIAS),
+            "divisao": divisao,
+            "fonte_dados": FONTE,
+            "controladores": {
+                "sem_agente": _resumo_dict(CS, RS, VS, RWS),
+                "heuristico": _resumo_dict(CH, RH, VH, RWH),
+                "rl": _resumo_dict(CR, RR, VR, RWR),
+            },
+        },
+    )
 
     # ── 5. Tabela de cenários ─────────────────────────────────────
     ger_dia = [d["solar_kw"].sum() + d["eolico_kw"].sum() for d in DIAS]
@@ -326,6 +350,8 @@ def main(
     print("╚══════════════════════════════════════════════════════════════╝")
 
     # ── 7. Dashboard ──────────────────────────────────────────────
+    if sem_dashboard:
+        return
     runs_disp = runs.listar_runs()
 
     if web:
@@ -347,6 +373,8 @@ def main(
     def construtor(rid: str):
         a = construir_artefatos(rid, DIAS, TARIFA, RES_S, RES_H, CS, CH, cfg)
         return a["figuras"], a["dados_3"]
+
+    from smarty_energy.dashboard import abrir_dashboard  # tkinter só quando usado
 
     print("\nAbrindo dashboard unificado... (feche a janela para encerrar)")
     abrir_dashboard(
@@ -407,6 +435,11 @@ if __name__ == "__main__":
         default=None,
         help="Treina, seleciona e avalia em conjuntos separados (ver divisoes.py).",
     )
+    parser.add_argument(
+        "--sem-dashboard",
+        action="store_true",
+        help="Não abre dashboard no fim (usado pelos jobs do dashboard novo).",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     dados_cli = {
@@ -422,4 +455,5 @@ if __name__ == "__main__":
         seed=args.seed,
         config=args.config,
         dados={k: v for k, v in dados_cli.items() if v},
+        sem_dashboard=args.sem_dashboard,
     )

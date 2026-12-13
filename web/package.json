@@ -1,5 +1,5 @@
 {
-  "name": "fems-web",
+  "name": "smartenergy-web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gerar-cliente": "cd .. && python -m smarty_energy.api --openapi web/openapi.json && cd web && npx -y openapi-typescript@7 openapi.json -o src/infra/api/esquema.gen.ts"
   },
   "dependencies": {
     "@fontsource/roboto": "^5.3.0",

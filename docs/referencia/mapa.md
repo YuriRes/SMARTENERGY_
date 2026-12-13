@@ -12,6 +12,18 @@ Agentes do sistema SmartEnergy MAS.
 - `AgentesHeuristicos` (classe): Baseline com regras fixas para comparação com o RL.
 - `SemAgente` (classe): Cenário sem gestão nenhuma — a fazenda 'como está hoje'.
 
+### `src/smarty_energy/api/__main__.py`
+
+Sobe o servidor do dashboard.
+
+- `main` (função): (sem docstring)
+
+### `src/smarty_energy/api/app.py`
+
+Servidor do dashboard: HTTP (FastAPI) + MCP na mesma porta, gerados do registro.
+
+- `criar_app` (função): Monta o app. ``com_fila=False`` não liga a thread da fila (testes).
+
 ### `src/smarty_energy/battery.py`
 
 Modelo fisico da bateria do ambiente SmartEnergy.
@@ -253,6 +265,7 @@ Versionamento de runs de treinamento.
 - `novo_run_id` (função): Gera um run_id por timestamp (ordenável lexicograficamente).
 - `caminho_run` (função): (sem docstring)
 - `salvar_run` (função): Persiste um treino completo em ``outputs/runs/<run_id>/``.
+- `salvar_avaliacao` (função): Grava ``avaliacao.json`` no run: médias diárias de cada controlador no período avaliado.
 - `carregar_run` (função): Carrega as Q-tables do run em ``agentes`` e devolve o histórico.
 - `verificar_compatibilidade` (função): Valida um run recarregado contra a discretização e a física atuais.
 - `ler_historico` (função): Carrega apenas o training_history.pkl do run (sem instanciar agentes).
@@ -268,6 +281,70 @@ Versionamento de runs de treinamento.
 - `definir_favorito` (função): (sem docstring)
 - `alternar_favorito` (função): Inverte o status de favorito do run.
 - `deletar_run` (função): Remove um run do disco. Se era o `latest`, reaponta para o mais recente.
+
+### `src/smarty_energy/servico/erros.py`
+
+Erros da camada de serviço. Os adaptadores traduzem para HTTP (404/400) e MCP.
+
+- `ErroDeServico` (classe): Base dos erros esperados (mensagem pensada para quem usa o dashboard).
+- `NaoEncontrado` (classe): (sem docstring)
+- `EntradaInvalida` (classe): (sem docstring)
+- `Conflito` (classe): (sem docstring)
+
+### `src/smarty_energy/servico/executor.py`
+
+Executor de um job: roda o comando, grava a saída e o código de saída.
+
+- `main` (função): (sem docstring)
+
+### `src/smarty_energy/servico/jobs.py`
+
+Fila de jobs própria e simples (plano da etapa 10, D5 e D14).
+
+- `listar_configs` (função): Arquivos .toml de ``configs/`` (os que podem ser usados num job).
+- `montar_comando` (função): Traduz o pedido num comando. Valida tudo o que vem da tela antes.
+- `FilaDeJobs` (classe): Fila de jobs com estado em disco. Uma instância por servidor.
+
+### `src/smarty_energy/servico/modelos.py`
+
+Modelos de entrada e saída das operações (Pydantic).
+
+- `ResumoControlador` (classe): Médias diárias de um controlador no período avaliado.
+- `ResumoRun` (classe): (sem docstring)
+- `CurvaDeAprendizado` (classe): (sem docstring)
+- `DetalheRun` (classe): (sem docstring)
+- `ListaRuns` (classe): (sem docstring)
+- `EntradaRun` (classe): (sem docstring)
+- `EntradaAtualizarRun` (classe): (sem docstring)
+- `ParametrosJob` (classe): Parâmetros aceitos pelos jobs. Cada um vira um argumento do ``main.py``.
+- `EntradaCriarJob` (classe): (sem docstring)
+- `Job` (classe): (sem docstring)
+- `ListaJobs` (classe): (sem docstring)
+- `EntradaJob` (classe): (sem docstring)
+- `EntradaLogJob` (classe): (sem docstring)
+- `TrechoLog` (classe): (sem docstring)
+- `OpcoesExperimento` (classe): (sem docstring)
+
+### `src/smarty_energy/servico/operacoes.py`
+
+Registro de operações: a "porta única" do plano da etapa 10 (D4).
+
+- `Operacao` (classe): (sem docstring)
+- `operacao` (função): Registra a função como operação. Aceita no máximo um parâmetro, ``entrada``.
+- `listar_runs` (função): Lista os runs locais (outputs/runs) e arquivados (resultados/runs), do mais novo ao mais antigo.
+- `ler_run` (função): Lê um run: metadados, rastreio, avaliação por controlador e curva de aprendizado.
+- `atualizar_run` (função): Muda o rótulo e/ou o favorito de um run local.
+- `opcoes_experimento` (função): Opções válidas para montar um job: configs de configs/, fontes de dados e divisões.
+- `criar_job` (função): Põe um job na fila: treino (main.py), avaliação de um run (main.py --run) ou testes (pytest).
+- `listar_jobs` (função): Lista os jobs, do mais novo ao mais antigo, com o estado de cada um.
+- `ler_log_job` (função): Lê o job e o trecho do log a partir da posição `desde` (para acompanhar ao vivo).
+- `cancelar_job` (função): Cancela um job na fila ou em execução (encerra o processo e os filhos).
+
+### `src/smarty_energy/servico/repositorio_runs.py`
+
+Leitura de runs num ponto só (``RepositorioDeRuns``, plano da etapa 10, §4).
+
+- `RepositorioDeRuns` (classe): Lista, lê e edita runs das pastas local e arquivada.
 
 ### `src/smarty_energy/simulated_annealing.py`
 
