@@ -34,7 +34,7 @@ no código.
 
 ## Decisão
 
-Opção 3, com o nome `fems-2025-mensal`, para a base FEMS de 2025:
+Opção 3, com o nome `fems-2025-mensal` (renomeado para `67-8-25` em 14/12/2026, ver nota abaixo), para a base FEMS de 2025:
 
 | Conjunto | Meses | Dias |
 |---|---|---:|
@@ -54,3 +54,11 @@ Opção 3, com o nome `fems-2025-mensal`, para a base FEMS de 2025:
   (o caso base e as regras não mudam, porque não treinam). Os novos números precisam
   de página em `docs/experimentos/` e não substituem os já publicados sem registro.
 - O `main.py` e o servidor MCP passam a usar a mesma divisão.
+
+## Nota (14/12/2026): nomes pelas proporções
+
+Os nomes `fems-2025-mensal` e `tabela-ii-icit` não diziam como os dias eram repartidos.
+As divisões passaram a se chamar pela proporção aproximada de dias em treino/validação/teste:
+`67-8-25` (esta ADR) e `75-25` (protocolo da Tabela II, validação dentro do treino). Os nomes
+antigos seguem aceitos como apelidos em `divisoes.APELIDOS`, para configs e runs já gravados.
+A divisão em si (meses de cada conjunto) não mudou.

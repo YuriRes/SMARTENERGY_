@@ -88,7 +88,7 @@ def test_fonte_desconhecida_e_planilha_sem_caminho():
 
 @pytest.mark.parametrize(
     "nome,tamanhos",
-    [("padrao", (243, 30, 92)), ("artigo-icit", (273, 91, 92))],
+    [("67-8-25", (243, 30, 92)), ("75-25", (273, 91, 92))],
 )
 def test_divisoes_por_mes(parquet, nome, tamanhos):
     partes = dividir(parquet.dias, nome)
@@ -102,17 +102,17 @@ def test_divisoes_por_mes(parquet, nome, tamanhos):
 
 
 def test_resumo_diz_os_meses():
-    assert DIVISOES["padrao"].resumo == "treino jan–ago · validação set · teste out–dez"
-    assert DIVISOES["artigo-icit"].resumo == (
+    assert DIVISOES["67-8-25"].resumo == "treino jan–ago · validação set · teste out–dez"
+    assert DIVISOES["75-25"].resumo == (
         "treino jan–set · validação 1 a cada 3 dias do treino · teste out–dez"
     )
 
 
 def test_nomes_antigos_continuam_aceitos(parquet):
-    assert resolver("fems-2025-mensal") == "padrao"
-    assert resolver("tabela-ii-icit") == "artigo-icit"
+    assert resolver("fems-2025-mensal") == "67-8-25"
+    assert resolver("tabela-ii-icit") == "75-25"
     assert set(APELIDOS.values()) <= set(DIVISOES)
-    antigo, novo = dividir(parquet.dias, "fems-2025-mensal"), dividir(parquet.dias, "padrao")
+    antigo, novo = dividir(parquet.dias, "fems-2025-mensal"), dividir(parquet.dias, "67-8-25")
     assert {c: len(v) for c, v in antigo.items()} == {c: len(v) for c, v in novo.items()}
     with pytest.raises(ValueError):
         resolver("nao-existe")
@@ -120,13 +120,13 @@ def test_nomes_antigos_continuam_aceitos(parquet):
 
 def test_divisao_com_base_de_um_mes_falha(parquet):
     with pytest.raises(ValueError):
-        dividir(parquet.dias[:31], "padrao")
+        dividir(parquet.dias[:31], "67-8-25")
 
 
 def test_secao_dados_do_toml(tmp_path):
     arq = tmp_path / "exp.toml"
-    arq.write_text('n_episodios = 10\n[dados]\nfonte = "fems"\ndivisao = "padrao"\n')
-    assert carregar_secao_dados(arq) == {"fonte": "fems", "divisao": "padrao"}
+    arq.write_text('n_episodios = 10\n[dados]\nfonte = "fems"\ndivisao = "67-8-25"\n')
+    assert carregar_secao_dados(arq) == {"fonte": "fems", "divisao": "67-8-25"}
     arq.write_text('[dados]\nfonte_errada = "x"\n')
     with pytest.raises(ValueError):
         carregar_secao_dados(arq)

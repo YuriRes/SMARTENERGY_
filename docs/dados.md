@@ -17,12 +17,16 @@ escolhidas pelo nome, e os dias são separados por **divisões** nomeadas
 | `fems-parquet` | Dataset Parquet do FEMS (padrão `dados/fems_faz_002`); parâmetro `caminho`. |
 | `planilha` | Planilha no formato da base v8 (ex.: Buritis), **fora do repositório**; parâmetro `caminho`. |
 
-| Divisão | Treino | Seleção do checkpoint | Teste |
-|---|---|---|---|
-| `fems-2025-mensal` (ADR-0004) | jan–ago (243) | set (30) | out–dez (92) |
-| `tabela-ii-icit` (protocolo publicado) | jan–set (273) | 1 a cada 3 dias do treino | out–dez (92) |
+O nome de cada divisão é a proporção aproximada dos dias do ano em treino/validação/teste
+(validação = seleção do checkpoint). Sem validação separada, o nome tem só treino/teste.
 
-Uso: `python main.py --fonte fems --divisao fems-2025-mensal` ou a seção `[dados]`
+| Divisão | Treino | Validação (seleção do checkpoint) | Teste | Nome antigo |
+|---|---|---|---|---|
+| `67-8-25` (ADR-0004) | jan–ago (243) | set (30) | out–dez (92) | `fems-2025-mensal` |
+| `75-25` (protocolo do artigo, Tabela II) | jan–set (273) | 1 a cada 3 dias do treino | out–dez (92) | `tabela-ii-icit` |
+
+Os nomes antigos continuam aceitos (configs e runs gravados antes da renomeação) e são
+convertidos para os novos. Uso: `python main.py --fonte fems --divisao 67-8-25` ou a seção `[dados]`
 do TOML de experimento (ver `configs/exemplo.toml`). Sem divisão, o `main.py` usa
 janeiro e marca o run como não citável. O texto abaixo descreve a planilha v8.
 !!!

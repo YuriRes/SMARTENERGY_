@@ -288,11 +288,11 @@ def test_salvar_e_ler_config_so_com_mudancas(tmp_path, monkeypatch):
     c = configuracoes.salvar(
         "bateria-maior",
         {"bateria_cap_kwh": 48, "alpha": 0.1},  # alpha = padrão: não vai para o arquivo
-        {"fonte": "fems", "divisao": "padrao", "fazenda": ""},
+        {"fonte": "fems", "divisao": "67-8-25", "fazenda": ""},
         "Bateria de 48 kWh",
     )
     assert c["valores"] == {"bateria_cap_kwh": 48.0}
-    assert c["dados"] == {"fonte": "fems", "divisao": "padrao"}
+    assert c["dados"] == {"fonte": "fems", "divisao": "67-8-25"}
     assert c["descricao"].startswith("Bateria de 48 kWh")
     assert carregar_config(tmp_path / "bateria-maior.toml")["bateria_cap_kwh"] == 48.0
     with pytest.raises(EntradaInvalida):

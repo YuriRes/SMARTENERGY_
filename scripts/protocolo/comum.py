@@ -31,12 +31,12 @@ def nome_arquivo(s: str) -> str:
 
 
 def carregar_split():
-    """(treino, teste, tarifa) do FEMS FAZ-002 em 2025, divisão `artigo-icit` (teste = 92 dias)."""
+    """(treino, teste, tarifa) do FEMS FAZ-002 em 2025, divisão `75-25` (teste = 92 dias)."""
     from smarty_energy.dados import criar_fonte
     from smarty_energy.divisoes import dividir
 
     base = criar_fonte("fems-parquet", caminho=str(ROOT / "dados" / "fems_faz_002")).carregar()
-    partes = dividir(base.dias, "artigo-icit")
+    partes = dividir(base.dias, "75-25")
     assert len(partes["teste"]) == 92, f"esperava 92 dias de teste, veio {len(partes['teste'])}"
     return partes["treino"], partes["teste"], base.tarifa_24h
 

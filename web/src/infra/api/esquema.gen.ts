@@ -1411,6 +1411,18 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * InfoDivisao
+         * @description Uma divisão treino/validação/teste, com os meses de cada conjunto.
+         */
+        InfoDivisao: {
+            /** Nome */
+            nome: string;
+            /** Resumo */
+            resumo: string;
+            /** Descricao */
+            descricao: string;
+        };
         /** ItemRankingFEMS */
         ItemRankingFEMS: {
             /** Area */
@@ -1542,6 +1554,8 @@ export interface components {
             fontes: string[];
             /** Divisoes */
             divisoes: string[];
+            /** Divisoes Detalhe */
+            divisoes_detalhe: components["schemas"]["InfoDivisao"][];
         };
         /** OpcoesLLM */
         OpcoesLLM: {

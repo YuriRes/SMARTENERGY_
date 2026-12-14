@@ -176,12 +176,12 @@ export function FormularioExperimento() {
                 ))}
               </datalist>
             </Campo>
-            <Campo rotulo="Divisão">
+            <Campo rotulo="Divisão treino/validação/teste (% dos dias)">
               <Select value={divisao} onChange={(e) => setDivisao(e.target.value)}>
                 <option value="">da config / sem divisão</option>
-                {opcoes.data?.divisoes.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
+                {opcoes.data?.divisoes_detalhe.map((d) => (
+                  <option key={d.nome} value={d.nome}>
+                    {d.nome} — {d.resumo}
                   </option>
                 ))}
               </Select>

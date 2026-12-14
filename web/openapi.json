@@ -2884,6 +2884,30 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "InfoDivisao": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "resumo": {
+            "type": "string",
+            "title": "Resumo"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "resumo",
+          "descricao"
+        ],
+        "title": "InfoDivisao",
+        "description": "Uma divisão treino/validação/teste, com os meses de cada conjunto."
+      },
       "ItemRankingFEMS": {
         "properties": {
           "area": {
@@ -3249,6 +3273,13 @@
             },
             "type": "array",
             "title": "Divisoes"
+          },
+          "divisoes_detalhe": {
+            "items": {
+              "$ref": "#/components/schemas/InfoDivisao"
+            },
+            "type": "array",
+            "title": "Divisoes Detalhe"
           }
         },
         "type": "object",
@@ -3256,7 +3287,8 @@
           "configs",
           "scripts_protocolo",
           "fontes",
-          "divisoes"
+          "divisoes",
+          "divisoes_detalhe"
         ],
         "title": "OpcoesExperimento"
       },

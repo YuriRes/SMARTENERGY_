@@ -33,12 +33,12 @@ function SecaoDados({ dados, setDados }: { dados: Dados; setDados: (d: Dados) =>
         <Campo rotulo="Fazenda">
           <Input value={String(dados.fazenda ?? '')} onChange={(e) => muda('fazenda', e.target.value)} placeholder="FAZ-002" />
         </Campo>
-        <Campo rotulo="Divisão">
+        <Campo rotulo="Divisão treino/validação/teste (% dos dias)">
           <Select value={String(dados.divisao ?? '')} onChange={(e) => muda('divisao', e.target.value)}>
             <option value="">sem divisão</option>
-            {opcoes.data?.divisoes.map((d) => (
-              <option key={d} value={d}>
-                {d}
+            {opcoes.data?.divisoes_detalhe.map((d) => (
+              <option key={d.nome} value={d.nome}>
+                {d.nome} — {d.resumo}
               </option>
             ))}
           </Select>

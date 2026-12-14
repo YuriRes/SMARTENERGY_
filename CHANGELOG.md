@@ -8,6 +8,7 @@ Mudanças visíveis por etapa. Formato curto; detalhes em `docs/plano/etapa-NN-*
 - Fila de jobs (treino, avaliação, testes), um por vez, com log ao vivo e cancelamento; sobrevive ao fechamento do navegador e do servidor.
 - Front em `web/` (cópia do fems-ui, ver `web/ORIGEM.md`) com as telas Início, Jobs e Resultados.
 - `main.py --sem-dashboard` e `avaliacao.json` em cada run. Guia: `docs/guias/dashboard.md`.
+- Divisões renomeadas pela proporção de dias: `67-8-25` (antes `fems-2025-mensal`) e `75-25` (antes `tabela-ii-icit`); nomes antigos seguem aceitos, e a tela mostra os meses de cada conjunto.
 - Telas Ambiente, Controladores e Experimentos: config tipada editada na tela e gravada em `configs/`, várias seeds por vez e protocolo da Tabela II pela fila.
 - Resultados: explorar dia, máquinas, exportar figuras e tabelas para artigo, arquivar run em `resultados/runs/` e apagar run. `main.py` grava `trace_avaliacao.csv.gz`.
 - Dados e fazendas (FEMS sem Postgres): criar fazenda em `configs/fazendas/`, ver o ano simulado, a série horária e o catálogo, gerar dataset Parquet e treinar na fazenda nova.

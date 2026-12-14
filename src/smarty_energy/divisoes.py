@@ -1,6 +1,8 @@
 """Divisões nomeadas dos dias em treino, validação (seleção do checkpoint) e teste.
 
-Uma divisão é definida por meses inteiros (ADR-0004). O nome vai para o rastro do run;
+Uma divisão é definida por meses inteiros (ADR-0004). O nome é a proporção aproximada de dias
+em treino/validação/teste num ano (ex.: ``67-8-25``); sem validação separada, só treino/teste
+(``75-25``). O nome vai para o rastro do run;
 novas divisões entram aqui, cada uma com sua ADR. Nomes antigos continuam aceitos por
 `APELIDOS` (runs gravados antes da renomeação), mas `resolver` devolve sempre o nome atual.
 """
@@ -42,28 +44,29 @@ def _faixa(meses: tuple[int, ...]) -> str:
     return ini if ini == fim else f"{ini}–{fim}"
 
 
+# Proporções sobre os 365 dias de 2025: 243/30/92 dias -> 67/8/25; 273/92 -> 75/25.
 DIVISOES: dict[str, Divisao] = {
-    "padrao": Divisao(
+    "67-8-25": Divisao(
         treino=tuple(range(1, 9)),
         validacao=(9,),
         teste=(10, 11, 12),
-        descricao="ADR-0004: treino jan–ago, validação set, teste out–dez.",
+        descricao="ADR-0004: treino jan–ago, validação set, teste out–dez (antes fems-2025-mensal).",
     ),
-    "artigo-icit": Divisao(
+    "75-25": Divisao(
         treino=tuple(range(1, 10)),
         validacao=(),
         teste=(10, 11, 12),
         descricao=(
-            "Protocolo da Tabela II publicada: treino jan–set, seleção em treino[::3] "
-            "(contida no treino), teste out–dez."
+            "Protocolo da Tabela II do artigo: treino jan–set, seleção em treino[::3] "
+            "(contida no treino), teste out–dez (antes tabela-ii-icit)."
         ),
     ),
 }
 
 # Nomes antigos -> nomes atuais. Mantidos para configs e runs gravados antes da renomeação.
 APELIDOS: dict[str, str] = {
-    "fems-2025-mensal": "padrao",
-    "tabela-ii-icit": "artigo-icit",
+    "fems-2025-mensal": "67-8-25",
+    "tabela-ii-icit": "75-25",
 }
 
 
