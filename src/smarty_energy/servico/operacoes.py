@@ -57,6 +57,7 @@ from .modelos import (
     EntradaSerieFazenda,
     EsquemaConfig,
     Fazenda,
+    InfoDivisao,
     Job,
     ListaControladores,
     ListaFazendas,
@@ -210,7 +211,10 @@ def opcoes_experimento() -> OpcoesExperimento:
     return OpcoesExperimento(
         configs=listar_configs(),
         fontes=sorted(FONTES),
-        divisoes=sorted(DIVISOES),
+        divisoes=list(DIVISOES),
+        divisoes_detalhe=[
+            InfoDivisao(nome=n, resumo=d.resumo, descricao=d.descricao) for n, d in DIVISOES.items()
+        ],
         scripts_protocolo=list(get_args(ScriptProtocolo)),
     )
 

@@ -7,7 +7,7 @@ import pytest
 from smarty_energy.config import carregar_secao_dados
 from smarty_energy.dados import COLUNAS_DIA, FONTES, criar_fonte
 from smarty_energy.data_loader import caminho_legivel
-from smarty_energy.divisoes import DIVISOES, dividir, mes_do_dia
+from smarty_energy.divisoes import APELIDOS, DIVISOES, dividir, mes_do_dia, resolver
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +88,7 @@ def test_fonte_desconhecida_e_planilha_sem_caminho():
 
 @pytest.mark.parametrize(
     "nome,tamanhos",
-    [("fems-2025-mensal", (243, 30, 92)), ("tabela-ii-icit", (273, 91, 92))],
+    [("padrao", (243, 30, 92)), ("artigo-icit", (273, 91, 92))],
 )
 def test_divisoes_por_mes(parquet, nome, tamanhos):
     partes = dividir(parquet.dias, nome)
@@ -101,15 +101,32 @@ def test_divisoes_por_mes(parquet, nome, tamanhos):
         assert not any(x["data"].iloc[0] in datas_treino for x in partes["validacao"])
 
 
+def test_resumo_diz_os_meses():
+    assert DIVISOES["padrao"].resumo == "treino jan–ago · validação set · teste out–dez"
+    assert DIVISOES["artigo-icit"].resumo == (
+        "treino jan–set · validação 1 a cada 3 dias do treino · teste out–dez"
+    )
+
+
+def test_nomes_antigos_continuam_aceitos(parquet):
+    assert resolver("fems-2025-mensal") == "padrao"
+    assert resolver("tabela-ii-icit") == "artigo-icit"
+    assert set(APELIDOS.values()) <= set(DIVISOES)
+    antigo, novo = dividir(parquet.dias, "fems-2025-mensal"), dividir(parquet.dias, "padrao")
+    assert {c: len(v) for c, v in antigo.items()} == {c: len(v) for c, v in novo.items()}
+    with pytest.raises(ValueError):
+        resolver("nao-existe")
+
+
 def test_divisao_com_base_de_um_mes_falha(parquet):
     with pytest.raises(ValueError):
-        dividir(parquet.dias[:31], "fems-2025-mensal")
+        dividir(parquet.dias[:31], "padrao")
 
 
 def test_secao_dados_do_toml(tmp_path):
     arq = tmp_path / "exp.toml"
-    arq.write_text('n_episodios = 10\n[dados]\nfonte = "fems"\ndivisao = "fems-2025-mensal"\n')
-    assert carregar_secao_dados(arq) == {"fonte": "fems", "divisao": "fems-2025-mensal"}
+    arq.write_text('n_episodios = 10\n[dados]\nfonte = "fems"\ndivisao = "padrao"\n')
+    assert carregar_secao_dados(arq) == {"fonte": "fems", "divisao": "padrao"}
     arq.write_text('[dados]\nfonte_errada = "x"\n')
     with pytest.raises(ValueError):
         carregar_secao_dados(arq)

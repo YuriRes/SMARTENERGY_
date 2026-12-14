@@ -261,11 +261,20 @@ class ListaControladores(BaseModel):
 # ── Opções para formulários ───────────────────────────────────
 
 
+class InfoDivisao(BaseModel):
+    """Uma divisão treino/validação/teste, com os meses de cada conjunto."""
+
+    nome: str
+    resumo: str  # ex.: "treino jan–ago · validação set · teste out–dez"
+    descricao: str
+
+
 class OpcoesExperimento(BaseModel):
     configs: list[str]
     scripts_protocolo: list[str]
     fontes: list[str]
     divisoes: list[str]
+    divisoes_detalhe: list[InfoDivisao]
 
 
 # ── Dados e fazendas (FEMS) ───────────────────────────────────

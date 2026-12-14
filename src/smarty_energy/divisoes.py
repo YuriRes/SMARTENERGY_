@@ -1,7 +1,8 @@
 """Divisões nomeadas dos dias em treino, validação (seleção do checkpoint) e teste.
 
 Uma divisão é definida por meses inteiros (ADR-0004). O nome vai para o rastro do run;
-novas divisões entram aqui, cada uma com sua ADR.
+novas divisões entram aqui, cada uma com sua ADR. Nomes antigos continuam aceitos por
+`APELIDOS` (runs gravados antes da renomeação), mas `resolver` devolve sempre o nome atual.
 """
 
 from __future__ import annotations
@@ -21,19 +22,34 @@ class Divisao:
     descricao: str
 
     @property
+    def resumo(self) -> str:
+        """Meses de cada conjunto em uma linha, para telas e logs."""
+        val = _faixa(self.validacao) if self.validacao else "1 a cada 3 dias do treino"
+        return f"treino {_faixa(self.treino)} · validação {val} · teste {_faixa(self.teste)}"
+
+    @property
     def validacao_separada(self) -> bool:
         """True quando o checkpoint é escolhido em dias fora do treino."""
         return bool(self.validacao)
 
 
+_MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+
+
+def _faixa(meses: tuple[int, ...]) -> str:
+    """(1, 2, …, 8) -> 'jan–ago'; (9,) -> 'set'. Supõe meses consecutivos."""
+    ini, fim = _MESES[meses[0] - 1], _MESES[meses[-1] - 1]
+    return ini if ini == fim else f"{ini}–{fim}"
+
+
 DIVISOES: dict[str, Divisao] = {
-    "fems-2025-mensal": Divisao(
+    "padrao": Divisao(
         treino=tuple(range(1, 9)),
         validacao=(9,),
         teste=(10, 11, 12),
         descricao="ADR-0004: treino jan–ago, validação set, teste out–dez.",
     ),
-    "tabela-ii-icit": Divisao(
+    "artigo-icit": Divisao(
         treino=tuple(range(1, 10)),
         validacao=(),
         teste=(10, 11, 12),
@@ -44,6 +60,20 @@ DIVISOES: dict[str, Divisao] = {
     ),
 }
 
+# Nomes antigos -> nomes atuais. Mantidos para configs e runs gravados antes da renomeação.
+APELIDOS: dict[str, str] = {
+    "fems-2025-mensal": "padrao",
+    "tabela-ii-icit": "artigo-icit",
+}
+
+
+def resolver(nome: str) -> str:
+    """Nome atual da divisão `nome` (aceita apelidos antigos). Erro se não existir."""
+    nome = APELIDOS.get(nome, nome)
+    if nome not in DIVISOES:
+        raise ValueError(f"Divisão desconhecida: {nome!r}. Disponíveis: {sorted(DIVISOES)}")
+    return nome
+
 
 def mes_do_dia(dia: pd.DataFrame) -> int:
     """Mês (1–12) de um dia do ambiente, pela coluna `data`."""
@@ -52,8 +82,7 @@ def mes_do_dia(dia: pd.DataFrame) -> int:
 
 def dividir(dias: list[pd.DataFrame], nome: str) -> dict[str, list[pd.DataFrame]]:
     """Separa `dias` nos conjuntos da divisão `nome`, preservando a ordem cronológica."""
-    if nome not in DIVISOES:
-        raise ValueError(f"Divisão desconhecida: {nome!r}. Disponíveis: {sorted(DIVISOES)}")
+    nome = resolver(nome)
     d = DIVISOES[nome]
     meses = [mes_do_dia(x) for x in dias]
     partes = {

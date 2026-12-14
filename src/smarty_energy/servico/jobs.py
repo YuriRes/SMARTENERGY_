@@ -26,7 +26,7 @@ import psutil
 
 from ..config import _ROOT, OUTPUT_DIR
 from ..dados import FONTES
-from ..divisoes import DIVISOES
+from ..divisoes import resolver
 from .erros import Conflito, EntradaInvalida, NaoEncontrado
 from .modelos import Job, ParametrosJob, TipoJob, TrechoLog
 
@@ -71,9 +71,11 @@ def montar_comando(tipo: TipoJob, p: ParametrosJob) -> list[str]:
     if p.fazenda:
         cmd += ["--fazenda", p.fazenda]
     if p.divisao:
-        if p.divisao not in DIVISOES:
-            raise EntradaInvalida(f"Divisão '{p.divisao}' desconhecida.")
-        cmd += ["--divisao", p.divisao]
+        try:
+            divisao = resolver(p.divisao)
+        except ValueError as e:
+            raise EntradaInvalida(f"Divisão '{p.divisao}' desconhecida.") from e
+        cmd += ["--divisao", divisao]
     if tipo == "treino":
         if p.seed is not None:
             cmd += ["--seed", str(p.seed)]

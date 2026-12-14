@@ -107,6 +107,7 @@ Dashboard web (Dash/Plotly) — alternativa interativa ao dashboard tkinter.
 Divisões nomeadas dos dias em treino, validação (seleção do checkpoint) e teste.
 
 - `Divisao` (classe): Meses de cada conjunto. Sem meses de validação, a seleção usa 1 a cada 3 dias do treino.
+- `resolver` (função): Nome atual da divisão `nome` (aceita apelidos antigos). Erro se não existir.
 - `mes_do_dia` (função): Mês (1–12) de um dia do ambiente, pela coluna `data`.
 - `dividir` (função): Separa `dias` nos conjuntos da divisão `nome`, preservando a ordem cronológica.
 
@@ -390,6 +391,7 @@ Modelos de entrada e saída das operações (Pydantic).
 - `ParametroControlador` (classe): (sem docstring)
 - `Controlador` (classe): (sem docstring)
 - `ListaControladores` (classe): (sem docstring)
+- `InfoDivisao` (classe): Uma divisão treino/validação/teste, com os meses de cada conjunto.
 - `OpcoesExperimento` (classe): (sem docstring)
 - `EquipamentoFEMS` (classe): (sem docstring)
 - `GeradorFEMS` (classe): (sem docstring)
